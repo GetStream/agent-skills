@@ -46,6 +46,7 @@ Use `/stream` for generic routing, or invoke a skill directly by name. Each skil
 | [`/stream-unity`](https://getstream.io/agent-skills/docs/skills/stream-unity/) | Unity projects (C#): Chat and Video, no Feeds |
 | [`/stream-unreal`](https://getstream.io/agent-skills/docs/skills/stream-unreal/) | Unreal Engine 5.7/5.8 projects (C++ and Blueprint): Chat only |
 | `/stream-feeds-migration` | Feeds v2 -> v3 migration: generates the sync mapping from your app's live data |
+| `/stream-backend` | Server-side SDK migration: moves a backend from a legacy hand-written SDK (`stream-chat-go`, `stream-chat-python`, ...) to the generated OpenAPI SDK |
 | `/stream-security-audit` | Security audit of an SDK or library, Stream's or any other: 148 explicit checks, verified findings, a calibrated report and a coverage ledger |
 
 `stream-builder` and `stream-docs` remain for older CLI installations and forward to the skills above.

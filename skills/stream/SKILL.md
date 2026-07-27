@@ -5,8 +5,9 @@ description:
   Agents. Use for any Stream task: building or integrating Stream into web, iOS,
   Android, React Native, Flutter, Unity, or Unreal apps, building voice or text
   AI agents with Stream Agents, querying Stream data, running getstream CLI
-  commands, looking up Stream SDK docs, migrating (from Sendbird, or Feeds v2 to
-  v3), or security-auditing an SDK or library. Routes to the right skill."
+  commands, looking up Stream SDK docs, migrating (from Sendbird, Feeds v2 to
+  v3, or a legacy server-side SDK to the generated one), or security-auditing an
+  SDK or library. Routes to the right skill."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -119,15 +120,19 @@ First match wins:
    user before building.
 
 3. **Migrate Feeds v2 to v3:** use stream-feeds-migration skill.
-4. **Migrate from Sendbird:** use the platform-specific skill to migrate the
+4. **Migrate a server-side SDK** from a legacy hand-written one
+   (`stream-chat-go`, `stream-chat-python`, `stream-chat-ruby`,
+   `stream-chat-php`, `stream-chat-java`, `stream-chat-net`) to the generated
+   OpenAPI SDK: use stream-backend skill.
+5. **Migrate from Sendbird:** use the platform-specific skill to migrate the
    code; to move the data itself (users, channels, message history), read
    sendbird-data-migration.md.
-5. **Docs / "how does X work" questions:** use the `getstream docs` command,
+6. **Docs / "how does X work" questions:** use the `getstream docs` command,
    with an id from `getstream docs list`. In a command substitution like
    `$(getstream docs <id>)` don't add `2>&1`. The path you need is on stdout. On
    a wrong id stdout is empty and the error goes to stderr, so a bare
    `ls $(getstream docs <id>)` lists the current directory instead. Check the
    result first: `d=$(getstream docs <id>) && ls "$d"`.
-6. **Query or mutate app data** ("list channels", "any flagged messages?",
+7. **Query or mutate app data** ("list channels", "any flagged messages?",
    one-off API calls): use the `getstream api` command.
-7. **Genuinely ambiguous:** ask.
+8. **Genuinely ambiguous:** ask.
