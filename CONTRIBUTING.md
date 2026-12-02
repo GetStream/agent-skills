@@ -65,6 +65,7 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`push.md`](skills/stream-swift/push.md) - seamless push runbook: APNs key, CLI push-provider creation, client wiring, VoIP + CallKit
   - [`design-matching.md`](skills/stream-swift/design-matching.md) - reproduce a reference design with the **pre-built components**: region -> `ViewFactory`/`Styles`/theming map
   - [`custom-ui.md`](skills/stream-swift/custom-ui.md) - the **components-vs-custom** decision + how to build a livestream/bespoke surface on the low-level client + State Layer
+  - [`integration-review.md`](skills/stream-swift/integration-review.md) - Swift checks for an integration review: so far CallKit and auto-leave for two-person calls that ring
 - [`skills/stream-react-native/`](skills/stream-react-native/) - **React Native sub-skill** (Chat, Video, and Feeds in RN CLI and Expo apps)
   - [`SKILL.md`](skills/stream-react-native/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
   - [`chat-versions.md`](skills/stream-react-native/chat-versions.md) - pin the installed Chat RN major, use that major's docs, find its migration guide

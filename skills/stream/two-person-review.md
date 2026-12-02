@@ -22,8 +22,9 @@ five groups of checks apply to every two-person call. The sixth,
 "Scheduled calls", applies only to the first kind: skip it for an app
 that rings, with one line in the report saying so. What makes a call ring
 (push, the incoming-call screen, accept and reject) is covered by the
-Calls and Push checks in integration-review.md; this module adds nothing
-for it, and the report says that too.
+Calls and Push checks in integration-review.md. This module adds the
+call setup that ringing needs (Call-type settings) and what happens when
+one side hangs up (Leave and end handling).
 
 A two-person call is not a small group call. Three things differ:
 
@@ -83,9 +84,14 @@ On top of the review's step 2, find and read:
 - The call type as configured. If the CLI is already set up for the app,
   read it with `getstream api GetCallType --name <type>`; long arrays are
   cut in the default output, so select with `--jq` (for example `--jq
-  '.grants.user'`, `--jq '.settings.video'`, `--jq '.settings.limits'`).
-  Otherwise the settings and grants checks are unverified, with the code
-  that creates call types and calls as the lead.
+  '.grants.user'`, `--jq '.settings.video'`, `--jq '.settings.limits'`,
+  `--jq '.settings.lifecycle'`). Otherwise read the backend code or
+  scripts that create or update call types, and the per-call
+  `settings_override` where calls are created. With neither, the settings
+  and grants checks are unverified: say so in the report, with a question
+  for the developer. A call type's setup usually lives in the dashboard or
+  a backend script, not in the app, so an app's code alone never passes
+  these checks.
 - Each side's path into the call, and what each sees while the other has
   not arrived, drops, reloads, leaves, or is removed.
 - Every listener on call events: participant joined and left, call ended,
@@ -180,6 +186,35 @@ Docs: `call-types/permissions.md`, `call-types/settings.md`, `calls.md`
 
 Read the call type the launch build uses, on the app it points at.
 
+- Calls that ring use the setup the docs recommend for phone-style calls.
+  Three parts, each checked:
+  - A new call id for every ring, never one call per pair of users that
+    is rung again. This is the ringing check under Calls in
+    integration-review.md; record a reused id once, there.
+  - The `single_use` lifecycle (`settings.lifecycle.mode`). The built-in
+    `audio_call` type has it. A video call rings on a type with video on
+    and `single_use`, set on the type or for each call with
+    `settings_override`; not on `audio_call` with `video: true`. With
+    `reusable`, the default for `default` and for custom types, a call
+    that was cancelled or not answered stays open: a late tap on a stale
+    incoming-call screen puts the person alone in an empty call, and the
+    call can be joined and rung again. FAIL for an app that rings on a
+    `reusable` type.
+  - The `call.ring_settled` webhook, where the backend keeps call logs,
+    missed calls, or other call outcomes: one event per ring, sent once
+    the ring has a final outcome. FAIL for a backend that builds the
+    outcome from `call.accepted`, `call.rejected`, and `call.missed`
+    itself; N/A for a backend that records no outcomes.
+
+  Verify the lifecycle as in "Locate the two-person flow": `getstream api
+  GetCallType` with `--jq '.settings.lifecycle'` when the CLI is set up
+  for the app, else the backend code that creates or updates the call
+  type, or the `settings_override` where calls are created. With neither,
+  report it as unverified, with the question "which lifecycle mode does
+  the production call type have?" Never leave it out of the report.
+  Docs: `ring-calls.md` (recommended setup for phone-style calls, call
+  lifecycle, `call.ring_settled`) and `call-lifecycle.md` in `getstream
+  docs video/api`.
 - An audio-only product uses a call type with video off
   (`settings.video.enabled` false and the camera off by default), such as
   the built-in `audio_call` type, not a video type whose camera button is
@@ -210,6 +245,13 @@ Read the call type the launch build uses, on the app it points at.
   and a target above 1080p between two webcams or phones is rarely held by
   the camera, the encoder, and the uplink together. Worth doing, as a
   question about why it was set.
+- The target resolution suits the weakest device the product ships on
+  (an entry-level phone or tablet, a dedicated device), not only the
+  phones it was tested on. The publisher's device lowers the resolution
+  when it can't keep up with encoding, after the fact. Ask which devices
+  the product supports, and with a 1080p target and low-end devices in the
+  list, Worth doing: 720p, the `default` type's target. Docs:
+  `quality/introduction.md` (video quality and resolution).
 - `limits.max_participants`: see Access and membership.
   `limits.max_duration_seconds`, if set, is longer than the longest call
   the product expects. When it passes the call ends for both.
@@ -284,6 +326,13 @@ line. The layout check and the `livestream` type check still apply.
   Source: the app code.
 - Video is drawn with the SDK's renderer, not by attaching a track to an
   element by hand. The platform file says why.
+- A remote tile that gets no frames shows the other person's avatar or a
+  "no video" state within a few seconds, not a loading indicator that
+  never ends. A published, unmuted track can still deliver no frames (a
+  camera that fails to start, a publisher in the background), and with
+  two people that one tile is the whole screen. The platform file names
+  the renderer whose fallback does this. Worth doing. Source: the app
+  code.
 - A two-person product is not built on the `livestream` call type. It has
   backstage on and publishes layers even with two participants, so neither
   the join flow nor the media behaviour above applies. Worth doing, with a
@@ -316,13 +365,37 @@ line. The layout check and the `livestream` type check still apply.
   (leaving) and ending the call for both are different actions in the
   API. Where the product offers both, the second is behind a confirmation
   and a grant. Where a hang-up by either side should end the call, as in
-  a phone call, the hang-up ends it (the role needs `end-call`), and the
-  backend ends the call when its session ends, which covers an app that
-  was killed. A call that is only left is not ended: it can be joined
-  again, and rung again. The single-use lifecycle ends a call that was
-  cancelled or not answered, not one that was answered. Docs:
-  `ring-calls.md` (recommended setup for phone-style calls) in `getstream
-  docs video/api`.
+  a phone call, the hang-up ends it, and the backend ends the call when
+  its session ends, which covers an app that was killed. A call that is
+  only left is not ended: it can be joined again, and rung again. The
+  single-use lifecycle ends a call that was cancelled or not answered,
+  not one that was answered. Docs: `ring-calls.md` (recommended setup for
+  phone-style calls) in `getstream docs video/api`.
+- Where a hang-up ends the call from the app, a role the users hold in
+  the call has `end-call`. Verify it the way the lifecycle is verified
+  under Call-type settings: `--jq '.grants.<role>'` for each role they
+  hold (their user role, `user` by default, and `call_member` for the
+  call's members), else the backend code that sets the grants. FAIL when
+  the app's hang-up ends the call and no role grants it: the end is
+  refused, and the other person stays in a live call. Without the
+  grants, mark it unverified with the question. Docs:
+  `call-types/permissions.md`; `calls.md` (restrict call access) for the
+  `call_member` role.
+- In a call that rings, the side that remains leaves when the other
+  person has gone: they hung up and the hang-up only left, or their app
+  was killed. A person left alone in a live call keeps publishing their
+  microphone and camera. The platform file names the SDK's auto-leave and
+  its default. An auto-leave the app writes itself waits about a second
+  before leaving, and leaves only if the other person is still gone:
+  during a reconnect the other participant can be removed and added
+  again, and leaving at once ends calls that would have recovered. The
+  SDKs' own auto-leave waits for that reason. FAIL when a side has no
+  auto-leave and the other side's hang-up doesn't end the call, and for
+  an auto-leave with no wait. Where every hang-up ends the call, a
+  missing auto-leave only matters when an app dies: Worth doing. Check
+  each platform the app ships on; they often differ. For scheduled calls
+  the person who remains waits instead (Scheduled calls below). Source:
+  SDK code.
 - Being removed, kicked, or blocked has its own state. The person sees
   that the call was closed for them, not a network error, and nothing
   joins again by itself: a kicked user is allowed back in, so an automatic
@@ -449,19 +522,29 @@ names above. As a guide:
 
 - **Fix now:** anyone signed in can join or read a private call, personal
   or regulated data in user, member, or call data, a participant limit
-  used as the lock, an automatic rejoin after a kick.
+  used as the lock, an automatic rejoin after a kick, and in an app that
+  rings, a person left alone in a live call: no auto-leave with a hang-up
+  that doesn't end the call, or a hang-up that ends it on a role without
+  `end-call`.
 - **Fix before scaling:** internal SDK calls on the media path (they work
   until an SDK upgrade changes them, and nothing blocks a release today),
   states or records that depend on leave-reason strings, a bitrate cap
-  taken from the wrong codec column, and for scheduled calls a standing
-  room shared by successive clients and no way back in after a reload.
+  taken from the wrong codec column, an app that rings on a `reusable`
+  call type, an auto-leave with no wait, and for scheduled calls a
+  standing room shared by successive clients and no way back in after a
+  reload.
 - **Worth doing:** requests for a smaller incoming video that do nothing
-  with two participants, an oversized bitrate or resolution, a missing
+  with two participants, an oversized bitrate or resolution, a target
+  resolution above the weakest device, a remote tile that loads forever,
+  call outcomes built by hand instead of `call.ring_settled`, a missing
   lobby, picture-in-picture, the mute indicator.
 - **Ask Stream:** the list above, docs gaps, anything the settings checks
-  could not read.
+  could not read. The settings that could not be read also go to the
+  developer as questions: the call type's lifecycle mode and the role's
+  `end-call` grant first, for an app that rings.
 
 After the scale answers, add the "Ask Stream" list. Never drop it, even
 when every check passes. When the app rings, add one line saying that the
-"Scheduled calls" group was skipped and that ringing was checked with
-the Calls and Push sections of integration-review.md only.
+"Scheduled calls" group was skipped, and that ringing itself (push, the
+incoming-call screen) was checked with the Calls and Push sections of
+integration-review.md.

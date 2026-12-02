@@ -343,6 +343,15 @@ as the generic file says. The layout bullet always applies.
   draws the other person, in a voice call too, has a state for an empty
   remote list, and for a list of two: the same person on a second device
   is another session. Source: the app code.
+- A remote tile with no frames: `ParticipantVideoRenderer` (and
+  `ParticipantVideo`, which uses it) falls back to the participant's
+  avatar. `VideoRenderer` called directly with the default
+  `videoRenderConfig()` falls back to a loading spinner, drawn behind the
+  video, so a published, unmuted track that never sends a frame shows
+  the spinner for as long as the call lasts. An app that calls
+  `VideoRenderer` for the other person passes a `fallbackContent` (an
+  avatar or a "no video" state), or uses `ParticipantVideoRenderer`.
+  Source: SDK code.
 
 ### Leave and end handling
 
@@ -370,6 +379,17 @@ as the generic file says. The layout bullet always applies.
   `leaveWhenLastInCall` closes the last person's screen, and that is not
   an end either. Source: SDK code; `ring-calls.md` in `getstream docs
   video/api`.
+- Auto-leave: the SDK's is `StreamCallActivity` started with
+  `leaveWhenLastInCall = true` (the default is false). After a
+  participant leaves it waits until the participant list has not changed
+  for 1 s (`getParticipantUpdateDebounce`, 1,000 ms) and leaves if one
+  participant or none is left. A custom call screen writes its own. FAIL
+  for one that leaves as soon as `call.state.remoteParticipants` (or
+  `participants`) drops to the local user alone: a reconnect on the
+  other side removes and adds them again, and the call ends for nothing.
+  It waits about a second and leaves only if the other person is still
+  gone, for example with `debounce(1_000)` on the flow before the check.
+  Source: SDK code.
 - The end of the call: on `CallEndedEvent` the SDK sets
   `call.state.endedAt` and leaves by itself. The screen closes or shows an
   ended state, and nothing joins again. Source: SDK code.

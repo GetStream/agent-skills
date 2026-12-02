@@ -27,7 +27,7 @@ two-person-review.md the same way.
 | React | Read stream-react skill's integration-review.md (Video, livestream, and two-person call checks), plus the skill's audit section |
 | React Native | The platform skill's audit section, plus the Video "Integration best practices" page in that SDK's docs |
 | Flutter | Read stream-flutter skill's integration-review.md |
-| iOS | No platform file yet: stream-swift skill's RULES.md pitfalls, and the best-practices pages listed in its docs-map.md |
+| iOS | Read stream-swift skill's integration-review.md. It covers two-person calls that ring so far; for the other sections, stream-swift skill's RULES.md pitfalls and the best-practices pages listed in its docs-map.md |
 | Unity, Unreal | No platform file yet: use the SDK's go-live checklist page and the platform skill's RULES.md |
 
 ## 1. Scope
@@ -48,7 +48,10 @@ ask, record the answer as unknown and continue:
   appointment, session, booking, or consultation, a call button in a 1:1
   chat or on a match, an order, or a listing, or a layout with one remote
   tile. A 1:1 chat channel without calling is not one, and a group
-  meeting that happens to have two people in it is not one.
+  meeting that happens to have two people in it is not one. For calls
+  that ring, that module also checks the call type's setup, which
+  usually lives in the dashboard or a backend script: find the backend
+  code too.
 - Scale: channels per user, members in the largest channel, messages per day
   in the busiest channel, concurrent call participants, expected growth.
   Several findings only matter at scale, so record the answers in the report.
