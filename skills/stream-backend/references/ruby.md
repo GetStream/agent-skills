@@ -194,7 +194,7 @@ All on Chat. The legacy `Campaign` object (`client.campaign(...)`) holds data be
 
 ### Not API calls
 
-`create_token` signs locally, and **the generated Ruby SDK has no counterpart**. The other five languages ship one; Ruby does not, and its only JWT path is a private server-token helper. A project calling `create_token` has to sign the user token itself, with the same claims. Report it rather than leaving it to fail at runtime.
+`create_token` signs locally. **Check the installed gem for it before migrating the call**, because Ruby gained it later than the other languages: in versions without it the only JWT path is a private server-token helper, and the project has to sign the user token itself with the same claims. Where it exists, the expiry argument changed from a positional absolute timestamp to an `expiration:` duration in seconds, as `operations.md` describes under `CreateToken`. Passing the old absolute timestamp to the new keyword sets an expiry decades out.
 
 `verify_webhook`, `verify_and_parse_webhook`, `parse_sqs` and `parse_sns` exist on the generated client too; confirm the signature rather than assuming it matches. `Client.from_env`, `set_http_client`, `get_default_headers`, `get_default_params`, `get_user_agent`, `make_http_request` and `parse_response` are configuration and internals. `Channel#url`, `Channel#add_user_id` and `Channel#refresh_state` are local to the legacy channel object, and `Campaign#merge_campaign_data` is a local hash merge. `get`, `post`, `put`, `patch` and `delete` on the legacy client are raw HTTP helpers, and a project using them is calling endpoints the SDK never named: resolve each by its path against `operations.md`, and do not assume the typed method takes the same shape as the hand-built hash.
 

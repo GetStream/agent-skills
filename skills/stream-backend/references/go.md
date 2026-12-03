@@ -55,7 +55,9 @@ resp, err := client.Chat().Channel("messaging", "general").Truncate(ctx, getstre
 })
 ```
 
-Optional fields are pointers. A helper for taking the address of a literal is the usual way to set them.
+Optional fields are pointers. A helper for taking the address of a literal is the usual way to set them. That includes the map and slice fields on partial updates: `Set` and `Unset` are `*map[string]any` and `*[]string`, not the bare types they look like.
+
+**Whether the resource id is an argument or a request field is per operation.** `GetBlockList(ctx, name, request)` takes it positionally while `DeleteDevice(ctx, request)` carries it as `request.ID`, and both are root-group operations. There is no rule to apply, so read the signature rather than following the neighbouring call.
 
 `CreateToken` keeps its name and changes its second argument: an absolute expiry timestamp becomes a duration option, `getstream.WithExpiration(time.Hour)`.
 

@@ -4,12 +4,20 @@
 
 Representative legacy integrations used to exercise the `stream-backend` migration workflow before pointing it at anyone's real code. They are written to look like customer code rather than a happy path: split across modules, responses actually read, and a spread of operations including the ones that change behavior.
 
-| Fixture | Language | Legacy package |
-|---|---|---|
-| `chatmod-go/` | Go | `stream-chat-go` |
-| `chatmod-python/` | Python | `stream-chat` |
+| Fixture | Language | Legacy package | Exercises |
+|---|---|---|---|
+| `chatmod-go/` | Go | `stream-chat-go` | The compiled end of the spectrum: a real build catches a bad migration |
+| `chatmod-python/` | Python | `stream-chat` | The uncompiled end: nothing catches it, so the workflow has to be honest about that |
+| `chatmod-python-async/` | Python | `stream-chat` | Async stays async: gather, a background task, a bounded worker loop |
+| `chatmod-ruby/` | Ruby | `stream-chat-ruby` | A fixture that carries its own test suite, the only backstop Ruby has |
 
-Go and Python sit at opposite ends of what verification can prove, which is why those two came first. A Go migration gets a real compiler check; a Python one does not.
+Go and Python came first because they sit at opposite ends of what verification can prove. The other two exist because each names a failure the first pair cannot produce.
+
+**`chatmod-python-async/`** is structured so that a migration which drops an `await`, or swaps the async client for the sync one, still imports and still reads plausibly. `asyncio.gather`, `create_task` and a semaphore-bounded loop all stop working under that migration, and none of them stops parsing.
+
+**`chatmod-ruby/`** ships 21 RSpec examples covering every method in `lib/`. They stub the SDK client, so the suite runs with no credentials and no network, and they assert argument shapes rather than merely that a call happened. Run `bundle install && bundle exec rspec` before a migration to confirm it starts green. Afterwards, the interesting question is not whether the suite passes: it is whether the migration kept the assertions meaningful or quietly weakened them to make them pass. Read the diff of `spec/` as carefully as the diff of `lib/`.
+
+The migration also has to change the `Gemfile`, which is the dependency step M6 names and the one most easily forgotten when a fixture has no manifest.
 
 ## Running the workflow against a fixture
 
@@ -21,6 +29,14 @@ Copy it somewhere outside the repo first, so a failed run does not dirty the wor
 
 For Python, remember there is no compiler. A clean run proves the files parse, nothing more, which is exactly the confidence gap the workflow is supposed to be honest about.
 
+## What the first run found
+
+`chatmod-go` has been migrated end to end once, against `getstream-go` v8.4.0, to `go build` and `go vet` clean. Of 54 call sites, every operation name, receiver and group taken from `operations.md` was correct, and the compiler rejected five things, all of them request shape rather than a wrong operation: a renamed constant, one id that lives in the request rather than in an argument, and three pointer fields on partial updates.
+
+Four gaps in the reference material came out of that, and each is now written into the file that should have carried it: searching `operations.md` for a channel operation by its bare name, migrating exported constants, the ordering trap in `go mod tidy`, and the id-in-request question. The two operations with no faithful mapping, the user delete mode and the flag-and-review pair, were left failing loudly as M3 prescribes, which is the behavior to expect rather than a shortfall.
+
+A run is worth repeating after the reference material changes, and worth doing at least once for a newly onboarded language.
+
 ## Onboarding another language
 
 The operation mapping in `references/operations.md` is language-independent and already complete, so a new language needs only its own notes file. What makes that tractable is measuring coverage instead of guessing at it, in three steps:
@@ -29,8 +45,8 @@ The operation mapping in `references/operations.md` is language-independent and 
 2. **Diff it against `operations.md`.** Anything the table does not cite is either a naming deviation for the language file or a genuine gap in the table.
 3. **Resolve each one against the endpoint it calls.** The legacy SDKs dispatch to a path; `protocol`'s server-side OpenAPI document maps that path to the `operationId`, which is the generated method name. That join is what the table was built from, and it is how to extend it without guessing.
 
-Both current references were measured this way and cover their legacy SDK completely: 165 of 165 methods for Go, 192 of 192 for Python. Hold a new language to the same bar, and state the number.
+All six references were measured this way and cover their legacy SDK completely: 165 of 165 methods for Go, 192 of 192 for Python, 164 of 164 for Java, 135 of 135 for .NET, 181 of 181 for PHP, 193 of 193 for Ruby. Hold a new language to the same bar, and state the number.
 
 ## Verifying a fixture is itself valid
 
-The Go fixture builds against the real SDK: `cd chatmod-go && go build ./...`. The Python one cannot be checked that way, so its calls were verified by parsing the legacy SDK source and confirming every method exists with a compatible signature. That check caught one call passing a keyword argument to a method with no catch-all, which would only have failed at runtime. Re-run something equivalent after editing it.
+The Go fixture builds against the real SDK: `cd chatmod-go && go build ./...`. The Ruby one runs its own suite: `cd chatmod-ruby && bundle exec rspec`. The Python ones cannot be checked that way, so their calls were verified by parsing the legacy SDK source and confirming every method exists with a compatible signature. That check caught one call passing a keyword argument to a method with no catch-all, which would only have failed at runtime. Re-run something equivalent after editing them.

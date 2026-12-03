@@ -39,7 +39,9 @@ A project may have no manifest at all, or carry the dependency somewhere these c
 
 Record, for each call site: file, line, the symbol called, and how the result is used. **This list is both the work-list and the done-check.** At the end, nothing on it should be unaccounted for.
 
-**Count operations, not references.** A call site is one invocation of a legacy SDK operation. Type references, import lines, option-function arguments and client or channel constructions are all things you must migrate, and none of them is a call site. Track them on the same list and report them separately, so the headline number means the same thing to every reader.
+**Count operations, not references.** A call site is one invocation of a legacy SDK operation. Type references, import lines, option-function arguments, exported constants and client or channel constructions are all things you must migrate, and none of them is a call site. Track them on the same list and report them separately, so the headline number means the same thing to every reader.
+
+**Constants are the easiest of those to miss.** They are not operations, so the operation table does not list them, and they are not types, so the language file's type table does not either. A push provider or a sort direction referenced by name can be renamed on the generated side with nothing in either reference to say so. Sweep the legacy package's exported constants alongside its methods, and resolve each against the generated package.
 
 Also note the **import alias** the codebase uses, since every reference has to move, not just the import line.
 
@@ -118,6 +120,8 @@ Run the language's own checks. What is available differs, and so does how much i
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
 
 Changing the dependency is part of the migration, not a preliminary. In Go the lockfile has to be regenerated or the build fails on a checksum mismatch that reads like a network fault and sends you looking in the wrong place. Every language has its equivalent step.
+
+**Do the manifest last, not first.** `go mod tidy` resolves what the source actually imports, so running it while legacy imports remain puts the legacy dependency straight back and drops the new one. The edit looks as though it silently failed. Migrate the code, then tidy. Any tool that derives the manifest from the source behaves the same way.
 
 **Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python, a clean run mostly proves the files parse, so **the customer's test suite is the only meaningful backstop** and the migration is correspondingly less certain. State that rather than presenting the same confidence everywhere.
 
