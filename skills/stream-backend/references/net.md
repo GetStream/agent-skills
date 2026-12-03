@@ -164,7 +164,9 @@ All on Chat.
 
 ### Not API calls
 
-`GenerateJwt` becomes `StreamClient.CreateUserToken(userId, expiration)`, which takes a `TimeSpan` rather than an absolute expiry; `operations.md` covers that change under `CreateToken`. `GenerateServerSideJwt` has no public counterpart, because the client signs its own server token internally. `VerifyWebhook`, `VerifyAndParseWebhook`, `ParseSqs` and `ParseSns` have counterparts in `Webhook.cs`, but they are **static methods that take the API secret as an argument** rather than instance methods on a client that already holds it. The call sites change shape even though the names match.
+`IUserClient.CreateToken(userId, expiration, issuedAt)` becomes `StreamClient.CreateUserToken(userId, expiration)`. The expiry type changes with it, from a `DateTimeOffset?` absolute instant to a `TimeSpan?` duration; `operations.md` covers that change under `CreateToken`. The legacy `issuedAt` argument has no replacement.
+
+Do not look for `GenerateJwt` or `GenerateServerSideJwt` in customer code. They sit on `IJwtGeneratorClient`, which is **`internal`**, so no customer can call them and the factory exposes no accessor for it. The token path a customer actually uses is `CreateToken` on the user client. `VerifyWebhook`, `VerifyAndParseWebhook`, `ParseSqs` and `ParseSns` have counterparts in `Webhook.cs`, but they are **static methods that take the API secret as an argument** rather than instance methods on a client that already holds it. The call sites change shape even though the names match.
 
 ## Verify
 
@@ -173,7 +175,34 @@ dotnet build
 dotnet test
 ```
 
-A clean build is real evidence in .NET: wrong request types, wrong property names and wrong arity all fail here. Two things it will not catch:
+A clean build is real evidence for operations that take a typed request: wrong request types, wrong property names and wrong arity all fail here. Three things it will not catch:
 
 - A missing `await`, which leaves a `Task` unobserved and the call effectively unordered. Treat `CS4014` as an error for the migration, not a warning.
 - A `.Data` read that compiles because the project has nullable reference types off. Say in the report which it was, because the two give very different confidence.
+- **Anything at all about an operation whose parameter is typed `object`.** See below; this is the one that matters.
+
+### The `object request` operations get no compiler help whatsoever
+
+Around 110 methods across `ChatClient`, `CommonClient` and `ModerationClient` are declared `MethodAsync(..., object request = null)`. The parameter is `object`, so **every** argument compiles: a wrong type, a misspelled property, a payload meant for a different operation. The build tells you nothing.
+
+What happens at runtime is worse than a rejection. The value goes to `QueryParamsHelper.ExtractQueryParams`, which reflects over its properties, lowercases each name, and calls `ToString()` on each value. A nested filter is not serialized to JSON; it is stringified. Passing the payload type the migration docs show produces this:
+
+```
+filterconditions = System.Collections.Generic.Dictionary`2[System.String,System.Object]
+limit            = 10
+```
+
+The server cannot read that, so **the filter is silently dropped and the query returns unfiltered results**. A scoped admin or moderation query becomes an unscoped one, with no error anywhere. This was reproduced directly against `QueryUsersPayload`.
+
+It hits exactly the payload-query operations `operations.md` flags: `QueryUsersAsync`, `QueryBannedUsersAsync`, `QueryMessageFlagsAsync`, `QueryMembersAsync` and `SearchAsync`.
+
+The wire format these endpoints want is a single `payload` query parameter holding the whole JSON, which is what the SDK's own integration tests build by hand rather than calling the typed method:
+
+```csharp
+var json = JsonSerializer.Serialize(payload, JsonOptions);
+var queryParams = new Dictionary<string, string> { ["payload"] = json };
+await StreamClient.MakeRequestAsync<object, QueryUsersResponse>(
+    "GET", "/api/v2/users", queryParams, null, null);
+```
+
+Treat any migrated call into an `object request` parameter as **needs a decision**, not safe, however clean the build is. Check the method's declared parameter type before classifying it, and tell the customer which of their queries land here.

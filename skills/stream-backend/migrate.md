@@ -123,6 +123,8 @@ Changing the dependency is part of the migration, not a preliminary. In Go the l
 
 **Do the manifest last, not first.** `go mod tidy` resolves what the source actually imports, so running it while legacy imports remain puts the legacy dependency straight back and drops the new one. The edit looks as though it silently failed. Migrate the code, then tidy. Any tool that derives the manifest from the source behaves the same way.
 
+**A compiled language is not uniformly safe.** .NET declares around 110 of its generated methods with an `object` request parameter, so for those the build checks nothing at all and a wrong argument is dropped silently at runtime rather than rejected. Check the declared parameter type before trusting the compiler on a given call; `net.md` has the detail.
+
 **Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python a clean run mostly proves the files parse, so the migration is correspondingly less certain: Python can recover much of the difference with the probe below, Ruby cannot, and there **the customer's test suite is the only meaningful backstop**. State which of these you actually had rather than presenting the same confidence everywhere.
 
 ### Python has one real check, and it is not `compileall`
