@@ -1,0 +1,193 @@
+# Java
+
+`stream-chat-java` to `stream-sdk-java`.
+
+Read with [`operations.md`](operations.md), which holds the operation mapping. This file covers only what is specific to Java, and Java diverges more than the others, so read it before touching code.
+
+## The shape changed, not just the names
+
+The legacy SDK is a **static builder API**. Operations hang off model classes and nothing is called on a client:
+
+```java
+User.upsert().user(userRequest).request();
+App.get().request();
+Channel.getOrCreate("messaging", "general").request();
+```
+
+The generated SDK is a **client API** with request objects:
+
+```java
+var client = new StreamSDKClient(apiKey, apiSecret);
+client.updateUsers(UpdateUsersRequest.builder().users(users).build()).execute();
+```
+
+So the casing rule in `operations.md` does not get you there. Legacy Java names an operation as `Model.verb()`, which carries no information about which operation it is: `User.delete()`, `Channel.delete()`, `Message.delete()` and `Blocklist.delete()` are four unrelated operations that share a method name. Use the table below to go from the legacy pair to the operation, then `operations.md` for what that operation does.
+
+Once you have the operation name, Java spells it in `camelCase`: `UpdateUsers` is `updateUsers`, `CreateBlockList` is `createBlockList`, `CheckSQS` is `checkSQS`.
+
+## Client
+
+```java
+import io.getstream.services.framework.StreamSDKClient;
+
+var client = new StreamSDKClient(apiKey, apiSecret);
+```
+
+| Group | In Java |
+|---|---|
+| Root | directly on the client, which implements `Common` |
+| Chat | `client.chat()` |
+| Moderation | `client.moderation()` |
+| Video, Feeds | `client.video()`, `client.feeds()`, not migration targets |
+
+Channel operations go through `client.chat().channel(channelType, channelID)`. On that object the method names drop the noun, as `operations.md` describes.
+
+## Calls are two-step
+
+A method returns a `StreamRequest<T>`; it has not run yet. Call `execute()` to get a `StreamResponse<T>`, then `getData()` for the payload:
+
+```java
+var response = client.queryUsers(request).execute();
+var users = response.getData().getUsers();
+```
+
+The legacy equivalent was `.request()`, which both built and sent. **A migrated call that never reaches `execute()` compiles perfectly and makes no HTTP request.** This is the single easiest way to produce a Java migration that builds clean and silently does nothing, so check every call site ends in `execute()`.
+
+## Requests
+
+Request objects are built, not constructed:
+
+```java
+UpdateUsersRequest.builder()
+    .users(Map.of("alice", UserRequest.builder().id("alice").name("Alice").build()))
+    .build()
+```
+
+Optional fields are simply omitted from the builder chain rather than passed as null.
+
+## Operation map
+
+Legacy `Model.verb()` to the operation name in [`operations.md`](operations.md). Confirm each against the SDK source before using it.
+
+### App and infrastructure
+
+| Legacy | Operation |
+|---|---|
+| `App.get` | `GetAppSettings` |
+| `App.update` | `UpdateAppSettings` |
+| `App.revokeTokens` | `RevokeTokens` |
+| `App.getRateLimits` | `GetRateLimits` |
+| `App.checkSqs`, `App.checkSns`, `App.checkPush` | `CheckSqs`, `CheckSns`, `CheckPush` |
+| `App.upsertPushProvider`, `App.listPushProviders`, `App.deletePushProvider` | the matching push provider operations |
+| `TaskStatus.get` | `GetTask` |
+| `TeamUsageStats.queryTeamUsageStats` | `QueryTeamUsageStats` |
+
+### Users
+
+| Legacy | Operation |
+|---|---|
+| `User.upsert` | `UpsertUsers` |
+| `User.list` | `QueryUsers` |
+| `User.partialUpdate` | `PartialUpdateUsers` |
+| `User.delete`, `User.deleteMany` | `DeleteUsers` |
+| `User.deactivate`, `User.reactivate` | `DeactivateUser`, `ReactivateUser` |
+| `User.export` | `ExportUser` |
+| `User.createGuest` | `CreateGuestUser` |
+| `User.revokeToken`, `User.revokeTokens` | `RevokeUserToken`, `RevokeTokens` |
+| `User.ban`, `User.unban` | `BanUser`, `UnBanUser` |
+| `User.shadowBan`, `User.removeShadowBan` | `ShadowBan`, `UnBanUser` |
+| `User.queryBanned` | `QueryBannedUsers` |
+| `User.queryFutureChannelBans` | `QueryFutureChannelBans` |
+| `User.mute`, `User.unmute` | `MuteUser`, `UnmuteUser` |
+| `User.flag`, `User.unflag` | `FlagUser`, `UnflagUser` |
+
+### Channels
+
+| Legacy | Operation |
+|---|---|
+| `Channel.getOrCreate` | `CreateChannel` |
+| `Channel.getChannel` | Confirm against the SDK; the generated `GetChannel` has no legacy row |
+| `Channel.list` | `QueryChannels` |
+| `Channel.update`, `Channel.partialUpdate` | `Channel.Update`, `Channel.PartialUpdate` |
+| `Channel.delete`, `Channel.deleteMany` | `Channel.Delete`, `DeleteChannels` |
+| `Channel.truncate` | `Channel.Truncate` |
+| `Channel.hide`, `Channel.show` | `Channel.Hide`, `Channel.Show` |
+| `Channel.mute`, `Channel.unmute` | `Channel.Mute`, `Channel.Unmute` |
+| `Channel.queryMembers` | `QueryMembers` |
+| `Channel.assignRoles` | `Channel.AssignRole` |
+| `Channel.updateMemberPartial`, `Channel.pin`, `Channel.unpin`, `Channel.archive`, `Channel.unarchive` | `Channel.PartialUpdateMember` and friends, all one operation |
+| `Channel.markRead`, `Channel.markAllRead`, `Channel.markDelivered` | `Channel.MarkRead`, `MarkAllRead`, `MarkDelivered` |
+| `Channel.updateBatch` | `UpdateChannelsBatch` |
+| `Channel.export`, `Channel.exportStatus` | `ExportChannels`, `GetExportChannelsTask` |
+
+### Messages and reactions
+
+| Legacy | Operation |
+|---|---|
+| `Message.send`, `Message.get`, `Message.getMany` | `Channel.SendMessage`, `GetMessage`, `GetMessages` |
+| `Message.update`, `Message.partialUpdate` | `UpdateMessage`, `PartialUpdateMessage` |
+| `Message.delete`, `Message.hardDelete` | `DeleteMessage`, `HardDeleteMessage` |
+| `Message.getReplies` | `Channel.GetReplies` |
+| `Message.search` | `Search` |
+| `Message.translate`, `Message.commit` | `TranslateMessage`, `CommitMessage` |
+| `Message.runCommandAction` | `SendAction` |
+| `Message.pinMessage`, `Message.unpinMessage` | `PinMessage`, `UnPinMessage` |
+| `Message.uploadFile`, `Message.uploadImage` | `Channel.SendFile`, `Channel.SendImage` |
+| `Message.deleteFile`, `Message.deleteImage` | `Channel.DeleteFile`, `Channel.DeleteImage` |
+| `Message.flag`, `Message.unflag`, `Message.queryFlags` | `FlagMessage`, `UnflagMessage`, `QueryMessageFlags` |
+| `MessageHistory.query` | `QueryMessageHistory` |
+| `Reaction.send`, `Reaction.delete`, `Reaction.list` | `SendReaction`, `DeleteReaction`, `GetReactions` |
+| `Event.send`, `Event.sendUserCustom` | `Channel.SendEvent`, `SendUserCustomEvent` |
+| `UnreadCounts.get`, `UnreadCounts.batch` | `UnreadCounts`, `UnreadCountsBatch` |
+
+### Moderation and configuration
+
+| Legacy | Operation |
+|---|---|
+| `Flag.create` | `FlagMessage` or `FlagUser`, by entity type |
+| `Flag.delete` | `UnflagMessage` or `UnflagUser` |
+| `Flag.queryMessages` | `QueryMessageFlags` |
+| `Flag.queryFlagReports` | `QueryFlagReports` |
+| `Flag.reviewFlagReport` | `ReviewFlagReport` |
+| `Blocklist.create`, `get`, `update`, `delete`, `list` | the `Blocklist` operations |
+| `ChannelType.*`, `Command.*`, `Permission.*`, `Role.*` | the matching operations, same verbs |
+| `Device.create`, `Device.delete`, `Device.list` | `AddDevice`, `DeleteDevice`, `GetDevices` |
+| `Import.getImport`, `Import.listImports` | `GetImport`, `ListImports` |
+| `Campaign.create`, `get`, `update`, `delete`, `query` | the matching `Campaign` operations |
+| `Campaign.start`, `Campaign.stop` | `StartCampaign`, `StopCampaign` |
+| `Draft.getDraft`, `Draft.deleteDraft` | `GetDraft`, `DeleteDraft` |
+| `Reminder.createReminder`, `updateReminder`, `deleteReminder`, `queryReminders` | the matching `Reminder` operations |
+| `ScheduledMessage.update`, `delete`, `query` | the matching `ScheduledMessage` operations |
+| `ScheduledMessage.sendNow` | `SendScheduledMessageNow` |
+
+Polls have no legacy row in `operations.md` because the legacy Go SDK has none, but the legacy Java SDK does. They map name for name onto the generated poll operations, with two that change shape:
+
+| Legacy | Generated |
+|---|---|
+| `Poll.create`, `get`, `update`, `delete`, `query` | `CreatePoll`, `GetPoll`, `UpdatePoll`, `DeletePoll`, `QueryPolls` |
+| `Poll.updatePartial` | `UpdatePollPartial` |
+| `Poll.createOption`, `getOption`, `updateOption`, `deleteOption` | `CreatePollOption`, `GetPollOption`, `UpdatePollOption`, `DeletePollOption` |
+| `Poll.castVote`, `deleteVote`, `queryVotes` | `CastPollVote`, `DeletePollVote`, `QueryPollVotes` |
+
+### The legacy Moderation class is already v2
+
+`Moderation.upsertConfig`, `getConfig`, `deleteConfig`, `getUserReport`, `getAppeal`, `getReviewQueueItem`, `getModeratorStats`, `getQueueStats`, `queryFeedModerationTemplates`, `deleteModerationTemplate`, `getModerationRule` and `deleteModerationRule` target the second-generation moderation API already, so none of them is a v1 to v2 migration. They move to `client.moderation()` under matching names (`upsertConfig`, `getConfig`, `getReviewQueueItem`, and so on).
+
+This makes Java the one language where a customer may already be on the v2 store. **Check before applying the flag behavior change**: if they flag through `Flag.create` but review through `Moderation.getReviewQueueItem`, their read path is v2 and migrating the flag path fixes a split rather than creating one.
+
+**Two legacy methods have no row above:** `Message.deleteForMe` and `Message.unblock`. Confirm what each calls before migrating it, and report it rather than guessing.
+
+## Verify
+
+```bash
+./gradlew compileJava        # or: mvn -q compile
+./gradlew spotlessCheck      # if the project uses spotless
+```
+
+A clean compile is real evidence in Java: wrong types, wrong builder fields and wrong arity all fail here. It does **not** catch a call that never reaches `execute()`, which is this language's characteristic silent failure, so grep for that separately:
+
+```bash
+grep -rn 'client\.' --include='*.java' . | grep -v 'execute()'
+```
+
+Then run the customer's tests, and say in the report that the compile passed and what it does not prove.

@@ -31,7 +31,7 @@ Resolve two things from the user's input and the project on disk.
 | Python | `stream-chat` | `getstream` | [`references/python.md`](references/python.md) |
 | Ruby | `stream-chat-ruby` | `getstream` | not yet written |
 | PHP | `get-stream/stream-chat` | `getstream/getstream` | not yet written |
-| Java | `stream-chat-java` | `stream-sdk-java` | not yet written |
+| Java | `stream-chat-java` | `stream-sdk-java` | [`references/java.md`](references/java.md) |
 | .NET | `stream-chat-net` | `getstream-net` | not yet written |
 
 Every language runs the **same workflow**, [`migrate.md`](migrate.md), against the **same operation mapping**, [`references/operations.md`](references/operations.md). The same endpoints back every SDK, so which operation replaces which is a language-independent fact; only the spelling and the request shape change.
