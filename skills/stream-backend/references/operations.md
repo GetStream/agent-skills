@@ -8,7 +8,8 @@ Operations are written in `PascalCase`. Apply your language's convention:
 
 | Language | Convention | Example |
 |---|---|---|
-| Go, .NET | `PascalCase`, unchanged | `UpdateUsers` |
+| Go | `PascalCase`, unchanged | `UpdateUsers` |
+| .NET | `PascalCase` plus an `Async` suffix | `UpdateUsersAsync` |
 | Java, PHP | `camelCase` | `updateUsers` |
 | Python, Ruby | `snake_case` | `update_users` |
 
@@ -38,6 +39,8 @@ The language file gives the spelling for each group. **Grep the SDK for the symb
 Rows below written as `Channel.Something` are on the channel object, which you get from the Chat group. **The object's methods drop the noun**: the table's `TruncateChannel` is `Truncate` on the object, `DeleteChannel` is `Delete`, `UpdateChannel` is `Update`, `GetOrCreateChannel` is `GetOrCreate`.
 
 The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the channel file and image operations keep their full name on the object. The same operation also exists on the Chat group itself with the full name and an extra channel type and id argument, so both spellings resolve and only one takes the arity you expect.
+
+**Not every language has a channel object.** Where it does not, the full name on the Chat group is the only spelling and the channel type and id are leading arguments. The language file says which, so check it before reaching for a method that does not exist.
 
 ## Client, app and authentication
 

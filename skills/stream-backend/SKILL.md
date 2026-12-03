@@ -29,14 +29,14 @@ Resolve two things from the user's input and the project on disk.
 |---|---|---|---|
 | Go | `stream-chat-go` | `getstream-go` | [`references/go.md`](references/go.md) |
 | Python | `stream-chat` | `getstream` | [`references/python.md`](references/python.md) |
-| Ruby | `stream-chat-ruby` | `getstream` | not yet written |
-| PHP | `get-stream/stream-chat` | `getstream/getstream` | not yet written |
+| Ruby | `stream-chat-ruby` | `getstream-ruby` | [`references/ruby.md`](references/ruby.md) |
+| PHP | `get-stream/stream-chat` | `getstream/getstream` | [`references/php.md`](references/php.md) |
 | Java | `stream-chat-java` | `stream-sdk-java` | [`references/java.md`](references/java.md) |
-| .NET | `stream-chat-net` | `getstream-net` | not yet written |
+| .NET | `stream-chat-net` | `getstream-net` | [`references/net.md`](references/net.md) |
 
 Every language runs the **same workflow**, [`migrate.md`](migrate.md), against the **same operation mapping**, [`references/operations.md`](references/operations.md). The same endpoints back every SDK, so which operation replaces which is a language-independent fact; only the spelling and the request shape change.
 
-A language file adds what cannot be derived from that: client construction, naming convention, how requests and responses are shaped, and how to verify. Where one is not written yet, the operation mapping still applies in full. Derive the language specifics from the SDK source, and hold to the same rule that nothing is migrated unless it can be verified.
+A language file adds what cannot be derived from that: client construction, naming convention, how requests and responses are shaped, where that language diverges from the table, and how to verify. Read both, and hold to the rule that nothing is migrated unless it can be verified.
 
 ## Step 1: Run the workflow
 

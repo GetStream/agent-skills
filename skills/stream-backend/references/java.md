@@ -171,7 +171,18 @@ Polls have no legacy row in `operations.md` because the legacy Go SDK has none, 
 
 ### The legacy Moderation class is already v2
 
-`Moderation.upsertConfig`, `getConfig`, `deleteConfig`, `getUserReport`, `getAppeal`, `getReviewQueueItem`, `getModeratorStats`, `getQueueStats`, `queryFeedModerationTemplates`, `deleteModerationTemplate`, `getModerationRule` and `deleteModerationRule` target the second-generation moderation API already, so none of them is a v1 to v2 migration. They move to `client.moderation()` under matching names (`upsertConfig`, `getConfig`, `getReviewQueueItem`, and so on).
+The legacy `Moderation` class already targets the second-generation moderation API, so none of its methods is a v1 to v2 migration. Most move to `client.moderation()` under the same name: `check`, `customCheck`, `flag`, `ban`, `unban`, `mute`, `unmute`, `submitAction`, `appeal`, `getAppeal`, `queryAppeals`, `upsertConfig`, `getConfig`, `deleteConfig`, `getReviewQueueItem`, `queryReviewQueue`, `queryModerationFlags`, `queryModerationLogs`, `queryModerationRules`, `getModerationRule`, `upsertModerationRule`, `deleteModerationRule` and `bulkImageModeration`.
+
+Four are renamed:
+
+| Legacy | Generated |
+|---|---|
+| `queryConfigs` | `queryModerationConfigs` |
+| `queryFeedModerationTemplates` | `v2QueryTemplates` |
+| `upsertTemplate` | `v2UpsertTemplate` |
+| `deleteModerationTemplate` | `v2DeleteTemplate` |
+
+**Seven have no generated equivalent at all:** `block`, `bulkSubmitAction`, `exportModerationLogs`, `getModeratorStats`, `getQueueStats`, `getUserReport` and `queryUsageStats`. Their endpoints (`moderation/block`, `moderation/bulk_submit_action`, `moderation/logs/export`, `moderation/moderator_stats`, `moderation/queue_stats`, `moderation/user_report`, `moderation/usage_stats`) are absent from the generated surface. These are not-migrated rows: leave each as a call that fails loudly and report it. Do not substitute a near neighbour, because `countReviewQueue` and `queryModerationLogs` answer different questions from `getQueueStats` and `exportModerationLogs`.
 
 This makes Java the one language where a customer may already be on the v2 store. **Check before applying the flag behavior change**: if they flag through `Flag.create` but review through `Moderation.getReviewQueueItem`, their read path is v2 and migrating the flag path fixes a split rather than creating one.
 
