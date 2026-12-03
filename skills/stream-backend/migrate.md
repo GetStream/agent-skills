@@ -26,11 +26,15 @@ Find the legacy dependency, then every reference to it:
 
 ```bash
 # the dependency, in whichever manifest the language uses
-cat go.mod pyproject.toml requirements.txt Gemfile composer.json pom.xml build.gradle *.csproj 2>/dev/null
+ls go.mod pyproject.toml requirements.txt Gemfile composer.json pom.xml build.gradle 2>/dev/null
 
 # every file importing the legacy SDK, then every call site
-grep -rn "<legacy package>" --include=<source glob> .
+grep -rn "<legacy package>" --include='*.go' .
 ```
+
+**Quote the glob.** `--include=*.go` unquoted is expanded by the shell before `grep` sees it, and the command fails with `no matches found` rather than searching. The same applies to any manifest wildcard.
+
+A project may have no manifest at all, or carry the dependency somewhere these commands do not look. Finding none does not mean there is none; fall back to the import lines.
 
 Record, for each call site: file, line, the symbol called, and how the result is used. **This list is both the work-list and the done-check.** At the end, nothing on it should be unaccounted for.
 
@@ -45,16 +49,29 @@ Put each one in exactly one bucket, using [`references/operations.md`](reference
 | **Safe** | Mechanical. Same behavior, different spelling. |
 | **Behavior changed** | The new call works, and something about runtime behavior differs. Compiles clean, still needs the customer to act. |
 | **Needs a decision** | The mapping depends on intent, and the code does not settle it. |
-| **Not migrated** | No equivalent, or it cannot be verified. Left alone. |
+| **Not migrated** | No equivalent, or it cannot be verified. Left as a call that fails loudly. |
 
 Two rules hold this together:
 
 - **Unclassified is not safe.** If you have not established what an operation does after migration, it is not in the safe bucket. Default to "needs a decision".
 - **Never drop a field.** If a call sets something with no home in the new request, that is a decision, not a detail to quietly discard. Silently losing a field is worse than reporting it.
 
+**"Left alone" is not neutral.** Once the legacy dependency is gone, an untouched legacy call is a method that no longer exists on an object that changed type. In a compiled language it stops the build, which is fine. In Python or Ruby it is a landmine that raises only when that path runs.
+
+Leave it as a call that fails immediately and says why, not one that quietly does nothing:
+
+```python
+# MIGRATION: no equivalent in the generated SDK. See the report.
+raise NotImplementedError("unflag_message has no generated equivalent; see the migration report")
+```
+
+Never substitute a no-op, a `pass`, or a logged warning. The customer must find out before the code ships, not from the absence of an effect in production.
+
 ## M4: Agree the plan
 
 Show the four buckets with counts, and the behavior-changed and needs-a-decision entries in full. Ask before applying. This is the customer's chance to say "leave the flagging code alone" or "we do not use that path any more", which is cheaper to hear now than after the edit.
+
+If nobody is there to answer, do not stall and do not skip the step. Write the plan out anyway, take the most conservative reading of each open question, and carry the question and the assumption you made into the report. An assumption a reviewer can see is recoverable; one you never wrote down is not.
 
 ## M5: Apply in reviewable slices
 
@@ -66,9 +83,14 @@ For each slice:
 2. Rewrite **type references too**, not only calls. A client held in a struct field, a function parameter, a variable declaration: if the value keeps its legacy type, the migrated calls on it are not valid. This is a common cause of a migration that looks done and does not build.
 3. Adjust **reads off responses**. The generated SDKs wrap results, so a field read directly from a legacy response usually moves one level down, and sometimes the field itself changed shape.
 4. Re-run the search from M2 for the symbols in this slice, and confirm none survive except ones you deliberately left.
-5. Verify (M6) before starting the next slice. A failure is much easier to place when the last change was small.
 
 Do not refactor beyond the migration. It is a like-for-like port, and a reviewer has to be able to tell migration from improvement.
+
+### Expect the build to be red in the middle
+
+In a compiled language the client type changes in the first slice, and every file holding that client stops compiling until the last slice lands. That is the migration working, not failing. Do not chase a green build between slices, and do not try to keep both dependencies installed to get one: a struct field has one type, so the two cannot coexist.
+
+Slice for the reviewer, then. Group by area if that reads better in the diff, and run the full verification once at the end. If the customer needs a working tree at every step, slice by file instead, and say that the trade is a diff that is harder to review.
 
 ## M6: Verify
 
@@ -80,7 +102,7 @@ Run the language's own checks. What is available differs, and so does how much i
 | Java | `mvn -q compile` or `./gradlew compileJava` | The same |
 | .NET | `dotnet build` | The same |
 | PHP | `composer install && vendor/bin/phpstan analyse` if configured, else `php -l` per file | Static analysis catches a lot; `php -l` is syntax only |
-| Python | `mypy` if configured, else import the modules | Only as good as the type coverage |
+| Python | `python -m compileall -q .`, then `mypy` if configured | Parsing only, unless the project is typed |
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
 
 **Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python, a clean run mostly proves the files parse, so **the customer's test suite is the only meaningful backstop** and the migration is correspondingly less certain. State that rather than presenting the same confidence everywhere.
@@ -91,7 +113,7 @@ Then run the customer's tests if they have them. If they do not, say so in the r
 
 Give the four buckets, not a wall of diff:
 
-- Dependency moved, with the old and new package and version.
+- Dependency moved, with the old and new package and version. If the project declares no manifest, say where the dependency needs changing instead of inventing a version.
 - How many call sites were migrated safely. A count is enough.
 - **Every behavior change, in full.** These compile and still change how the application runs, so they are the part that matters. Environment variable renames, operations that became asynchronous, anything whose storage or semantics moved.
 - What you resolved from the needs-a-decision bucket, and what you left, with the reason.

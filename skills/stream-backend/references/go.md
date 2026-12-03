@@ -16,15 +16,21 @@ Operation names in `operations.md` are already in Go's convention. Use them as w
 client, err := getstream.NewClient(apiKey, apiSecret)
 ```
 
-Operations are grouped by product on the client:
+The three groups in `operations.md` spell out like this:
 
-| Accessor | Returns |
-|---|---|
-| `client.Chat()` | `*ChatClient` |
-| `client.Moderation()` | `*ModerationClient` |
-| `client.Video()`, `client.Feeds()` | Not migration targets |
+| Group | In Go | Called as |
+|---|---|---|
+| Root | `*Client`, embedded in `*Stream` | `client.UpdateUsers(...)`, no accessor |
+| Chat | `client.Chat()` returns `*ChatClient` | `client.Chat().QueryChannels(...)` |
+| Moderation | `client.Moderation()` returns `*ModerationClient` | `client.Moderation().Ban(...)` |
 
-A bare operation name in `operations.md` sits on the root client. Channel operations go through `client.Chat().Channel(channelType, channelID)`, which returns a `*Channels` object rather than a response.
+`client.Video()` and `client.Feeds()` exist and are not migration targets.
+
+The root group is easy to miss because there is no accessor to type: `*Stream` embeds `*Client`, so those operations look like they are on the client itself. Users, blocking, blocklists, devices, push providers, app settings, permissions, roles, uploads, imports and `GetTask` all live there.
+
+Channel operations go through `client.Chat().Channel(channelType, channelID)`, which returns a `*Channels` object rather than a response. On that object the method names drop the `Channel` noun, so `TruncateChannel` is `ch.Truncate` and `DeleteChannel` is `ch.Delete`. `UpdateChannelPartial` and `UpdateMemberPartial` keep their full names. Every one of these also exists on `*ChatClient` with the full name and `(ctx, channelType, id, request)`, so both spellings compile and only one has the arity you want.
+
+When a symbol is not where you expect, grep the SDK for `) MethodName(` before concluding it is missing.
 
 `NewClientFromEnvVars` exists on both sides and reads different variables: `STREAM_KEY` and `STREAM_SECRET` become `STREAM_API_KEY` and `STREAM_API_SECRET`. The code compiles unchanged and the client comes up unconfigured.
 

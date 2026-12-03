@@ -27,7 +27,7 @@ The legacy Python SDK did not name everything the way `operations.md` does. Thes
 | `update_member_partial` | `PartialUpdateMember` |
 | `channel.update_partial` | `Channel.PartialUpdate` |
 | `unban_user`, `unpin_message` | `UnBanUser`, `UnPinMessage` |
-| `remove_shadow_ban` | `UnBanUser`, with the shadow flag |
+| `remove_shadow_ban` | `UnBanUser`. **Decision:** `unban()` has no `shadow` parameter, so the flag has nowhere to go |
 | `assign_roles` | `AssignRole` |
 | `set_guest_user` | `CreateGuestUser` |
 | `export_channel`, `get_export_channel_status` | `ExportChannels`, `GetExportChannelsTask` |
@@ -58,6 +58,12 @@ A bare operation name in `operations.md` sits on the client itself. Channel oper
 
 The split between the client and `client.chat` does not always follow intuition: `update_users` and `create_block_list` are on the client, while `query_banned_users` is on `client.chat`. When a name is not where you expect, check the other before concluding it does not exist.
 
+**Reactions moved from the channel to the client.** `send_reaction`, `get_reactions` and `delete_reaction` were channel methods in the legacy SDK and are on `client.chat` now, keyed by message id. The channel object does not have them, so this reads as a removed feature and is not one.
+
+On the channel object the method names drop the `channel` noun: `truncate`, `delete`, `update`, `get_or_create`. The exceptions keep it: `update_channel_partial`, `update_member_partial`, and the file and image methods. `channel.update_partial` from the legacy SDK is `channel.update_channel_partial`, which is the one place the naming rule mispredicts.
+
+`Stream` also carries a hand-written `upsert_users(*users)` alongside the generated `update_users(users: dict)`. The table maps `UpsertUsers` to `UpdateUsers`, which is correct, and the convenience wrapper is often the closer like-for-like port. Either is defensible; pick one and be consistent.
+
 `create_token` changes its second argument from `exp`, an absolute timestamp, to `expiration`, a number of seconds:
 
 ```python
@@ -81,7 +87,14 @@ There are no request objects. Operations take keyword arguments:
 
 ```python
 channel.truncate(hard_delete=True)
+client.chat.query_channels(filter_conditions={"type": "messaging"}, limit=20)
 ```
+
+**Six operations are the exception and take a single `payload` object**, so the rule in `operations.md` about filters moving under the payload applies to these and to nothing else:
+
+`query_users`, `query_banned_users`, `query_future_channel_bans`, `query_members`, `query_message_flags`, `search`
+
+Everything else, `query_channels` and `query_threads` included, takes flat keyword arguments. Check the signature rather than generalising from a neighbouring query.
 
 Typed models exist only for nested payloads, and they come from `getstream.models`:
 
@@ -119,4 +132,37 @@ pytest                         # the real backstop
 
 Say plainly in the report what this means: a clean run proves the files parse and nothing more. **The customer's test suite is the only meaningful check**, and if they do not have one covering the migrated paths, the migration is unverified. That is not a reason to refuse the work, and it is a reason not to describe it with the same confidence as a Go or Java migration.
 
-One technique worth the time when a call looks uncertain: parse the installed SDK with `ast` and confirm the method exists and accepts the arguments being passed. Methods without a `**kwargs` catch-all raise `TypeError` at runtime for an unexpected keyword, and nothing else will catch it.
+So build the check Python does not give you. Walk the migrated files with `ast`, resolve each call against the **installed** SDK, and bind its arguments. That catches a method that does not exist and a keyword the method will reject, which is the entire class `compileall` is blind to. Generated methods have no `**kwargs` catch-all, so a stale keyword raises `TypeError` only when that line runs.
+
+```python
+import ast, inspect, sys
+from getstream import Stream
+
+client = Stream(api_key="k", api_secret="s")          # never used for a request
+ROOTS = {                                             # the names the code binds
+    "client": client,
+    "channel": client.chat.channel("messaging", "x"),
+}
+
+for path in sys.argv[1:]:
+    for node in ast.walk(ast.parse(open(path).read())):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+            continue
+        parts, cur = [], node.func
+        while isinstance(cur, ast.Attribute):
+            parts.append(cur.attr); cur = cur.value
+        if not (isinstance(cur, ast.Name) and cur.id in ROOTS):
+            continue
+        target, chain = ROOTS[cur.id], list(reversed(parts))
+        try:
+            for name in chain:
+                target = getattr(target, name)
+            inspect.signature(target).bind(
+                *[None] * len(node.args),
+                **{kw.arg: None for kw in node.keywords if kw.arg},
+            )
+        except (AttributeError, TypeError) as err:
+            print(f"FAIL {path}:{node.lineno} {'.'.join(chain)}: {err}")
+```
+
+Set `ROOTS` to whatever the codebase names its client and channel variables, which M2 already recorded. Report the count it resolves alongside the `compileall` result, because that number is the closest thing Python has to a build.

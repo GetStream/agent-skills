@@ -16,13 +16,36 @@ Then read the language file for client construction, request shape, response acc
 
 The **Notes** column marks the rows that need more than a rename. Anything marked **Behavior** compiles clean and changes how the application runs at runtime. Anything marked **Decision** depends on intent your code does not state.
 
+## Where each operation lives
+
+The legacy SDKs put almost everything on one client. The generated SDKs split operations into three groups, and the split is the same in every language because it comes from the API's own product tags. Each table below says which group it belongs to.
+
+| Group | Holds |
+|---|---|
+| **Root** | Users, blocking, blocklists, devices, push, app settings, permissions and roles, uploads, imports, tasks |
+| **Chat** | Channels, members, messages, reactions, threads, drafts, reminders, search, read state, channel types, commands |
+| **Moderation** | Ban, unban, mute and unmute of *users*, flag, review queue |
+
+Two placements are worth knowing because they are not where you would guess:
+
+- `QueryBannedUsers` and `QueryMessageFlags` are on **Chat**, not Moderation, even though they read moderation data.
+- `MuteChannel` and `UnmuteChannel` are on **Chat**, while `Mute` and `Unmute` for users are on **Moderation**.
+
+The language file gives the spelling for each group. **Grep the SDK for the symbol rather than assuming the group**, because a missing method and a method on another group look identical from the call site.
+
+## Channel operations
+
+Rows below written as `Channel.Something` are on the channel object, which you get from the Chat group. **The object's methods drop the noun**: the table's `TruncateChannel` is `Truncate` on the object, `DeleteChannel` is `Delete`, `UpdateChannel` is `Update`, `GetOrCreateChannel` is `GetOrCreate`.
+
+The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the channel file and image operations keep their full name on the object. The same operation also exists on the Chat group itself with the full name and an extra channel type and id argument, so both spellings resolve and only one takes the arity you expect.
+
 ## Client, app and authentication
 
 | Legacy | Generated | Notes |
 |---|---|---|
 | `NewClient` / constructor | same | |
 | `NewClientFromEnvVars` | same | **Behavior:** different environment variable names |
-| `CreateToken` | `CreateToken` | **Decision:** absolute expiry timestamp becomes a duration |
+| `CreateToken` | `CreateToken` | **Decision:** absolute expiry timestamp becomes a duration. Local JWT signing, not an API call |
 | `GetAppSettings` | `GetApp` | |
 | `UpdateAppSettings` | `UpdateApp` | |
 | `RevokeTokens` | `UpdateApp` | Application-wide revoke is an app setting |
@@ -38,8 +61,8 @@ The **Notes** column marks the rows that need more than a rename. Anything marke
 | `PartialUpdateUser` | `UpdateUsersPartial` | Always a batch |
 | `PartialUpdateUsers` | `UpdateUsersPartial` | |
 | `QueryUsers` | `QueryUsers` | Filter moves under the payload |
-| `DeleteUser` | `DeleteUsers` | **Behavior:** batch and asynchronous, returns a task id |
-| `DeleteUsers` | `DeleteUsers` | **Behavior:** asynchronous, returns a task id |
+| `DeleteUser` | `DeleteUsers` | **Behavior** and **Decision:** see below |
+| `DeleteUsers` | `DeleteUsers` | **Behavior** and **Decision:** see below |
 | `DeactivateUser` | `DeactivateUser` | |
 | `DeactivateUsers` | `DeactivateUsers` | |
 | `ReactivateUser` | `ReactivateUser` | |
@@ -217,6 +240,8 @@ The generated SDK also exposes moderation operations the legacy SDKs never had: 
 
 Note the spelling. `Blocklist` becomes `BlockList`, with a capital L. A search for the old spelling finds nothing and reads as a missing feature.
 
+**The rename stops at the method names.** Response fields keep the old spelling, so a `GetBlockList` call returns something still named `blocklist`, and `ListBlockLists` returns `blocklists`. Renaming the field reads to match the methods breaks the code.
+
 | Legacy | Generated |
 |---|---|
 | `CreateBlocklist` | `CreateBlockList` |
@@ -232,7 +257,7 @@ The generated request also exposes matching options the legacy SDKs did not: lis
 
 | Legacy | Generated | Notes |
 |---|---|---|
-| `AddDevice` | `CreateDevice` | Push provider becomes a plain string |
+| `AddDevice` | `CreateDevice` | Push provider is a named type in typed languages, not a bare string |
 | `GetDevices` | `ListDevices` | User id moves into the request |
 | `DeleteDevice` | `DeleteDevice` | Both ids become request fields |
 | `UpsertPushProvider` | `UpsertPushProvider` | |
@@ -323,7 +348,7 @@ These never left the process, so they do not appear in the table above and do no
 |---|---|
 | `VerifyWebhook`, `VerifyAndParseWebhook` | Signature verification over a request body |
 | `ParseSqs`, `ParseSns` | Queue payload parsing |
-| `CreateToken` | Local JWT signing. Present on both sides, with a changed expiry argument |
+| `CreateToken` | Local JWT signing. Listed above too, because it is the one local helper that changes shape |
 | Channel object constructors and state refreshers | The generated SDK's channel object holds no cached state |
 
 ---
@@ -336,15 +361,26 @@ Each of these compiles clean and changes what the application does. They are the
 
 **Deletes became asynchronous.** `DeleteUsers` and `DeleteChannels` return a task id instead of a completed result. Code that deleted something and immediately read it back now races. Follow the task to completion where the old code depended on the delete having finished.
 
+**User deletion also changed what it destroys, which makes it a decision as well.** The legacy call took independent booleans: hard delete the user, mark their messages deleted, delete their conversation channels. The generated request replaces them with per-target mode strings (`soft`, `hard`, `pruning`, and `keep` for conversations). They are not independent: a hard user delete that leaves the message mode unset defaults conversation channels to `hard`, so messages the legacy call only tombstoned are destroyed. **There is no faithful translation of "hard delete the user, soft delete the messages".** Put this in front of the customer rather than picking a combination, and read the field documentation in the SDK, which states the defaults precisely.
+
 **Single-target operations became batches.** Upserting a user, deleting a user, muting a user: all take collections. The response shape changes with them, usually to a map keyed by id rather than a single object.
 
 **Flagging moved to the v2 moderation store.** `Flag` writes to the review queue. `QueryMessageFlags` still reads the v1 store, so a migrated flag path and an unmigrated read path stop seeing each other. If a customer flags content and reviews it through their own dashboard, migrating one side without the other breaks their moderation workflow while every test still passes. Migrate the review path with the flagging path, or leave both alone.
+
+**`Flag` needs an entity type, and the SDK will not help you get it right.** The field is a required plain string with no constants and no validation, so every value compiles and a wrong one fails at the API. The values are namespaced:
+
+| Flagging | Entity type |
+|---|---|
+| A message | `stream:chat:v1:message` |
+| A user | `stream:user` |
+
+Do not copy these from the SDK's unit tests. Those run against a stubbed transport that never reaches a server, so the short strings they use (`message`, `user`) pass the test and fail in production. The SDK's live integration tests are the ones that prove a value.
 
 **Unban is its own endpoint.** It is not the delete verb on the ban endpoint, and the request is shaped differently.
 
 **Channel query does not update a local object.** The legacy channel object cached state from a query. The generated one does not: read the response.
 
-**Typed constants became strings.** Push provider types and similar enumerations are plain strings. A typo that the compiler used to catch is now a runtime error from the API.
+**Some enumerations are typed and some are bare strings, and you cannot tell which from the name.** Push provider is a named type with constants in the typed languages. `FlagRequest.EntityType` is a required bare string with no constants anywhere. Check each one against the SDK rather than assuming the generator was consistent, because a bare string moves a typo from compile time to a runtime API error.
 
 ---
 
@@ -369,6 +405,8 @@ Decide per use, not per type:
 - A value the code **builds and sends** is a request type.
 - A value the code **reads off a response** is a response type.
 - A value read from one response and sent in another needs conversion, which is the case worth flagging to the customer, because it is where fields quietly go missing.
+
+**Two requests for the same concept also exist.** Creating a channel and updating one both take a field called `data`, and the two take different types with different field sets. The members table above says ten legacy methods collapse onto one update, and the create path is not one of them. Check the type on the request you are actually building; sharing a helper across both paths is how a field ends up with nowhere to go.
 
 ---
 
