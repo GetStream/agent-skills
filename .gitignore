@@ -4,3 +4,5 @@
 evals/
 __pycache__/
 tools/fixtures/chatmod-go/chatmod
+tools/fixtures/chatmod-ruby/vendor/
+tools/fixtures/chatmod-ruby/.bundle/
