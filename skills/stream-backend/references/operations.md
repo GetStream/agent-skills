@@ -60,7 +60,7 @@ The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the 
 | `UpsertUsers` | `UpdateUsers` | |
 | `PartialUpdateUser` | `UpdateUsersPartial` | Always a batch |
 | `PartialUpdateUsers` | `UpdateUsersPartial` | |
-| `QueryUsers` | `QueryUsers` | Filter moves under the payload |
+| `QueryUsers` | `QueryUsers` | Filter moves under a payload. Only a handful of queries do this; see below |
 | `DeleteUser` | `DeleteUsers` | **Behavior** and **Decision:** see below |
 | `DeleteUsers` | `DeleteUsers` | **Behavior** and **Decision:** see below |
 | `DeactivateUser` | `DeactivateUser` | |
@@ -83,7 +83,7 @@ The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the 
 |---|---|---|
 | `BlockUser` | `BlockUsers` | Plural name |
 | `UnblockUser` | `UnblockUsers` | Not the video call method of a similar name |
-| `GetBlockedUser` | `GetBlockedUsers` | |
+| `GetBlockedUser` | `GetBlockedUsers` | The response collection is named `Blocks`, not `BlockedUsers`, and its element type changed |
 
 ## Channels
 
@@ -92,7 +92,7 @@ The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the 
 | `CreateChannel` | `GetOrCreateChannel` | Creator moves onto the request |
 | `CreateChannelWithMembers` | `GetOrCreateChannel` | Members become objects, not ids |
 | `Channel.Query` | `GetOrCreateChannel` | **Behavior:** does not update a local channel object; use the response |
-| `QueryChannels` | `QueryChannels` | Filter moves under the payload |
+| `QueryChannels` | `QueryChannels` | Filter sits directly on the request, **not** under a payload |
 | `Channel.Update` | `UpdateChannel` | Custom data moves under its own field |
 | `Channel.PartialUpdate` | `UpdateChannelPartial` | |
 | `Channel.Delete` | `DeleteChannel` | Hard delete is a request field |
@@ -213,9 +213,9 @@ Flagging moved to a second-generation moderation store. That is the change most 
 
 | Legacy | Generated | Notes |
 |---|---|---|
-| `BanUser` | `Ban` | Options become fields; expiration becomes a timeout |
+| `BanUser` | `Ban` | Options become fields; expiration becomes a timeout. **The acting user is `BannedByID`, not `UserID`**, which no longer exists on the request |
 | `Channel.BanUser` | `Ban` | Channel scope is a field, formatted `type:id` |
-| `ShadowBan` | `Ban` | Not a separate method; a shadow flag on the request |
+| `ShadowBan` | `Ban` | Not a separate method; a shadow flag on the request. Same actor rename |
 | `UnBanUser` | `Unban` | **Behavior:** a different endpoint, not the inverse verb of ban |
 | `Channel.UnBanUser` | `Unban` | Channel scope is a field |
 | `QueryBannedUsers` | `QueryBannedUsers` | **Decision:** filter moves under the payload |
@@ -257,7 +257,7 @@ The generated request also exposes matching options the legacy SDKs did not: lis
 
 | Legacy | Generated | Notes |
 |---|---|---|
-| `AddDevice` | `CreateDevice` | Push provider is a named type in typed languages, not a bare string |
+| `AddDevice` | `CreateDevice` | Push provider is a named type in some languages and a bare string in others; check yours |
 | `GetDevices` | `ListDevices` | User id moves into the request |
 | `DeleteDevice` | `DeleteDevice` | Both ids become request fields |
 | `UpsertPushProvider` | `UpsertPushProvider` | |
@@ -361,7 +361,7 @@ Each of these compiles clean and changes what the application does. They are the
 
 **Deletes became asynchronous.** `DeleteUsers` and `DeleteChannels` return a task id instead of a completed result. Code that deleted something and immediately read it back now races. Follow the task to completion where the old code depended on the delete having finished.
 
-**User deletion also changed what it destroys, which makes it a decision as well.** The legacy call took independent booleans: hard delete the user, mark their messages deleted, delete their conversation channels. The generated request replaces them with per-target mode strings (`soft`, `hard`, `pruning`, and `keep` for conversations). They are not independent: a hard user delete that leaves the message mode unset defaults conversation channels to `hard`, so messages the legacy call only tombstoned are destroyed. **There is no faithful translation of "hard delete the user, soft delete the messages".** Put this in front of the customer rather than picking a combination, and read the field documentation in the SDK, which states the defaults precisely.
+**User deletion also changed what it destroys, which makes it a decision as well.** The legacy call took independent booleans: hard delete the user, mark their messages deleted, delete their conversation channels. The generated request replaces them with per-target mode strings (`soft`, `hard`, `pruning`, and `keep` for conversations). They are not independent, and the constraint is enforced rather than defaulted: a `hard` user delete **requires** `hard` for messages and `hard` or `keep` for conversations, and the API rejects any other combination outright. So "hard delete the user, soft delete the messages" has no translation at all, faithful or otherwise. **Do not pick a combination.** Put the choice in front of the customer, because one direction destroys message bodies irreversibly and the other quietly weakens what may be a compliance delete. The field documentation in the SDK states each constraint precisely; read it rather than inferring the defaults.
 
 **Single-target operations became batches.** Upserting a user, deleting a user, muting a user: all take collections. The response shape changes with them, usually to a map keyed by id rather than a single object.
 
@@ -374,7 +374,7 @@ Each of these compiles clean and changes what the application does. They are the
 | A message | `stream:chat:v1:message` |
 | A user | `stream:user` |
 
-Do not copy these from the SDK's unit tests. Those run against a stubbed transport that never reaches a server, so the short strings they use (`message`, `user`) pass the test and fail in production. The SDK's live integration tests are the ones that prove a value.
+Do not take these from whichever test you find first. Some SDK tests run against a stubbed transport that never reaches a server, so the short strings they use (`message`, `user`) pass the test and fail in production. **The filename does not tell you which is which**: a file named for integration testing may stub every request in it. Check how the test builds its client. One that constructs a stub or fake transport proves nothing about a value; one that builds a real client against a live app, or is marked to be skipped without credentials, does.
 
 **Unban is its own endpoint.** It is not the delete verb on the ban endpoint, and the request is shaped differently.
 
@@ -392,6 +392,7 @@ What changes structurally, beyond the names.
 |---|---|---|
 | Grouping | Everything on one client | Operations grouped by product, and the channel object |
 | Requests | Positional arguments and option functions | Structured: a typed request object in some languages, keyword arguments with typed models for nested payloads in others |
+| Query filters | A filter map argument | Usually a field on the request. **Six operations instead wrap it in a `Payload`**: `QueryUsers`, `QueryBannedUsers`, `QueryFutureChannelBans`, `QueryMembers`, `QueryMessageFlags` and `Search`. Everything else, `QueryChannels` and `QueryThreads` included, takes the filter directly |
 | Responses | The payload directly | Wrapped: the payload sits one level down, alongside rate limit information |
 | Custom data | Mixed into the object | Its own field |
 | Errors | Varies by SDK | A consistent error type carrying the API response |

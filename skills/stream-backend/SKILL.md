@@ -16,7 +16,8 @@ allowed-tools: >-
   Bash(find . *),
   Bash(cat *),
   Bash(go *), Bash(gofmt *),
-  Bash(python *), Bash(python3 *), Bash(pip *), Bash(uv *), Bash(mypy *), Bash(pytest *),
+  Bash(python *), Bash(python3 *), Bash(*/python *), Bash(*/python3 *),
+  Bash(pip *), Bash(uv *), Bash(mypy *), Bash(pytest *),
   Bash(ruby *), Bash(bundle *), Bash(rspec *),
   Bash(php *), Bash(composer *),
   Bash(mvn *), Bash(gradle *), Bash(./gradlew *),
@@ -29,7 +30,7 @@ Moves a backend integration from a legacy hand-written Stream SDK to the generat
 
 This is an **assisted migration, not an automatic one**. The work is reading the customer's codebase, mapping each call onto the new API, and being explicit about what changed underneath. Some of it is mechanical, some needs a judgment about intent, and some has no equivalent at all. The workflow separates those three so the customer knows which is which, and **a human reviews the result before it ships**. Say that up front rather than implying a push-button migration.
 
-**Read first (every session):** the cross-cutting [`../stream/RULES.md`](../stream/RULES.md). Glob `../stream/SKILL.md`; if empty, install with `getstream skills stream`. This skill needs no CLI onboarding, auth, or provisioning.
+The non-negotiable rules live in [`migrate.md`](migrate.md) and are stated there, nowhere else. This skill needs no CLI onboarding, auth, or provisioning.
 
 ---
 

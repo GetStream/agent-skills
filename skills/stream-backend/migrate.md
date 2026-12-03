@@ -26,7 +26,8 @@ Find the legacy dependency, then every reference to it:
 
 ```bash
 # the dependency, in whichever manifest the language uses
-ls go.mod pyproject.toml requirements.txt Gemfile composer.json pom.xml build.gradle 2>/dev/null
+ls go.mod pyproject.toml requirements.txt setup.py setup.cfg Pipfile \
+   Gemfile composer.json pom.xml build.gradle 2>/dev/null
 
 # every file importing the legacy SDK, then every call site
 grep -rn "<legacy package>" --include='*.go' .
@@ -37,6 +38,8 @@ grep -rn "<legacy package>" --include='*.go' .
 A project may have no manifest at all, or carry the dependency somewhere these commands do not look. Finding none does not mean there is none; fall back to the import lines.
 
 Record, for each call site: file, line, the symbol called, and how the result is used. **This list is both the work-list and the done-check.** At the end, nothing on it should be unaccounted for.
+
+**Count operations, not references.** A call site is one invocation of a legacy SDK operation. Type references, import lines, option-function arguments and client or channel constructions are all things you must migrate, and none of them is a call site. Track them on the same list and report them separately, so the headline number means the same thing to every reader.
 
 Also note the **import alias** the codebase uses, since every reference has to move, not just the import line.
 
@@ -65,13 +68,22 @@ Leave it as a call that fails immediately and says why, not one that quietly doe
 raise NotImplementedError("unflag_message has no generated equivalent; see the migration report")
 ```
 
+```go
+// MIGRATION: DeleteUsers needs a mode this call cannot infer. See the report.
+return errors.New("user deletion mode unresolved by the migration; see the migration report")
+```
+
 Never substitute a no-op, a `pass`, or a logged warning. The customer must find out before the code ships, not from the absence of an effect in production.
+
+This applies to two cases, not one: an operation with no equivalent, and an operation whose equivalent exists but needs a decision you cannot make. The second is the easier one to get wrong, because a plausible-looking call compiles and ships.
 
 ## M4: Agree the plan
 
 Show the four buckets with counts, and the behavior-changed and needs-a-decision entries in full. Ask before applying. This is the customer's chance to say "leave the flagging code alone" or "we do not use that path any more", which is cheaper to hear now than after the edit.
 
-If nobody is there to answer, do not stall and do not skip the step. Write the plan out anyway, take the most conservative reading of each open question, and carry the question and the assumption you made into the report. An assumption a reviewer can see is recoverable; one you never wrote down is not.
+If nobody is there to answer, do not stall and do not skip the step. Write the plan into the report you will deliver at M7, take the most conservative reading of each open question, and carry both the question and the assumption you made alongside it. An assumption a reviewer can see is recoverable; one you never wrote down is not.
+
+**Conservative means reversible, not minimal.** Where every available reading is irreversible in one direction or another, as with a delete mode that either destroys data or fails to, do not pick. Leave the call failing loudly per M3 and put the choice in the report. A migration that stops is recoverable; one that deletes the wrong thing is not.
 
 ## M5: Apply in reviewable slices
 
@@ -98,12 +110,14 @@ Run the language's own checks. What is available differs, and so does how much i
 
 | Language | Check | What it catches |
 |---|---|---|
-| Go | `go build ./... && go vet ./...` | Wrong types, wrong arity, wrong field names |
+| Go | `go mod tidy`, then `go build ./... && go vet ./...` | Wrong types, wrong arity, wrong field names |
 | Java | `mvn -q compile` or `./gradlew compileJava` | The same |
 | .NET | `dotnet build` | The same |
 | PHP | `composer install && vendor/bin/phpstan analyse` if configured, else `php -l` per file | Static analysis catches a lot; `php -l` is syntax only |
 | Python | `python -m compileall -q .`, then `mypy` if configured | Parsing only, unless the project is typed |
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
+
+Changing the dependency is part of the migration, not a preliminary. In Go the lockfile has to be regenerated or the build fails on a checksum mismatch that reads like a network fault and sends you looking in the wrong place. Every language has its equivalent step.
 
 **Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python, a clean run mostly proves the files parse, so **the customer's test suite is the only meaningful backstop** and the migration is correspondingly less certain. State that rather than presenting the same confidence everywhere.
 

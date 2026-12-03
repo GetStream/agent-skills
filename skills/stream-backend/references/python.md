@@ -132,37 +132,64 @@ pytest                         # the real backstop
 
 Say plainly in the report what this means: a clean run proves the files parse and nothing more. **The customer's test suite is the only meaningful check**, and if they do not have one covering the migrated paths, the migration is unverified. That is not a reason to refuse the work, and it is a reason not to describe it with the same confidence as a Go or Java migration.
 
-So build the check Python does not give you. Walk the migrated files with `ast`, resolve each call against the **installed** SDK, and bind its arguments. That catches a method that does not exist and a keyword the method will reject, which is the entire class `compileall` is blind to. Generated methods have no `**kwargs` catch-all, so a stale keyword raises `TypeError` only when that line runs.
+So build the check Python does not give you. Walk the migrated files with `ast`, resolve each call against the **installed** SDK, and bind its arguments. That catches a method that does not exist and a keyword the method will reject, which is the entire class `compileall` is blind to.
+
+**One trap makes the naive version of this useless.** Every generated method is wrapped by a decorator that does not use `functools.wraps`, so `inspect.signature` reports `(*args, **kwargs)` for most of the SDK and `bind` then accepts anything. A check written without unwrapping passes clean on code full of bad keywords. The script below unwraps through the decorator's closure to recover the real signature, and also binds `getstream.models` constructors, which is where a field with no home actually goes missing.
 
 ```python
 import ast, inspect, sys
+import getstream.models as models
 from getstream import Stream
 
-client = Stream(api_key="k", api_secret="s")          # never used for a request
-ROOTS = {                                             # the names the code binds
-    "client": client,
-    "channel": client.chat.channel("messaging", "x"),
-}
+def unwrap(fn):
+    """Generated methods are wrapped without functools.wraps, so signature() lies."""
+    seen, unwrapped = set(), False
+    while callable(fn) and str(inspect.signature(fn)) in ("(*args, **kwargs)", "(self, *args, **kwargs)"):
+        cells = [c.cell_contents for c in (getattr(fn, "__closure__", None) or [])]
+        nxt = next((c for c in cells if inspect.isfunction(c) and id(c) not in seen), None)
+        if nxt is None:
+            break
+        seen.add(id(nxt)); fn = nxt; unwrapped = True
+    return fn, unwrapped
 
+client = Stream(api_key="k", api_secret="s")
+ROOTS = {"chat": client, "client": client, "channel": client.chat.channel("messaging", "x")}
+
+fails = ok = 0
 for path in sys.argv[1:]:
     for node in ast.walk(ast.parse(open(path).read())):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+        if not isinstance(node, ast.Call):
             continue
-        parts, cur = [], node.func
-        while isinstance(cur, ast.Attribute):
-            parts.append(cur.attr); cur = cur.value
-        if not (isinstance(cur, ast.Name) and cur.id in ROOTS):
+        kw = {k.arg: None for k in node.keywords if k.arg}
+        npos = len(node.args)
+        if isinstance(node.func, ast.Name) and hasattr(models, node.func.id):
+            target, label = getattr(models, node.func.id), node.func.id
+        elif isinstance(node.func, ast.Attribute):
+            parts, cur = [], node.func
+            while isinstance(cur, ast.Attribute):
+                parts.append(cur.attr); cur = cur.value
+            if not (isinstance(cur, ast.Name) and cur.id in ROOTS):
+                continue
+            chain = list(reversed(parts)); label = ".".join(chain)
+            try:
+                target = ROOTS[cur.id]
+                for n in chain:
+                    target = getattr(target, n)
+            except AttributeError as e:
+                print(f"FAIL {path}:{node.lineno} {label}: {e}"); fails += 1; continue
+            target, unwrapped = unwrap(target)
+            if unwrapped:
+                npos += 1  # the unwrapped function still takes self
+        else:
             continue
-        target, chain = ROOTS[cur.id], list(reversed(parts))
         try:
-            for name in chain:
-                target = getattr(target, name)
-            inspect.signature(target).bind(
-                *[None] * len(node.args),
-                **{kw.arg: None for kw in node.keywords if kw.arg},
-            )
-        except (AttributeError, TypeError) as err:
-            print(f"FAIL {path}:{node.lineno} {'.'.join(chain)}: {err}")
+            inspect.signature(target).bind(*[None] * npos, **kw)
+            ok += 1
+        except TypeError as e:
+            print(f"FAIL {path}:{node.lineno} {label}: {e}"); fails += 1
+print(f"resolved {ok}, failed {fails}")
 ```
 
 Set `ROOTS` to whatever the codebase names its client and channel variables, which M2 already recorded. Report the count it resolves alongside the `compileall` result, because that number is the closest thing Python has to a build.
+
+**Prove the check can fail before you trust it.** Copy a migrated file, add a keyword the method does not take, and confirm it is reported. A verification step that cannot fail is worse than none, because it is reported as evidence.
