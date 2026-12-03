@@ -116,14 +116,35 @@ Run the language's own checks. What is available differs, and so does how much i
 | Java | `mvn -q compile` or `./gradlew compileJava` | The same |
 | .NET | `dotnet build` | The same |
 | PHP | `composer install && vendor/bin/phpstan analyse` if configured, else `php -l` per file | Static analysis catches a lot; `php -l` is syntax only |
-| Python | `python -m compileall -q .`, then `mypy` if configured | Parsing only, unless the project is typed |
+| Python | `python -m compileall -q .`, then the attribute probe below, then `mypy` if configured | Parsing, then every name and keyword argument you used |
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
 
 Changing the dependency is part of the migration, not a preliminary. In Go the lockfile has to be regenerated or the build fails on a checksum mismatch that reads like a network fault and sends you looking in the wrong place. Every language has its equivalent step.
 
 **Do the manifest last, not first.** `go mod tidy` resolves what the source actually imports, so running it while legacy imports remain puts the legacy dependency straight back and drops the new one. The edit looks as though it silently failed. Migrate the code, then tidy. Any tool that derives the manifest from the source behaves the same way.
 
-**Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python, a clean run mostly proves the files parse, so **the customer's test suite is the only meaningful backstop** and the migration is correspondingly less certain. State that rather than presenting the same confidence everywhere.
+**Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python a clean run mostly proves the files parse, so the migration is correspondingly less certain: Python can recover much of the difference with the probe below, Ruby cannot, and there **the customer's test suite is the only meaningful backstop**. State which of these you actually had rather than presenting the same confidence everywhere.
+
+### Python has one real check, and it is not `compileall`
+
+`compileall` proves the files parse. Importing them proves a little more, that the names you imported exist. Neither touches the calls themselves, and a Python migration can be wrong at **every** call site while passing both.
+
+The check that does work needs no credentials and no network: build a client with dummy keys, then resolve each attribute path and bind each call's keyword arguments against the real signature.
+
+```python
+import inspect
+from getstream import Stream
+
+client = Stream(api_key="k", api_secret="s")
+groups = {"client": client, "chat": client.chat, "mod": client.moderation}
+
+for group, method in [("chat", "query_channels"), ("mod", "ban")]:   # every call you migrated
+    assert hasattr(groups[group], method), f"{group}.{method} does not exist"
+
+inspect.signature(client.chat.query_channels).bind(filter_conditions={}, limit=10)
+```
+
+`hasattr` catches a method that moved group or changed name. `bind` catches a keyword argument that was renamed or dropped. Run it over every migrated call site, not a sample, and say in the report that this is what was verified. It is the difference between "the files parse" and "every name and argument I wrote exists", which is most of what a compiler would have told you.
 
 **A suite that stubs the SDK is weaker evidence than it looks.** Where the tests replace the client with a permissive test double, migrating the code and its stubs together leaves them agreeing with each other and saying nothing about whether the new methods exist. Before reporting a green suite as confirmation, check what the doubles verify; the language file says how to tighten them.
 

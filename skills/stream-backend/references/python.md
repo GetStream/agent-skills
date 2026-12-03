@@ -46,7 +46,7 @@ client = Stream(api_key=api_key, api_secret=api_secret)
 
 The legacy SDK took positional arguments; the generated one takes keywords.
 
-Operations are grouped by product, as properties rather than methods, so there are no parentheses:
+Operations are grouped by product, as **properties rather than methods, so there are no parentheses**. Every other language in this pack spells the accessor as a call, so `client.chat()` is the natural thing to write and it is wrong here. It parses, it imports, and it raises `TypeError: 'ChatClient' object is not callable` the first time that line runs, at every chat and moderation call site at once. Nothing before runtime catches it except the check in `migrate.md` M6.
 
 | Accessor | Covers |
 |---|---|

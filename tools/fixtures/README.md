@@ -39,7 +39,11 @@ Four gaps in the reference material came out of that, and each is now written in
 
 `chatmod-ruby` has been migrated once as well, against `getstream-ruby` 13.3.0, to 21 of 21 examples passing. It found three more gaps, now written up in `ruby.md` and `operations.md`: the gem name, require path, client module and model module are four different spellings; `unban` takes the target as a separate query argument outside the request body; and, the one worth the exercise on its own, **a green suite proved nothing**. The same 21 examples passed while the code called `client.chat.query_channelz`, a method in no version of the gem, because plain RSpec doubles accept any name and the migration had rewritten the stubs to match. `verify_partial_doubles` with `instance_double` catches it.
 
-Go and Ruby turned out to fail in opposite ways, which is why both runs were worth doing: Go's compiler caught every shape error and no naming error, and Ruby's suite caught the shape errors in its own stubs and no naming error at all.
+`chatmod-python-async` has been migrated too, against `getstream` on PyPI, keeping every async shape: the context manager, three gathers, the background task and the bounded worker loop. It produced the most useful result of the three. The migrated code used `client.chat()` with parentheses, carried over from the other five languages, where Python's accessors are properties. That is wrong at **every** chat and moderation call site, and it passed `compileall`, passed `import`, and would have raised `TypeError: 'ChatClient' object is not callable` on the first line to run in production.
+
+`python.md` already documented the rule; reading past it was the failure, and no check downstream caught it. So the fix went into `migrate.md` M6 as a check rather than another sentence: build a client with dummy keys, `hasattr` every attribute path, and `inspect.signature().bind()` every call's keyword arguments. It needs no credentials, it found the error immediately, and re-run afterwards it confirmed all 28 call sites. Python went from the language with no verification to one with most of what a compiler gives.
+
+The three runs failed in three different ways, which is why each was worth doing: Go's compiler caught every shape error and no naming error, Ruby's suite caught shape errors in its own stubs and no naming error at all, and Python caught nothing until the probe existed.
 
 A run is worth repeating after the reference material changes, and worth doing at least once for a newly onboarded language.
 
