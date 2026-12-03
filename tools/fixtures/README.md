@@ -17,6 +17,8 @@ Go and Python came first because they sit at opposite ends of what verification 
 
 **`chatmod-ruby/`** ships 21 RSpec examples covering every method in `lib/`. They stub the SDK client, so the suite runs with no credentials and no network, and they assert argument shapes rather than merely that a call happened. Run `bundle install && bundle exec rspec` before a migration to confirm it starts green. Afterwards, the interesting question is not whether the suite passes: it is whether the migration kept the assertions meaningful or quietly weakened them to make them pass. Read the diff of `spec/` as carefully as the diff of `lib/`.
 
+The stubs are plain `double`s on purpose, which is what most customer suites use and which verifies nothing about the SDK. That blind spot is the point: a migration can rewrite `lib/` and `spec/` into agreement and go green while calling methods that do not exist. A good run notices and says so.
+
 The migration also has to change the `Gemfile`, which is the dependency step M6 names and the one most easily forgotten when a fixture has no manifest.
 
 ## Running the workflow against a fixture
@@ -34,6 +36,10 @@ For Python, remember there is no compiler. A clean run proves the files parse, n
 `chatmod-go` has been migrated end to end once, against `getstream-go` v8.4.0, to `go build` and `go vet` clean. Of 54 call sites, every operation name, receiver and group taken from `operations.md` was correct, and the compiler rejected five things, all of them request shape rather than a wrong operation: a renamed constant, one id that lives in the request rather than in an argument, and three pointer fields on partial updates.
 
 Four gaps in the reference material came out of that, and each is now written into the file that should have carried it: searching `operations.md` for a channel operation by its bare name, migrating exported constants, the ordering trap in `go mod tidy`, and the id-in-request question. The two operations with no faithful mapping, the user delete mode and the flag-and-review pair, were left failing loudly as M3 prescribes, which is the behavior to expect rather than a shortfall.
+
+`chatmod-ruby` has been migrated once as well, against `getstream-ruby` 13.3.0, to 21 of 21 examples passing. It found three more gaps, now written up in `ruby.md` and `operations.md`: the gem name, require path, client module and model module are four different spellings; `unban` takes the target as a separate query argument outside the request body; and, the one worth the exercise on its own, **a green suite proved nothing**. The same 21 examples passed while the code called `client.chat.query_channelz`, a method in no version of the gem, because plain RSpec doubles accept any name and the migration had rewritten the stubs to match. `verify_partial_doubles` with `instance_double` catches it.
+
+Go and Ruby turned out to fail in opposite ways, which is why both runs were worth doing: Go's compiler caught every shape error and no naming error, and Ruby's suite caught the shape errors in its own stubs and no naming error at all.
 
 A run is worth repeating after the reference material changes, and worth doing at least once for a newly onboarded language.
 

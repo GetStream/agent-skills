@@ -125,6 +125,8 @@ Changing the dependency is part of the migration, not a preliminary. In Go the l
 
 **Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python, a clean run mostly proves the files parse, so **the customer's test suite is the only meaningful backstop** and the migration is correspondingly less certain. State that rather than presenting the same confidence everywhere.
 
+**A suite that stubs the SDK is weaker evidence than it looks.** Where the tests replace the client with a permissive test double, migrating the code and its stubs together leaves them agreeing with each other and saying nothing about whether the new methods exist. Before reporting a green suite as confirmation, check what the doubles verify; the language file says how to tighten them.
+
 Then run the customer's tests if they have them. If they do not, say so in the report: it is the single biggest gap in confidence.
 
 ## M7: Report

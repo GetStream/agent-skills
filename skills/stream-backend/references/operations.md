@@ -381,7 +381,7 @@ Each of these compiles clean and changes what the application does. They are the
 
 Do not take these from whichever test you find first. Some SDK tests run against a stubbed transport that never reaches a server, so the short strings they use (`message`, `user`) pass the test and fail in production. **The filename does not tell you which is which**: a file named for integration testing may stub every request in it. Check how the test builds its client. One that constructs a stub or fake transport proves nothing about a value; one that builds a real client against a live app, or is marked to be skipped without credentials, does.
 
-**Unban is its own endpoint.** It is not the delete verb on the ban endpoint, and the request is shaped differently.
+**Unban is its own endpoint.** It is not the delete verb on the ban endpoint, and the request is shaped differently. The target is a **query parameter**, not a body field, so in languages that pass query parameters as separate arguments it sits outside the request object: Ruby's is `unban(unban_request, target_user_id)`, body first. Putting the target in the request alone compiles, runs, and sends the call without it.
 
 **Channel query does not update a local object.** The legacy channel object cached state from a query. The generated one does not: read the response.
 

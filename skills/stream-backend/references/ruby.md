@@ -13,10 +13,13 @@ Take the operation name from `operations.md` and convert it to `snake_case`. `Up
 ## Clients
 
 ```ruby
+# Gemfile: gem 'getstream-ruby'
 require 'getstream_ruby'
 
 client = GetStreamRuby::Client.new(api_key: api_key, api_secret: api_secret)
 ```
+
+**Four spellings, and they do not agree.** The gem is `getstream-ruby` with a hyphen, the require path is `getstream_ruby` with an underscore, the client is `GetStreamRuby::Client`, and every request model is `GetStream::Generated::Models::SomeRequest` under a different top-level module again. Read the gem name off the published gem rather than deriving it from the require line, and alias the model namespace once at the top of a file instead of repeating it.
 
 | Group | In Ruby |
 |---|---|
@@ -212,5 +215,21 @@ So the customer's test suite is the only real backstop, and it has to exercise t
 
 - Which paths the tests actually cover, and which were migrated with no test behind them.
 - That the two silent failures above, a surviving keyword argument and a surviving bracket read, cannot be caught by any check in this language.
+
+### A suite that stubs the client proves less than it looks
+
+Most Ruby suites stub the SDK so they can run without credentials. A plain `double('StreamChat::Client')` accepts **any** method, so after the migration rewrites both the code and its stubs, the suite passes by agreeing with itself. It never asks whether the method exists on the generated SDK. A fixture suite of 21 examples was run green against `client.chat.query_channelz`, a name that appears nowhere in the gem.
+
+The fix is one line of configuration and a change of double:
+
+```ruby
+RSpec.configure { |c| c.mock_with(:rspec) { |m| m.verify_partial_doubles = true } }
+
+chat = instance_double(GetStream::Generated::ChatClient)
+# => the GetStream::Generated::ChatClient class does not implement
+#    the instance method: query_channelz
+```
+
+`instance_double` checks the name against the real class, which turns the suite into evidence about the SDK rather than about itself. Suggest it where the customer's specs use plain doubles, and until it is in place, do not report a green suite as confirmation that the new calls exist.
 
 If the project has no tests, say plainly that the migration is unverified. That is the honest report, and in Ruby it is a common one.
