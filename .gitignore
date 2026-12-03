@@ -4,3 +4,4 @@
 evals/
 __pycache__/
 tools/stream-migrate/stream-migrate
+tools/stream-migrate/testdata/chatmod/chatmod
