@@ -21,6 +21,16 @@ Copy it somewhere outside the repo first, so a failed run does not dirty the wor
 
 For Python, remember there is no compiler. A clean run proves the files parse, nothing more, which is exactly the confidence gap the workflow is supposed to be honest about.
 
+## Onboarding another language
+
+The operation mapping in `references/operations.md` is language-independent and already complete, so a new language needs only its own notes file. What makes that tractable is measuring coverage instead of guessing at it, in three steps:
+
+1. **List the legacy surface.** Every public method on the legacy client and channel classes. A grep for Go, an `ast` walk for Python, the equivalent for the rest.
+2. **Diff it against `operations.md`.** Anything the table does not cite is either a naming deviation for the language file or a genuine gap in the table.
+3. **Resolve each one against the endpoint it calls.** The legacy SDKs dispatch to a path; `protocol`'s server-side OpenAPI document maps that path to the `operationId`, which is the generated method name. That join is what the table was built from, and it is how to extend it without guessing.
+
+Both current references were measured this way and cover their legacy SDK completely: 165 of 165 methods for Go, 192 of 192 for Python. Hold a new language to the same bar, and state the number.
+
 ## Verifying a fixture is itself valid
 
 The Go fixture builds against the real SDK: `cd chatmod-go && go build ./...`. The Python one cannot be checked that way, so its calls were verified by parsing the legacy SDK source and confirming every method exists with a compatible signature. That check caught one call passing a keyword argument to a method with no catch-all, which would only have failed at runtime. Re-run something equivalent after editing it.

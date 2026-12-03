@@ -5,8 +5,8 @@ One workflow, every server-side language. Read it start to finish before touchin
 Two things shape it. First, the customer's codebase is the subject: the migration is a reading of how *they* use the SDK, not a find-and-replace. Second, **a human reviews the result** - say so at the start, and structure the work so reviewing it is actually possible.
 
 Reference material, read alongside this:
-- [`references/operations.md`](references/operations.md) - what each operation becomes, and which ones change runtime behavior. Language-independent.
-- The language's symbol reference from the table in [`SKILL.md`](SKILL.md).
+- [`references/operations.md`](references/operations.md) - every operation, what it becomes, and which ones change runtime behavior. Language-independent.
+- The language file from the table in [`SKILL.md`](SKILL.md) - naming, client shape, requests, responses, verification.
 
 ---
 
@@ -38,7 +38,7 @@ Also note the **import alias** the codebase uses, since every reference has to m
 
 ## M3: Classify every call site
 
-Put each one in exactly one bucket, using [`references/operations.md`](references/operations.md) and the language's symbol reference. Confirm each mapping against the SDK source or the official docs; the reference files are a strong starting point, not an oracle.
+Put each one in exactly one bucket, using [`references/operations.md`](references/operations.md) and the language file. Confirm each mapping against the SDK source or the official docs; the reference tells you which operation you want, and the source tells you what its signature actually is.
 
 | Bucket | Meaning |
 |---|---|

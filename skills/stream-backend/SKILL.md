@@ -41,7 +41,7 @@ Resolve two things from the user's input and the project on disk.
 
 **2. Which language?** Detect from the project files, or ask.
 
-| Language | From (legacy) | To (generated) | Symbol reference |
+| Language | From (legacy) | To (generated) | Language notes |
 |---|---|---|---|
 | Go | `stream-chat-go` | `getstream-go` | [`references/go.md`](references/go.md) |
 | Python | `stream-chat` | `getstream` | [`references/python.md`](references/python.md) |
@@ -50,13 +50,15 @@ Resolve two things from the user's input and the project on disk.
 | Java | `stream-chat-java` | `stream-sdk-java` | not yet written |
 | .NET | `stream-chat-net` | `getstream-net` | not yet written |
 
-Every language runs the **same workflow**: [`migrate.md`](migrate.md). What differs per language is the symbol mapping, which lives in a reference file, and the commands used to verify. Where a language has no symbol reference yet, the workflow still applies: derive each mapping from the SDK source and the live docs, and hold to the same rule that nothing is migrated unless it can be verified.
+Every language runs the **same workflow**, [`migrate.md`](migrate.md), against the **same operation mapping**, [`references/operations.md`](references/operations.md). The same endpoints back every SDK, so which operation replaces which is a language-independent fact; only the spelling and the request shape change.
+
+A language file adds what cannot be derived from that: client construction, naming convention, how requests and responses are shaped, and how to verify. Where one is not written yet, the operation mapping still applies in full. Derive the language specifics from the SDK source, and hold to the same rule that nothing is migrated unless it can be verified.
 
 ## Step 1: Run the workflow
 
 Read [`migrate.md`](migrate.md) and follow it. It covers, in order: take an inventory of every legacy call site, classify each one, agree a plan with the user, apply in reviewable slices, verify, and report.
 
-The operations themselves, including which ones change runtime behavior, are in [`references/operations.md`](references/operations.md). That file is language-independent; read it alongside the language's symbol reference.
+The operations themselves, including which ones change runtime behavior, are in [`references/operations.md`](references/operations.md). Read it alongside the language file.
 
 **The rule that matters:** never migrate a call you cannot verify against the SDK source or the official documentation. A rewrite that happens to compile is still a guess. When you cannot confirm a mapping, leave the call alone and report it.
 
