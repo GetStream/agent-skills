@@ -5,23 +5,6 @@ license: See LICENSE in repository root
 compatibility: Requires the customer's server-side project checkout and the toolchain of its language, which is used to verify the migration compiles and passes tests. Fetches reference material live, so network access to github.com and raw.githubusercontent.com is needed. No Stream account or CLI onboarding is required - this is a local-only code migration.
 metadata:
   author: GetStream
-allowed-tools: >-
-  Read, Write, Edit, Glob, Grep,
-  WebFetch(domain:getstream.io),
-  WebFetch(domain:github.com),
-  WebFetch(domain:raw.githubusercontent.com),
-  Bash(ls *),
-  Bash(grep *),
-  Bash(find * *),
-  Bash(find . *),
-  Bash(cat *),
-  Bash(go *), Bash(gofmt *),
-  Bash(python *), Bash(python3 *), Bash(*/python *), Bash(*/python3 *),
-  Bash(pip *), Bash(uv *), Bash(mypy *), Bash(pytest *),
-  Bash(ruby *), Bash(bundle *), Bash(rspec *),
-  Bash(php *), Bash(composer *),
-  Bash(mvn *), Bash(gradle *), Bash(./gradlew *),
-  Bash(dotnet *)
 ---
 
 # Stream Backend - server-side SDK migration
