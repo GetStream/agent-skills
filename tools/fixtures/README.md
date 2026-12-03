@@ -4,12 +4,12 @@
 
 Representative legacy integrations used to exercise the `stream-backend` migration workflow before pointing it at anyone's real code. They are written to look like customer code rather than a happy path: split across modules, responses actually read, and a spread of operations including the ones that change behavior.
 
-| Fixture | Language | Used by |
+| Fixture | Language | Legacy package |
 |---|---|---|
-| `chatmod-python/` | Python, `stream-chat` | The skill workflow, run end to end |
-| `../stream-migrate/testdata/chatmod/` | Go, `stream-chat-go` | The Go codemod's tests, and the skill workflow |
+| `chatmod-go/` | Go | `stream-chat-go` |
+| `chatmod-python/` | Python | `stream-chat` |
 
-The Go fixture lives with the tool because its tests consume it. The Python one has no tool, which is the point: Python is where the workflow has to stand on its own.
+Go and Python sit at opposite ends of what verification can prove, which is why those two came first. A Go migration gets a real compiler check; a Python one does not.
 
 ## Running the workflow against a fixture
 
@@ -23,4 +23,4 @@ For Python, remember there is no compiler. A clean run proves the files parse, n
 
 ## Verifying a fixture is itself valid
 
-The Go fixture builds against the real SDK. The Python one cannot be checked that way, so its calls were verified by parsing the legacy SDK source and confirming every method exists with a compatible signature. That check caught one call passing a keyword argument to a method with no catch-all, which would only have failed at runtime. Re-run something equivalent after editing it.
+The Go fixture builds against the real SDK: `cd chatmod-go && go build ./...`. The Python one cannot be checked that way, so its calls were verified by parsing the legacy SDK source and confirming every method exists with a compatible signature. That check caught one call passing a keyword argument to a method with no catch-all, which would only have failed at runtime. Re-run something equivalent after editing it.
