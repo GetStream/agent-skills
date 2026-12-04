@@ -30,6 +30,8 @@ client = GetStreamRuby::Client.new(api_key: api_key, api_secret: api_secret)
 
 **Root operations are on `client.common`, not on `client`.** The legacy SDK put everything on `StreamChat::Client`, so almost every migrated call gains a group accessor. There is no channel object; every channel operation is a method on `client.chat` taking the type and id as leading arguments, and it **keeps the noun** that `operations.md` says the channel object drops.
 
+**Client settings** are keyword arguments on `GetStreamRuby::Client.new`: `base_url:`, `timeout:`, `connect_timeout:`, `idle_timeout:`, `max_conns_per_host:`, `http_client:`, `logger:`. Each number goes through `to_i`, so fractional seconds truncate: `2.5` becomes `2` and `0.5` becomes `0`. The generated client reads `STREAM_REQUEST_TIMEOUT` or `STREAM_TIMEOUT`, `STREAM_CONNECT_TIMEOUT`, `STREAM_IDLE_TIMEOUT` and `STREAM_MAX_CONNS_PER_HOST`. A Faraday connection passed as `http_client:` is used as is, so it needs JSON request and response handling.
+
 The legacy `Channel` object also accumulated state: `@custom_data` filled by the constructor and by `refresh_state`, sent as `data` on later calls without the caller naming it. Nothing holds that state now, so read the whole lifetime of a channel variable before migrating any single call on it.
 
 ## Warning 1: keyword arguments become positional
@@ -56,7 +58,7 @@ The request goes out with a hash where a boolean belongs and the message is **no
 
 ## Warning 2: the response swallows unknown fields
 
-The legacy `StreamResponse` was a `Hash`, so code read `response['channels']` and got a `KeyError` or `nil` it could reason about. The generated `StreamResponse` resolves fields through `method_missing` and **returns `nil` for anything it does not recognise**, including `[]`:
+The legacy `StreamResponse` was a `Hash`, so code read `response['channels']` and got a `KeyError` or `nil` it could reason about. The generated `StreamResponse` resolves fields through `method_missing` and **returns `nil` for anything it does not recognise**, including `[]`, `key?`, `dig` and `fetch`:
 
 ```
 response.channels      => the value
@@ -179,9 +181,9 @@ The legacy SDK has two moderation surfaces and they migrate differently.
 | `query_configs` | `query_moderation_configs` |
 | `add_custom_flags`, `add_custom_message_flags` | `custom_check` |
 
-`check_user_profile` is a convenience wrapper over `check` that supplies an entity type, a config key and options the caller never passed. Migrating it to a bare `check` drops them; carry them explicitly or classify the call as needing a decision.
+`check_user_profile` is a convenience wrapper over `check` that supplies an entity type, a config key and options the caller never passed. Migrating it to a bare `check` drops them; carry them explicitly so the request matches the legacy one.
 
-**`get_user_moderation_report` has no generated equivalent.** Its endpoint, `api/v2/moderation/user_report`, is absent from the generated surface. Leave it as a call that fails loudly and report it.
+**`get_user_moderation_report` has no generated equivalent.** Its endpoint, `api/v2/moderation/user_report`, is absent from the generated surface. Keep it through the raw request, per `migrate.md` M3.
 
 A customer using this class is already on the v2 store for the paths that go through it. **Check before applying the flag behavior change**: if they flag through `client.flag_message` but review through `client.moderation.query_review_queue`, their read path is already v2 and migrating the flag path fixes a split rather than creating one.
 
@@ -199,7 +201,7 @@ All on Chat. The legacy `Campaign` object (`client.campaign(...)`) holds data be
 
 `create_token` signs locally. **Check the installed gem for it before migrating the call**, because Ruby gained it later than the other languages: in versions without it the only JWT path is a private server-token helper, and the project has to sign the user token itself with the same claims. Where it exists, the expiry argument changed from a positional absolute timestamp to an `expiration:` duration in seconds, as `operations.md` describes under `CreateToken`. Passing the old absolute timestamp to the new keyword sets an expiry decades out.
 
-`verify_webhook`, `verify_and_parse_webhook`, `parse_sqs` and `parse_sns` exist on the generated client too; confirm the signature rather than assuming it matches. `Client.from_env`, `set_http_client`, `get_default_headers`, `get_default_params`, `get_user_agent`, `make_http_request` and `parse_response` are configuration and internals. `Channel#url`, `Channel#add_user_id` and `Channel#refresh_state` are local to the legacy channel object, and `Campaign#merge_campaign_data` is a local hash merge. `get`, `post`, `put`, `patch` and `delete` on the legacy client are raw HTTP helpers, and a project using them is calling endpoints the SDK never named: resolve each by its path against `operations.md`, and do not assume the typed method takes the same shape as the hand-built hash.
+`verify_webhook`, `verify_and_parse_webhook`, `parse_sqs` and `parse_sns` have counterparts on the generated client, not all under the same name; find each in the installed gem and confirm its signature and return type. `Client.from_env`, `set_http_client`, `get_default_headers`, `get_default_params`, `get_user_agent`, `make_http_request` and `parse_response` are configuration and internals. `Channel#url`, `Channel#add_user_id` and `Channel#refresh_state` are local to the legacy channel object, and `Campaign#merge_campaign_data` is a local hash merge. `get`, `post`, `put`, `patch` and `delete` on the legacy client are raw HTTP helpers, and a project using them is calling endpoints the SDK never named: resolve each by its path against `operations.md`, and do not assume the typed method takes the same shape as the hand-built hash.
 
 ## Verify
 

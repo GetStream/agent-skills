@@ -2,7 +2,7 @@
 name: stream-backend
 description: "Migrate a server-side (backend) Stream integration from a legacy hand-written SDK to the generated OpenAPI SDK. Covers Go, Python, Ruby, PHP, Java and .NET: it detects or asks the language, then runs the same migration workflow for all of them. Triggers on 'migrate stream-chat-go to getstream-go', 'move off stream-chat-python', 'switch to the new Stream server SDK', 'upgrade my Stream backend SDK', and legacy server SDK tokens (stream-chat-go, stream-chat-python, stream-chat-ruby, stream-chat-php, stream-chat-java, stream-chat-net). NOT for client / frontend SDKs (iOS, Android, React, React Native, Flutter) - those have their own packs (stream-swift, stream-android, stream-react, stream-react-native, stream-flutter)."
 license: See LICENSE in repository root
-compatibility: Requires the customer's server-side project checkout and the toolchain of its language, which is used to verify the migration compiles and passes tests. Fetches reference material live, so network access to github.com and raw.githubusercontent.com is needed. No Stream account or CLI onboarding is required - this is a local-only code migration.
+compatibility: Requires the customer's server-side project checkout and the toolchain of its language, which is used to verify the migration compiles and passes tests. Reads the generated SDK's source from the installed package, or from github.com when it is not installed. No Stream account or CLI onboarding is required - this is a local-only code migration.
 metadata:
   author: GetStream
 ---
@@ -40,11 +40,11 @@ A language file adds what cannot be derived from that: client construction, nami
 
 ## Step 1: Run the workflow
 
-Read [`migrate.md`](migrate.md) and follow it. It covers, in order: take an inventory of every legacy call site, classify each one, agree a plan with the user, apply in reviewable slices, verify, and report.
+Read [`migrate.md`](migrate.md) and follow it. It covers, in order: take an inventory of every legacy call site, classify each one, agree a plan with the user, record the legacy behavior, apply in reviewable slices, verify with a behavior diff, and report.
 
 The operations themselves, including which ones change runtime behavior, are in [`references/operations.md`](references/operations.md). Read it alongside the language file.
 
-**The rule that matters:** never migrate a call you cannot verify against the SDK source or the official documentation. A rewrite that happens to compile is still a guess. When you cannot confirm a mapping, leave the call alone and report it.
+**The rule that matters:** behavior stays the same. Never move a call to a typed method you cannot verify against the SDK source or the official documentation; a rewrite that happens to compile is still a guess. When the typed call cannot be confirmed to behave the same, keep the legacy behavior at a lower layer and list the line for the human, as `migrate.md` M3 describes.
 
 ---
 

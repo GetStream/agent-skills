@@ -15,7 +15,7 @@ Operations are written in `PascalCase`. Apply your language's convention:
 
 Then read the language file for client construction, request shape, response access, and the places that language deviates. **Confirm the symbol against the SDK source before you use it.** This table is derived from the API surface, which makes it reliable about *which* operation you want and not a substitute for checking what the method signature actually is.
 
-The **Notes** column marks the rows that need more than a rename. Anything marked **Behavior** compiles clean and changes how the application runs at runtime. Anything marked **Decision** depends on intent your code does not state.
+The **Notes** column marks the rows that need more than a rename. Anything marked **Behavior** compiles clean and changes how the application runs at runtime. Anything marked **Decision** has no typed mapping that keeps the legacy behavior: keep it at a lower layer (`migrate.md` M3) and list it.
 
 ## Where each operation lives
 
@@ -49,8 +49,8 @@ The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the 
 | Legacy | Generated | Notes |
 |---|---|---|
 | `NewClient` / constructor | same | |
-| `NewClientFromEnvVars` | same | **Behavior:** different environment variable names |
-| `CreateToken` | `CreateToken` | **Decision:** absolute expiry timestamp becomes a duration. Local JWT signing, not an API call |
+| `NewClientFromEnvVars` | same | **Behavior:** different environment variable names; see Client configuration |
+| `CreateToken` | `CreateToken` | **Behavior:** absolute expiry becomes a duration, and the helper sets its own claims. Compare the claims with the legacy token; where they differ, sign locally (Keeping legacy behavior). Local JWT signing, not an API call |
 | `GetAppSettings` | `GetApp` | |
 | `UpdateAppSettings` | `UpdateApp` | |
 | `RevokeTokens` | `UpdateApp` | Application-wide revoke is an app setting |
@@ -66,8 +66,8 @@ The rule is not uniform. `UpdateChannelPartial`, `UpdateMemberPartial`, and the 
 | `PartialUpdateUser` | `UpdateUsersPartial` | Always a batch |
 | `PartialUpdateUsers` | `UpdateUsersPartial` | |
 | `QueryUsers` | `QueryUsers` | Filter moves under a payload. Only a handful of queries do this; see below |
-| `DeleteUser` | `DeleteUsers` | **Behavior** and **Decision:** see below |
-| `DeleteUsers` | `DeleteUsers` | **Behavior** and **Decision:** see below |
+| `DeleteUser` | `DeleteUsers` | **Behavior:** see below |
+| `DeleteUsers` | `DeleteUsers` | **Behavior:** see below |
 | `DeactivateUser` | `DeactivateUser` | |
 | `DeactivateUsers` | `DeactivateUsers` | |
 | `ReactivateUser` | `ReactivateUser` | |
@@ -161,7 +161,7 @@ Five more collapse into a single per-member patch:
 | `TranslateMessage` | `TranslateMessage` | |
 | `SendAction` | `RunMessageAction` | |
 | `QueryMessageHistory` | `QueryMessageHistory` | |
-| `Channel.GetReplies` | `GetReplies` | Thread replies |
+| `Channel.GetReplies` | `GetReplies` | Thread replies. Pages by message id (`id_lt`, `id_gt`, `id_around`) and `limit`; there is no `offset` |
 
 ## Reactions
 
@@ -351,7 +351,7 @@ These never left the process, so they do not appear in the table above and do no
 
 | Legacy | What it is |
 |---|---|
-| `VerifyWebhook`, `VerifyAndParseWebhook` | Signature verification over a request body |
+| `VerifyWebhook`, `VerifyAndParseWebhook` | Signature verification over a request body. Use a generated verifier that compares in constant time; check how it compares before using it |
 | `ParseSqs`, `ParseSns` | Queue payload parsing |
 | `CreateToken` | Local JWT signing. Listed above too, because it is the one local helper that changes shape |
 | Channel object constructors and state refreshers | The generated SDK's channel object holds no cached state |
@@ -362,15 +362,24 @@ These never left the process, so they do not appear in the table above and do no
 
 Each of these compiles clean and changes what the application does. They are the part of a migration report that matters.
 
-**Environment variable names.** The generated SDK reads different names than the legacy one. An integration built from environment variables starts up unconfigured and fails at the first call, not at construction.
+**Environment variable names.** The generated SDK reads different names than the legacy one; see Client configuration. An integration built from environment variables starts up unconfigured and fails at construction or at the first call, depending on the language.
 
 **Deletes became asynchronous.** `DeleteUsers` and `DeleteChannels` return a task id instead of a completed result. Code that deleted something and immediately read it back now races. Follow the task to completion where the old code depended on the delete having finished.
 
-**User deletion also changed what it destroys, which makes it a decision as well.** The legacy call took independent booleans: hard delete the user, mark their messages deleted, delete their conversation channels. The generated request replaces them with per-target mode strings (`soft`, `hard`, `pruning`, and `keep` for conversations). They are not independent, and the constraint is enforced rather than defaulted: a `hard` user delete **requires** `hard` for messages and `hard` or `keep` for conversations, and the API rejects any other combination outright. So "hard delete the user, soft delete the messages" has no translation at all, faithful or otherwise. **Do not pick a combination.** Put the choice in front of the customer, because one direction destroys message bodies irreversibly and the other quietly weakens what may be a compliance delete. The field documentation in the SDK states each constraint precisely; read it rather than inferring the defaults.
+**User deletion takes modes instead of booleans.** The legacy single-user delete took booleans, and the server translated them into the same per-target modes the generated `DeleteUsers` takes, so every legacy call has an exact translation:
+
+| Legacy flag | `user` | `messages` | `conversations` |
+|---|---|---|---|
+| none | `soft` | not set | not set |
+| `mark_messages_deleted` | | `soft` | |
+| `hard_delete` | `pruning` | `pruning` | |
+| `delete_conversation_channels` | | | `soft` |
+
+`hard_delete` overrides `mark_messages_deleted`. The legacy batch delete already took modes and maps value for value. Do not translate `hard_delete` to `hard`: a `hard` user requires `hard` messages and destroys more than the legacy call did.
 
 **Single-target operations became batches.** Upserting a user, deleting a user, muting a user: all take collections. The response shape changes with them, usually to a map keyed by id rather than a single object.
 
-**Flagging moved to the v2 moderation store.** `Flag` writes to the review queue. `QueryMessageFlags` still reads the v1 store, so a migrated flag path and an unmigrated read path stop seeing each other. If a customer flags content and reviews it through their own dashboard, migrating one side without the other breaks their moderation workflow while every test still passes. Migrate the review path with the flagging path, or leave both alone.
+**Flagging moved to the v2 moderation store.** `Flag` writes to the review queue. `QueryMessageFlags` still reads the v1 store, so a migrated flag path and an unmigrated read path stop seeing each other while every test still passes. Keep writes and reads on one store. The like-for-like port keeps the v1 flag and unflag writes through the raw request (Keeping legacy behavior) beside the generated `QueryMessageFlags`; moving both to `Flag` and `QueryReviewQueue` is a Decision entry. Check which store the customer's review path reads first: some legacy SDKs already call v2.
 
 **`Flag` needs an entity type, and the SDK will not help you get it right.** The field is a required plain string with no constants and no validation, so every value compiles and a wrong one fails at the API. The values are namespaced:
 
@@ -387,6 +396,60 @@ Do not take these from whichever test you find first. Some SDK tests run against
 
 **Some enumerations are typed and some are bare strings, and you cannot tell which from the name.** Push provider is a named type with constants in the typed languages. `FlagRequest.EntityType` is a required bare string with no constants anywhere. Check each one against the SDK rather than assuming the generator was consistent, because a bare string moves a typo from compile time to a runtime API error.
 
+## Value parity
+
+A call can send the same request and still return something different. Check each value the code returns, logs, stores or compares.
+
+| Value | What changes | Keep |
+|---|---|---|
+| Timestamps | A string in the legacy response; a typed date or a number in the generated one, depending on the language | The legacy type and format, wherever the code passes the value on |
+| Enumerations | Typed enums may print with a different case or prefix | The legacy string |
+| Errors | Exception class, code and message | What callers catch, and what the code logs or returns |
+| Logs | The generated SDK or its HTTP library may log each request | The customer's log lines unchanged, and no request logging the legacy setup did not have |
+| Rate-limit headers | Not exposed on every generated response | Read them through the raw request or the HTTP client where the code uses them |
+| Client-side checks | The legacy SDK rejected some input before sending; the generated one sends it | The check, where callers depend on its error |
+| Wire quirks | The legacy SDK dropped, added or rewrote some fields; the typed request sends what it holds | The legacy wire, through the raw request where the typed request differs |
+
+The behavior diff in `migrate.md` M6 is what finds the wire quirks.
+
+## Client configuration
+
+Configure the generated client the way the legacy one was, value for value.
+
+| Setting | Check |
+|---|---|
+| Credentials and base URL | The environment variable names differ (below). Keep the deployed names working: read them in code and pass the values to the constructor |
+| Timeouts | Both SDKs' defaults and the customer's overrides. Some generated clients truncate fractional seconds |
+| Connection pool and keep-alive | Pool size, idle timeout, and whether groups share one pool |
+| HTTP client, proxy, TLS | Whether a custom HTTP client is accepted, and whether passing one changes proxy and CA-bundle handling |
+| Compression and headers | Headers the legacy client sent, such as `Accept-Encoding` |
+| Retries | Whether the generated client retries where the legacy one did not |
+| Environment file | Some generated clients load a `.env` file from the working directory by default; turn it off where the legacy client read none |
+
+| Variable | Legacy | Generated |
+|---|---|---|
+| API key | `STREAM_KEY` | `STREAM_API_KEY` |
+| API secret | `STREAM_SECRET` | `STREAM_API_SECRET` |
+| Base URL | `STREAM_CHAT_URL` | `STREAM_BASE_URL` |
+| Timeout | `STREAM_CHAT_TIMEOUT` | Per language; the language file names it |
+
+Some generated clients read these variables even when constructed with explicit arguments. The language file lists the settings each client takes.
+
+## Keeping legacy behavior
+
+Layer 2 in `migrate.md` M3. Every generated SDK exposes the request method its typed methods call:
+
+| Language | Raw request |
+|---|---|
+| Go | `getstream.MakeRequest[Req, Resp](client.Client, ctx, method, path, query, &body, &resp, pathParams)` |
+| Python | `client.get(path, ResponseType, query_params=..., path_params=...)`, and `post`, `put`, `patch`, `delete` with `json=` |
+| Ruby | `client.make_request(method, path, query_params:, body:)` |
+| PHP | `$client->makeRequest($method, $path, $queryParams, $body, $pathParams)` |
+| Java | `new StreamRequest<T>(client.getHttpClient(), method, path, body, pathParams, typeReference).execute()` |
+| .NET | `client.MakeRequestAsync<TRequest, TResponse>(method, path, query, body, pathParams)` |
+
+Send the path the legacy SDK sent, unchanged: the API serves the legacy paths, which have no `/api/v2` prefix, beside the generated ones. These are the methods the typed calls wrap, so check the installed signature before use.
+
 ---
 
 # Transformation patterns
@@ -398,7 +461,7 @@ What changes structurally, beyond the names.
 | Grouping | Everything on one client | Operations grouped by product, and the channel object |
 | Requests | Positional arguments and option functions | Structured: a typed request object in some languages, keyword arguments with typed models for nested payloads in others |
 | Query filters | A filter map argument | Usually a field on the request. **Six operations instead wrap it in a `Payload`**: `QueryUsers`, `QueryBannedUsers`, `QueryFutureChannelBans`, `QueryMembers`, `QueryMessageFlags` and `Search`. Everything else, `QueryChannels` and `QueryThreads` included, takes the filter directly |
-| Responses | The payload directly | Wrapped: the payload sits one level down, alongside rate limit information |
+| Responses | The payload directly | Wrapped: the payload sits one level down. Rate-limit headers are exposed in some languages and not in others; check the response type |
 | Custom data | Mixed into the object | Its own field |
 | Errors | Varies by SDK | A consistent error type carrying the API response |
 

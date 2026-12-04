@@ -31,6 +31,8 @@ var moderation = builder.BuildModerationClient();  // ModerationClient
 | Moderation | `builder.BuildModerationClient()` |
 | Video, Feeds | `BuildVideoClient()`, `BuildFeedsClient()`, not migration targets |
 
+**Client settings** are `ClientBuilder` methods: `BaseUrl`, `RequestTimeout`, `ConnectTimeout`, `IdleTimeout`, `MaxConnsPerHost`, `HttpClient`, `Logger`. The builder loads environment variables and a `.env` file from the working directory unless `SkipEnvLoad()` is called.
+
 **`StreamClient` has no accessor for the other groups.** A migration that keeps a single client field and expects `client.Chat` will not compile. Hold each client you use as its own field, built from the same builder so they share the configured transport. `new StreamClient(apiKey, apiSecret)` also works for the Root group alone.
 
 ## There is no channel object
@@ -46,7 +48,7 @@ So the table's `Channel.Truncate` is `TruncateChannelAsync(type, id, ...)`, `Cha
 
 ## Requests and responses
 
-Operations take a single request object, built with an object initializer, plus an optional `CancellationToken`. Optional fields are omitted rather than set to null:
+Operations take a single request object, built with an object initializer, plus an optional `CancellationToken`. Unset nullable fields are not sent. Non-nullable value-type fields (`int`, `bool`, enums and structs) are always sent, with their default when unset, so set each one the legacy request sent and check what the default sends:
 
 ```csharp
 var response = await client.UpdateUsersAsync(new UpdateUsersRequest
@@ -150,7 +152,7 @@ All on Chat.
 | `CheckAsync` | `Check` | Moderation |
 | `CheckUserProfileAsync` | `Check`, see below | Moderation |
 
-`CheckUserProfileAsync` is a legacy convenience wrapper. It calls the same check endpoint with four values the caller never passed: entity type `user_profile`, config key `user_profile:default`, `ForceSync = true`, and `TestMode = true`. Migrating it to a bare `CheckAsync` silently drops all four and changes what the call does. Carry them explicitly, or classify the call as needing a decision.
+`CheckUserProfileAsync` is a legacy convenience wrapper. It calls the same check endpoint with four values the caller never passed: entity type `user_profile`, config key `user_profile:default`, `ForceSync = true`, and `TestMode = true`. Migrating it to a bare `CheckAsync` silently drops all four and changes what the call does. Carry them explicitly so the request matches the legacy one.
 
 ### Configuration, devices and imports
 
@@ -187,17 +189,14 @@ A clean build is real evidence for operations that take a typed request: wrong r
 
 Around 110 methods across `ChatClient`, `CommonClient` and `ModerationClient` are declared `MethodAsync(..., object request = null)`. The parameter is `object`, so **every** argument compiles: a wrong type, a misspelled property, a payload meant for a different operation. The build tells you nothing.
 
-Worse, most of them then corrupt what you passed. 89 of these methods send the object through `QueryParamsHelper.ExtractQueryParams`, which reflects over its properties, lowercases each name, and calls `ToString()` on each value. Five things break:
+Worse, most of them then alter what you passed. Each generated client turns the object into query parameters with a private `ExtractQueryParams`, which reflects over its properties and lowercases each name. Read it in the installed version; in 17.x lists are comma-joined and dates are ISO 8601 UTC, and two things still break:
 
 ```
-nested filter     filter           = System.Collections.Generic.Dictionary`2[System.String,System.Object]
-list              ids              = System.Collections.Generic.List`1[System.String]
-multi-word name   idgte            = msg-1          (the server wants id_gte)
-date              pinned_at_after  = 12/4/2026 10:30:00 AM
-bool              state            = True
+dictionary filter  filter  = [role, System.Collections.Generic.Dictionary`2[...]]
+multi-word name    idgte   = msg-1          (the server wants id_gte)
 ```
 
-A stringified filter is not a filter, so **the parameter is silently dropped and the call returns unfiltered or default results**, with no error anywhere. The lowercasing is not snake_casing, so any multi-word parameter is dropped too, and the date format follows the machine's culture.
+A stringified filter is not a filter, so **the parameter is silently dropped and the call returns unfiltered or default results**, with no error anywhere. The lowercasing is not snake_casing, so any multi-word parameter is dropped too.
 
 No request model exists for these operations, so there is nothing to look the names up in. The only spelling that survives is the exact lowercase wire name, written as an anonymous object:
 
@@ -206,7 +205,7 @@ await chat.GetPinnedMessagesAsync(type, id, new { limit = 10 });   // survives
 await chat.GetPinnedMessagesAsync(type, id, new { IDGte = "m1" }); // becomes idgte, dropped
 ```
 
-Migrate these call sites, then **list every one of them in the report** as unverified by the build, with the values each was meant to send. Flag any that passed a filter, a list, a date or a multi-word parameter: those do not work today whatever you write.
+Migrate these call sites, then **list every one of them in the report** as unverified by the build, with the values each was meant to send. Flag any that passed a filter or a multi-word parameter, and keep those through the raw request (`operations.md`, Keeping legacy behavior).
 
 The payload-query operations are a separate, healthy case. `QueryUsersAsync`, `QueryBannedUsersAsync`, `QueryMessageFlagsAsync`, `QueryMembersAsync` and `SearchAsync` take `object` too, but they JSON-serialize the whole thing into a single `payload` parameter rather than reflecting over it, so passing the matching `...Payload` type works:
 
@@ -218,4 +217,4 @@ await client.QueryUsersAsync(new QueryUsersPayload
 });
 ```
 
-Treat any migrated call into an `object request` parameter as **needs a decision**, not safe, however clean the build is. Check the method's declared parameter type before classifying it, and tell the customer which of their queries land here.
+A call into an `object request` parameter is **not Safe on a clean build alone**: confirm its query in the behavior diff, or keep it through the raw request. Check the method's declared parameter type before classifying it, and tell the customer which of their queries land here.

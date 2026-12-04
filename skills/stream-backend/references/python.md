@@ -46,7 +46,7 @@ client = Stream(api_key=api_key, api_secret=api_secret)
 
 The legacy SDK took positional arguments; the generated one takes keywords.
 
-Operations are grouped by product, as **properties rather than methods, so there are no parentheses**. Every other language in this pack spells the accessor as a call, so `client.chat()` is the natural thing to write and it is wrong here. It parses, it imports, and it raises `TypeError: 'ChatClient' object is not callable` the first time that line runs, at every chat and moderation call site at once. Nothing before runtime catches it except the check in `migrate.md` M6.
+Operations are grouped by product, as **properties rather than methods, so there are no parentheses**. Every other language in this pack spells the accessor as a call, so `client.chat()` is the natural thing to write and it is wrong here. It parses, it imports, and it raises `TypeError: 'ChatClient' object is not callable` the first time that line runs, at every chat and moderation call site at once. Nothing before runtime catches it except the call check under Verify.
 
 | Accessor | Covers |
 |---|---|
@@ -69,6 +69,13 @@ On the channel object the method names drop the `channel` noun: `truncate`, `del
 ```python
 token = client.create_token(user_id="alice", expiration=3600)
 ```
+
+The helper also sets `iat` itself. Compare the claims with the legacy token before using it.
+
+**Client settings** are keyword arguments on `Stream`: `base_url`, `timeout`, `connect_timeout`, `max_conns_per_host`, `idle_timeout`, `http_client`, `transport`, `logger`. The generated client reads `STREAM_TIMEOUT` or `STREAM_REQUEST_TIMEOUT` for the timeout. Two differences from the legacy HTTP stack:
+
+- httpx ignores `HTTP_PROXY` and `HTTPS_PROXY` when a custom `transport` is passed, and does not read `REQUESTS_CA_BUNDLE`. The legacy sync client used `requests`, which reads all three; the legacy async client used `aiohttp` with environment proxies off.
+- The `httpx` logger records each request URL at `INFO`, and the URL carries the `api_key` query parameter. Where the application logs at `INFO`, set that logger to `WARNING` unless the legacy setup logged requests.
 
 ## Sync and async
 

@@ -32,7 +32,9 @@ Channel operations go through `client.Chat().Channel(channelType, channelID)`, w
 
 When a symbol is not where you expect, grep the SDK for `) MethodName(` before concluding it is missing.
 
-`NewClientFromEnvVars` exists on both sides and reads different variables: `STREAM_KEY` and `STREAM_SECRET` become `STREAM_API_KEY` and `STREAM_API_SECRET`. The code compiles unchanged and the client comes up unconfigured.
+`NewClientFromEnvVars` exists on both sides and reads different variables: `STREAM_KEY`, `STREAM_SECRET`, `STREAM_CHAT_URL` and `STREAM_CHAT_TIMEOUT` become `STREAM_API_KEY`, `STREAM_API_SECRET`, `STREAM_BASE_URL` and `STREAM_HTTP_TIMEOUT`. The code compiles unchanged and the constructor returns an error in an environment that sets only the legacy names. Every generated constructor also reads `STREAM_BASE_URL` and `STREAM_HTTP_TIMEOUT`.
+
+The client settings are options on `NewClient`: `WithBaseUrl`, `WithTimeout`, `WithConnectTimeout`, `WithIdleTimeout`, `WithMaxConnsPerHost`, `WithHTTPClient`, `WithLogger`. Set each to the legacy value, per Client configuration in `operations.md`.
 
 ## Types
 
@@ -50,16 +52,18 @@ Types such as the user, message, reaction and device types split into request an
 Operations take a typed request struct rather than positional arguments and option functions:
 
 ```go
-resp, err := client.Chat().Channel("messaging", "general").Truncate(ctx, getstream.TruncateChannelRequest{
+resp, err := client.Chat().Channel("messaging", "general").Truncate(ctx, &getstream.TruncateChannelRequest{
     HardDelete: getstream.PtrTo(true),
 })
 ```
 
-Optional fields are pointers. A helper for taking the address of a literal is the usual way to set them. That includes the map and slice fields on partial updates: `Set` and `Unset` are `*map[string]any` and `*[]string`, not the bare types they look like.
+Optional scalar fields are pointers. A helper for taking the address of a literal is the usual way to set them. Maps and slices are plain, `Set` and `Unset` on partial updates included.
 
 **Whether the resource id is an argument or a request field is per operation.** `GetBlockList(ctx, name, request)` takes it positionally while `DeleteDevice(ctx, request)` carries it as `request.ID`, and both are root-group operations. There is no rule to apply, so read the signature rather than following the neighbouring call.
 
-`CreateToken` keeps its name and changes its second argument: an absolute expiry timestamp becomes a duration option, `getstream.WithExpiration(time.Hour)`.
+`CreateToken` keeps its name and changes its second argument: an absolute expiry timestamp becomes a duration option, `getstream.WithExpiration(time.Hour)`, and the helper sets `iat` itself. Compare the claims with the legacy token before using it.
+
+`VerifyWebhook` on the client compares signatures with `bytes.Equal`. Use the package function `VerifyWebhookSignature`, which compares in constant time.
 
 ## Responses
 

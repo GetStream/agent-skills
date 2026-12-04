@@ -42,6 +42,8 @@ var client = new StreamSDKClient(apiKey, apiSecret);
 
 Channel operations go through `client.chat().channel(channelType, channelID)`. On that object the method names drop the noun, as `operations.md` describes.
 
+**Client settings** come from environment variables or a `Properties` object passed to `new StreamSDKClient(properties)`: `io.getstream.url` or `STREAM_BASE_URL`, `io.getstream.timeout` or `STREAM_API_TIMEOUT`, `io.getstream.connection.maxAge` or `STREAM_API_CONNECTION_MAX_AGE`. The legacy SDK read `io.getstream.chat.*` properties and `STREAM_CHAT_*` variables, with separate connect, read and write timeouts and dispatcher limits; map each one, and list any the generated client has no setting for.
+
 ## Calls are two-step on the client, one-step on the channel
 
 On the client and the groups, a method returns a `StreamRequest<T>`; it has not run yet. Call `execute()` to get a `StreamResponse<T>`, then `getData()` for the payload:
@@ -60,18 +62,7 @@ var channel = client.chat().channel("messaging", "general");
 var created = channel.getOrCreate(request);     // StreamResponse, already sent
 ```
 
-Several operations exist both ways, with different step counts and different request types. `sendMessage`, `getOrCreateChannel` and `truncateChannel` are all on `client.chat()` as two-step `StreamRequest`, and on the channel object as one-step. Pick one spelling per call site and read its return type rather than assuming; the transposed request-type names below are the trap that follows from this.
-
-### Two request types per channel operation, names transposed
-
-The two spellings do not share a request type, and the names are each other's reversal:
-
-| Spelling | Request type |
-|---|---|
-| `client.chat().getOrCreateChannel(type, id, ...)` | `ChannelGetOrCreateRequest` |
-| `client.chat().channel(type, id).getOrCreate(...)` | `GetOrCreateChannelRequest` |
-
-Both exist, both build, and swapping them fails with `incompatible types: ChannelGetOrCreateRequest cannot be converted to GetOrCreateChannelRequest`. The compiler catches this one; expect it while migrating rather than reading it as a sign the mapping is wrong.
+Several operations exist both ways, with different step counts and different request types. `sendMessage`, `getOrCreateChannel` and `truncateChannel` are all on `client.chat()` as two-step `StreamRequest`, and on the channel object as one-step. Pick one spelling per call site and read its return type rather than assuming.
 
 ## Requests
 
@@ -101,7 +92,7 @@ public StreamRequest<GetReactionsResponse> getReactions(String id, GetReactionsR
 public StreamRequest<GetReactionsResponse> getReactions(String id);
 ```
 
-So a migrated call that loses its options still compiles. `client.chat().getReactions(id).execute()` is a valid program that quietly fetches the default page instead of the limit the legacy call asked for. **The compiler cannot help here**, and it is the one place in Java where a dropped field passes the build. Check each migrated call still carries every option the legacy call set, per the never-drop-a-field rule in the workflow.
+So a migrated call that loses its options still compiles, and so does one that gains options the legacy call never sent. **Legacy builder setters are not always wire fields**: some legacy requests accept an option and never send it, so copying the builder chain across changes the request. Compare the wire, not the builder chain, with the behavior diff in `migrate.md` M6.
 
 ## Operation map
 
@@ -220,7 +211,7 @@ Four are renamed:
 | `upsertTemplate` | `v2UpsertTemplate` |
 | `deleteModerationTemplate` | `v2DeleteTemplate` |
 
-**Seven have no generated equivalent at all:** `block`, `bulkSubmitAction`, `exportModerationLogs`, `getModeratorStats`, `getQueueStats`, `getUserReport` and `queryUsageStats`. Their endpoints (`moderation/block`, `moderation/bulk_submit_action`, `moderation/logs/export`, `moderation/moderator_stats`, `moderation/queue_stats`, `moderation/user_report`, `moderation/usage_stats`) are absent from the generated surface. These are not-migrated rows: leave each as a call that fails loudly and report it. Do not substitute a near neighbour, because `countReviewQueue` and `queryModerationLogs` answer different questions from `getQueueStats` and `exportModerationLogs`.
+**Seven have no generated equivalent at all:** `block`, `bulkSubmitAction`, `exportModerationLogs`, `getModeratorStats`, `getQueueStats`, `getUserReport` and `queryUsageStats`. Their endpoints (`moderation/block`, `moderation/bulk_submit_action`, `moderation/logs/export`, `moderation/moderator_stats`, `moderation/queue_stats`, `moderation/user_report`, `moderation/usage_stats`) are absent from the generated surface. Keep each through the raw request, per `migrate.md` M3. Do not substitute a near neighbour, because `countReviewQueue` and `queryModerationLogs` answer different questions from `getQueueStats` and `exportModerationLogs`.
 
 This makes Java the one language where a customer may already be on the v2 store. **Check before applying the flag behavior change**: if they flag through `Flag.create` but review through `Moderation.getReviewQueueItem`, their read path is v2 and migrating the flag path fixes a split rather than creating one.
 
@@ -235,9 +226,9 @@ This makes Java the one language where a customer may already be on the v2 store
 
 Pin the dependency to a version that exists on Maven Central. The repository's own `gradle.properties` carries the next unreleased version, so copying it gives `Could not find io.getstream:stream-sdk-java:<version>` and sends you looking for a repository problem. Check `maven-metadata.xml` for the published list.
 
-A clean compile is real evidence in Java: wrong types, wrong builder fields, wrong arity and the transposed request types all fail here. Two things it does not catch, both silent:
+A clean compile is real evidence in Java: wrong types, wrong builder fields and wrong arity all fail here. Two things it does not catch, both silent:
 
 - A call that never reaches `execute()` on the client or a group. Grep for it, allowing for the channel object, which correctly has none: `grep -rn 'client\.' --include='*.java' . | grep -v 'execute()'`
-- A call that took the no-request overload and dropped its options. Nothing flags this, so check it against the inventory by hand.
+- A call that took the no-request overload and dropped its options. The behavior diff in `migrate.md` M6 catches it; the compiler does not.
 
 Then run the customer's tests, and say in the report that the compile passed and what it does not prove.

@@ -28,6 +28,8 @@ $moderation = $builder->buildModerationClient();  // Moderation, plus Root by in
 | Moderation | `$builder->buildModerationClient()` |
 | Video, Feeds | `buildVideoClient()`, `buildFeedsClient()`, not migration targets |
 
+**Client settings** are `ClientBuilder` methods: `baseUrl()`, `requestTimeout()`, `connectTimeout()`, `idleTimeout()`, `maxConnsPerHost()`, `httpClient()`, `logger()`. Timeouts are whole seconds. Each `build*()` call creates its own HTTP client and connection pool unless one `httpClient()` is passed to the builder. The legacy client sent `Accept-Encoding: gzip`; the generated one does not unless the HTTP client is configured to. The builder loads a `.env` file from the working directory unless `skipEnvLoad()` is called.
+
 `ChatClient` and `ModerationClient` both **extend** the root `Client`, so each one also carries every Root operation. A migration can hold a single `ChatClient` and reach `updateUsers` on it. That works, and it means a method resolving on your client is not evidence it belongs to that group; `operations.md` is.
 
 ## There is no channel object
@@ -40,6 +42,8 @@ $chat->uploadChannelFile($type, $id, $request);
 ```
 
 So the table's `Channel.Truncate` is `truncateChannel($type, $id, ...)` and `Channel.SendFile` is `uploadChannelFile($type, $id, ...)`.
+
+**Check what the installed `uploadChannelFile` and `uploadChannelImage` send.** `makeRequest` sends multipart only for a `FileUploadRequest` or `ImageUploadRequest` body, and these two methods pass their own request types, which go out as JSON. Where that is the case, send the upload through `makeRequest` to the same path with one of those two types.
 
 The legacy object also **accumulated state**. `$channel->customData` was filled by the constructor and by earlier calls, and `query()` sent it as `data` on every request without the caller naming it. Nothing holds that state now, so each migrated call has to pass the data explicitly. Read the whole lifetime of a `Channel` variable before migrating any single call on it.
 
@@ -138,7 +142,7 @@ All on Chat.
 | `createChannelType`, `getChannelType`, `updateChannelType`, `deleteChannelType`, `listChannelTypes` | the matching channel type operations |
 | `createCommand`, `getCommand`, `updateCommand`, `deleteCommand`, `listCommands` | the matching command operations |
 
-`Channel::create($userId, $members)` is two requests: a `query` that creates the channel, then `addMembers`. The generated `GetOrCreateChannel` request carries members directly, so it collapses to one. That is a behavior change worth naming: the two-request version could leave a channel created with no members if the second call failed, and the one-request version cannot.
+`Channel::create($userId, $members)` is two requests: a `query` that creates the channel, then `addMembers`. Keep it as two calls, `getOrCreateChannel` then `updateChannel` with the members to add. Members on a get-or-create request apply only when the channel is created, so a single call stops adding members to a channel that already exists.
 
 ### Messages, reactions and events
 
@@ -188,7 +192,7 @@ All on Chat.
 | `listCampaigns` | `QueryCampaigns`, a `POST` query rather than the legacy `GET` |
 | `scheduleCampaign` | `StartCampaign` with `scheduledFor` set |
 | `stopCampaign` | `StopCampaign` |
-| `resumeCampaign`, `testCampaign` | **No generated equivalent.** Not migrated |
+| `resumeCampaign`, `testCampaign` | **No generated equivalent.** Keep through the raw request, per `migrate.md` M3 |
 | `createSegment`, `getSegment`, `updateSegment`, `deleteSegment` | the matching segment operations |
 | `listSegments` | `QuerySegments`, again a `POST` query |
 
