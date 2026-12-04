@@ -27,14 +27,14 @@ The legacy Python SDK did not name everything the way `operations.md` does. Thes
 | `update_member_partial` | `PartialUpdateMember` |
 | `channel.update_partial` | `Channel.PartialUpdate` |
 | `unban_user`, `unpin_message` | `UnBanUser`, `UnPinMessage` |
-| `remove_shadow_ban` | `UnBanUser`. **Decision:** `unban()` has no `shadow` parameter, so the flag has nowhere to go |
+| `remove_shadow_ban` | `UnBanUser`. The legacy method is `unban_user(target_id, shadow=True)`, and neither unban endpoint reads a `shadow` parameter, so a plain unban removes a shadow ban |
 | `assign_roles` | `AssignRole` |
 | `set_guest_user` | `CreateGuestUser` |
 | `export_channel`, `get_export_channel_status` | `ExportChannels`, `GetExportChannelsTask` |
 | `get_user_locations`, `update_user_location` | `GetUserActiveLocations`, `UpdateUserActiveLocation` |
 | `revoke_users_token` | `RevokeUsersTokens` |
 
-The legacy Python SDK also has campaigns and segments, which `operations.md` covers, and a `test_campaign` call that has no generated equivalent. Treat that one as a decision, not a silent drop.
+The legacy Python SDK also has campaigns and segments, which `operations.md` covers, and a `test_campaign` call that has no generated equivalent. Keep that one through the raw request, per `migrate.md` M3.
 
 ## Client
 

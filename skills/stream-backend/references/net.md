@@ -147,7 +147,7 @@ All on Chat.
 |---|---|---|
 | `FlagMessageAsync`, `FlagUserAsync` | `Flag`, with the entity type distinguishing them | Moderation |
 | `QueryMessageFlags` | `QueryMessageFlags` | Chat |
-| `QueryFlagReportsAsync` | `QueryReviewQueue`, a **Decision** row in `operations.md` | Moderation |
+| `QueryFlagReportsAsync` | `QueryReviewQueue`, under the flag store rule in `operations.md` | Moderation |
 | `ReviewFlagReportAsync` | `SubmitAction` | Moderation |
 | `CheckAsync` | `Check` | Moderation |
 | `CheckUserProfileAsync` | `Check`, see below | Moderation |

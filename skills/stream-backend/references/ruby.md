@@ -169,8 +169,8 @@ The legacy SDK has two moderation surfaces and they migrate differently.
 | `shadow_ban`, `remove_shadow_ban` | `Ban` with the shadow flag, `Unban` | Moderation |
 | `mute_user`, `unmute_user` | `Mute`, `Unmute` | Moderation |
 | `flag_message`, `flag_user` | `Flag`, with the entity type distinguishing them | Moderation |
-| `unflag_message`, `unflag_user` | `SubmitAction`, a **Decision** row in `operations.md` | Moderation |
-| `query_flag_reports`, `review_flag_report` | `QueryReviewQueue`, `SubmitAction`, both **Decision** rows | Moderation |
+| `unflag_message`, `unflag_user` | `SubmitAction`, under the flag store rule in `operations.md` | Moderation |
+| `query_flag_reports`, `review_flag_report` | `QueryReviewQueue`, `SubmitAction`, both under that rule | Moderation |
 | `query_message_flags` | `QueryMessageFlags` | Chat |
 | `query_banned_users`, `query_future_channel_bans` | `QueryBannedUsers`, `QueryFutureChannelBans` | Chat |
 
@@ -222,11 +222,9 @@ So the customer's test suite is the only real backstop, and it has to exercise t
 
 Most Ruby suites stub the SDK so they can run without credentials. A plain `double('StreamChat::Client')` accepts **any** method, so after the migration rewrites both the code and its stubs, the suite passes by agreeing with itself. It never asks whether the method exists on the generated SDK. A fixture suite of 21 examples was run green against `client.chat.query_channelz`, a name that appears nowhere in the gem.
 
-The fix is one line of configuration and a change of double:
+The fix is a change of double, and it needs no configuration: `instance_double` checks against the real class whatever `verify_partial_doubles` is set to, since that setting governs partial doubles on real objects rather than this.
 
 ```ruby
-RSpec.configure { |c| c.mock_with(:rspec) { |m| m.verify_partial_doubles = true } }
-
 chat = instance_double(GetStream::Generated::ChatClient)
 # => the GetStream::Generated::ChatClient class does not implement
 #    the instance method: query_channelz

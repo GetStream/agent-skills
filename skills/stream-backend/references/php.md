@@ -177,8 +177,8 @@ All on Chat.
 | `shadowBan`, `removeShadowBan` | `Ban` with the shadow flag, `Unban` | Moderation |
 | `muteUser`, `unmuteUser` | `Mute`, `Unmute` | Moderation |
 | `flagMessage`, `flagUser` | `Flag`, with the entity type distinguishing them | Moderation |
-| `unFlagMessage`, `unFlagUser` | `SubmitAction`, a **Decision** row in `operations.md` | Moderation |
-| `queryFlagReports`, `reviewFlagReport` | `QueryReviewQueue`, `SubmitAction`, both **Decision** rows | Moderation |
+| `unFlagMessage`, `unFlagUser` | `SubmitAction`, under the flag store rule in `operations.md` | Moderation |
+| `queryFlagReports`, `reviewFlagReport` | `QueryReviewQueue`, `SubmitAction`, both under that rule | Moderation |
 | `queryMessageFlags` | `QueryMessageFlags` | Chat |
 | `queryBannedUsers`, `queryFutureChannelBans` | `QueryBannedUsers`, `QueryFutureChannelBans` | Chat |
 

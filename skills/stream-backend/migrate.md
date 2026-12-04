@@ -74,11 +74,11 @@ Two rules hold this together:
 **A Decision entry fails immediately and says why**, not one that quietly does nothing. A legacy call left untouched is not neutral: once the legacy dependency is gone it stops the build in a compiled language and raises only when that path runs in Python or Ruby.
 
 ```python
-raise NotImplementedError("unflag_message has no generated equivalent; see the migration report")
+raise NotImplementedError("unflag_message: flag store unresolved by the migration; see the migration report")
 ```
 
 ```go
-return errors.New("DeleteUsers mode unresolved by the migration; see the migration report")
+return errors.New("QueryFlagReports: flag store unresolved by the migration; see the migration report")
 ```
 
 The message names the operation only: no ids, names or other user data. Never substitute a no-op, a `pass`, or a logged warning.

@@ -15,7 +15,7 @@ Operations are written in `PascalCase`. Apply your language's convention:
 
 Then read the language file for client construction, request shape, response access, and the places that language deviates. **Confirm the symbol against the SDK source before you use it.** This table is derived from the API surface, which makes it reliable about *which* operation you want and not a substitute for checking what the method signature actually is.
 
-The **Notes** column marks the rows that need more than a rename. Anything marked **Behavior** compiles clean and changes how the application runs at runtime. Anything marked **Decision** has no typed mapping that keeps the legacy behavior: keep it at a lower layer (`migrate.md` M3) and list it.
+The **Notes** column marks the rows that need more than a rename. Anything marked **Behavior** compiles clean and changes how the application runs at runtime. A row never settles a bucket by itself: `migrate.md` M3 does that, from whether a layer reproduces the legacy behavior at the call site in front of you.
 
 ## Where each operation lives
 
@@ -129,7 +129,7 @@ Ten legacy methods collapse into one call. Each sets a different field on the sa
 | `Channel.AssignRole` | `UpdateChannel` | |
 | `Channel.AddFilterTags` | `UpdateChannel` | |
 | `Channel.RemoveFilterTags` | `UpdateChannel` | |
-| `QueryMembers` | `QueryMembers` | **Decision:** channel type and id move onto the payload |
+| `QueryMembers` | `QueryMembers` | Channel type and id move onto the payload |
 
 Five more collapse into a single per-member patch:
 
@@ -223,7 +223,7 @@ Flagging moved to a second-generation moderation store. That is the change most 
 | `ShadowBan` | `Ban` | Not a separate method; a shadow flag on the request. Same actor rename |
 | `UnBanUser` | `Unban` | **Behavior:** a different endpoint, not the inverse verb of ban |
 | `Channel.UnBanUser` | `Unban` | Channel scope is a field |
-| `QueryBannedUsers` | `QueryBannedUsers` | **Decision:** filter moves under the payload |
+| `QueryBannedUsers` | `QueryBannedUsers` | Filter moves under the payload |
 | `QueryFutureChannelBans` | `QueryFutureChannelBans` | |
 | `MuteUser` | `Mute` | Targets are a collection |
 | `MuteUsers` | `Mute` | |
@@ -233,11 +233,11 @@ Flagging moved to a second-generation moderation store. That is the change most 
 | `Channel.Unmute` | `UnmuteChannel` | |
 | `FlagMessage` | `Flag` | **Behavior:** writes to the v2 store, see below |
 | `FlagUser` | `Flag` | **Behavior:** same; the entity type distinguishes them |
-| `UnflagMessage` | `SubmitAction` | **Decision:** unflagging is an action on a queue item |
-| `UnflagUser` | `SubmitAction` | **Decision:** same |
+| `UnflagMessage` | `SubmitAction` | **Behavior:** unflagging becomes an action on a queue item in the v2 store, see below |
+| `UnflagUser` | `SubmitAction` | **Behavior:** same |
 | `QueryMessageFlags` | `QueryMessageFlags` | **Behavior:** reads the v1 store, see below |
-| `QueryFlagReports` | `QueryReviewQueue` | **Decision:** a different model, not a renamed query |
-| `ReviewFlagReport` | `SubmitAction` | **Decision:** an action against a queue item |
+| `QueryFlagReports` | `QueryReviewQueue` | **Behavior:** a different model in the v2 store, not a renamed query, see below |
+| `ReviewFlagReport` | `SubmitAction` | **Behavior:** an action against a queue item, see below |
 
 The generated SDK also exposes moderation operations the legacy SDKs never had: action configuration, action logs, appeals, flag counts, moderation feedback and bulk image moderation. None of them are a migration target, but they are often what a customer wants once they see the review queue.
 
