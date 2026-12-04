@@ -115,7 +115,7 @@ Run the language's own checks. What is available differs, and so does how much i
 | Go | `go mod tidy`, then `go build ./... && go vet ./...` | Wrong types, wrong arity, wrong field names |
 | Java | `mvn -q compile` or `./gradlew compileJava` | The same |
 | .NET | `dotnet build` | The same |
-| PHP | `composer install && vendor/bin/phpstan analyse --level=7` | At level 7 it catches wrong request types, wrong property names and leftover array access; `php -l` alone is syntax only |
+| PHP | `composer install && vendor/bin/phpstan analyse --level=7` | At level 7, wrong argument names, wrong method names, wrong response properties and leftover array access; `php -l` alone is syntax only |
 | Python | `python -m compileall -q .`, then the attribute probe below, then `mypy` if configured | Parsing, then every name and keyword argument you used |
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
 
@@ -125,7 +125,9 @@ Changing the dependency is part of the migration, not a preliminary. In Go the l
 
 **A compiled language is not uniformly safe.** .NET declares around 110 of its generated methods with an `object` request parameter, so for those the build checks nothing at all and a wrong argument is dropped silently at runtime rather than rejected. Check the declared parameter type before trusting the compiler on a given call; `net.md` has the detail.
 
-**Say which of these you had.** On Go, Java and .NET a clean build is real evidence. On Ruby and Python a clean run mostly proves the files parse, so the migration is correspondingly less certain: Python can recover much of the difference with the probe below, Ruby cannot, and there **the customer's test suite is the only meaningful backstop**. State which of these you actually had rather than presenting the same confidence everywhere.
+**Say which of these you had.** On Go, Java and .NET a clean build is real evidence, and so is a clean PHPStan level 7 run, which reports wrong names and wrong types on the right line much as a compiler would. On Ruby and Python a clean run mostly proves the files parse, so the migration is correspondingly less certain: Python can recover much of the difference with the probe below, Ruby cannot, and there **the customer's test suite is the only meaningful backstop**. State which of these you actually had rather than presenting the same confidence everywhere.
+
+**No check in any language catches a dropped field.** A request whose optional fields all default to null or zero accepts a call that lost one, so the never-drop-a-field rule in M3 is enforced by the inventory and by nothing else. Java adds a second shape of the same gap: most operations have a no-request overload, so `getReactions(id)` compiles and quietly discards every option the legacy call set.
 
 ### Python has one real check, and it is not `compileall`
 
