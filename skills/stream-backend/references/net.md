@@ -58,6 +58,8 @@ var users = response.Data?.Users;
 
 The return is `Task<StreamResponse<T>>`, and **`StreamResponse<T>.Data` is nullable**. In a project with nullable reference types enabled, every field read off a response needs a null check or a `!`. Legacy responses were the payload itself, so each migrated read gains a level and a nullability decision. Pick one convention for the whole migration and say which in the report.
 
+Writing `response.Data.Users` without one still builds, reporting `warning CS8602: Dereference of a possibly null reference` per read. That is a warning until the project sets `TreatWarningsAsErrors`, at which point the same migration fails the build. Check the project's setting before deciding the convention, and count the warnings rather than reading "Build succeeded" as clean.
+
 ## Operation map
 
 Legacy `IXClient.MethodAsync` to the operation name in [`operations.md`](operations.md). Append `Async` to get the .NET method. Confirm each against the SDK source before using it.
@@ -185,24 +187,35 @@ A clean build is real evidence for operations that take a typed request: wrong r
 
 Around 110 methods across `ChatClient`, `CommonClient` and `ModerationClient` are declared `MethodAsync(..., object request = null)`. The parameter is `object`, so **every** argument compiles: a wrong type, a misspelled property, a payload meant for a different operation. The build tells you nothing.
 
-What happens at runtime is worse than a rejection. The value goes to `QueryParamsHelper.ExtractQueryParams`, which reflects over its properties, lowercases each name, and calls `ToString()` on each value. A nested filter is not serialized to JSON; it is stringified. Passing the payload type the migration docs show produces this:
+Worse, most of them then corrupt what you passed. 89 of these methods send the object through `QueryParamsHelper.ExtractQueryParams`, which reflects over its properties, lowercases each name, and calls `ToString()` on each value. Five things break:
 
 ```
-filterconditions = System.Collections.Generic.Dictionary`2[System.String,System.Object]
-limit            = 10
+nested filter     filter           = System.Collections.Generic.Dictionary`2[System.String,System.Object]
+list              ids              = System.Collections.Generic.List`1[System.String]
+multi-word name   idgte            = msg-1          (the server wants id_gte)
+date              pinned_at_after  = 12/4/2026 10:30:00 AM
+bool              state            = True
 ```
 
-The server cannot read that, so **the filter is silently dropped and the query returns unfiltered results**. A scoped admin or moderation query becomes an unscoped one, with no error anywhere. This was reproduced directly against `QueryUsersPayload`.
+A stringified filter is not a filter, so **the parameter is silently dropped and the call returns unfiltered or default results**, with no error anywhere. The lowercasing is not snake_casing, so any multi-word parameter is dropped too, and the date format follows the machine's culture.
 
-It hits exactly the payload-query operations `operations.md` flags: `QueryUsersAsync`, `QueryBannedUsersAsync`, `QueryMessageFlagsAsync`, `QueryMembersAsync` and `SearchAsync`.
-
-The wire format these endpoints want is a single `payload` query parameter holding the whole JSON, which is what the SDK's own integration tests build by hand rather than calling the typed method:
+No request model exists for these operations, so there is nothing to look the names up in. The only spelling that survives is the exact lowercase wire name, written as an anonymous object:
 
 ```csharp
-var json = JsonSerializer.Serialize(payload, JsonOptions);
-var queryParams = new Dictionary<string, string> { ["payload"] = json };
-await StreamClient.MakeRequestAsync<object, QueryUsersResponse>(
-    "GET", "/api/v2/users", queryParams, null, null);
+await chat.GetPinnedMessagesAsync(type, id, new { limit = 10 });   // survives
+await chat.GetPinnedMessagesAsync(type, id, new { IDGte = "m1" }); // becomes idgte, dropped
+```
+
+Migrate these call sites, then **list every one of them in the report** as unverified by the build, with the values each was meant to send. Flag any that passed a filter, a list, a date or a multi-word parameter: those do not work today whatever you write.
+
+The payload-query operations are a separate, healthy case. `QueryUsersAsync`, `QueryBannedUsersAsync`, `QueryMessageFlagsAsync`, `QueryMembersAsync` and `SearchAsync` take `object` too, but they JSON-serialize the whole thing into a single `payload` parameter rather than reflecting over it, so passing the matching `...Payload` type works:
+
+```csharp
+await client.QueryUsersAsync(new QueryUsersPayload
+{
+    FilterConditions = new Dictionary<string, object> { ["role"] = new Dictionary<string, object> { ["$eq"] = "admin" } },
+    Limit = 10,
+});
 ```
 
 Treat any migrated call into an `object request` parameter as **needs a decision**, not safe, however clean the build is. Check the method's declared parameter type before classifying it, and tell the customer which of their queries land here.
