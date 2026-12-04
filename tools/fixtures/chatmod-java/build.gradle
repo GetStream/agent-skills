@@ -1,0 +1,4 @@
+plugins { id 'java' }
+repositories { mavenCentral() }
+dependencies { implementation 'io.getstream:stream-chat-java:1.49.0' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
