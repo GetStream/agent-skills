@@ -1,6 +1,8 @@
 # PHP
 
-`get-stream/stream-chat` to `getstream/getstream`.
+`get-stream/stream-chat` to `getstream/getstream-php`.
+
+**Check the package name on Packagist before writing the manifest.** The vendor prefix moves from `get-stream` to `getstream` and the package keeps a `-php` suffix the other SDKs do not use, so neither name is derivable from the other.
 
 Read with [`operations.md`](operations.md), which holds the operation mapping. This file covers only what is specific to PHP.
 
@@ -61,6 +63,12 @@ $chat->createCampaign(new GeneratedModels\CreateCampaignRequest(...));
 $chat->getCampaign($id, limit: 10);
 ```
 
+**The request models take promoted constructor arguments, not an associative array.** `new UserRequest(['id' => 'alice'])` binds the whole array to the first parameter, `$id`, and fails; the form that works is `new UserRequest(id: 'alice', name: 'Alice')`. Every legacy call passed arrays, so this is the single most repeated edit in a PHP migration. PHPStan reports it as `argument.type` on the constructor, which is what makes PHP verifiable where Ruby is not.
+
+**An `_id` field becomes `ID`, not `Id`.** `user_id` is `$userID`, `parent_id` is `$parentID`, `created_by_id` is `$createdByID`. Only this one segment breaks the otherwise plain camelCase rule, and it appears in nearly every request, so expect it everywhere rather than at a handful of call sites.
+
+Watch the field types while rewriting. Several fields that took an array in the legacy SDK are declared `?object` here, including `custom` on `UserRequest`, `filterConditions` on the query payloads, and `set` on `UpdateUserPartialRequest`. A PHP associative array does not satisfy `?object`; cast it with `(object)`. PHPStan reports each as `argument.type`.
+
 Both return `StreamResponse`, and the payload is behind `getData()`:
 
 ```php
@@ -70,7 +78,7 @@ $users = $response->getData()->users;
 
 Two things change at every call site:
 
-- The legacy `StreamResponse` extended `\ArrayObject`, so code read `$response['users']`. The generated one is a plain class with **no array access**. `$response['users']` is a runtime error, not a static one, so grep for `$response[` rather than trusting the build.
+- The legacy `StreamResponse` extended `\ArrayObject`, so code read `$response['users']`. The generated one is a plain class with **no array access**, so `$response['users']` raises at runtime. Whether anything catches it first depends entirely on the PHPStan level: at level 6 and below a leftover bracket read passes clean, and from **level 7** it is reported as `offsetAccess.nonOffsetAccessible`, naming the line. Run level 7 for the migration even when the project is configured lower, and grep for `$response[` as well if the project will not raise its level.
 - `getData()` is declared `mixed`. The real type lives only in a `@return StreamResponse<T>` docblock, so the property you read is checked by PHPStan and by nothing else.
 
 `getRateLimits()` is gone from the response. The headers are still reachable through `getHeader()`, but the parsed `StreamRateLimit` object has no counterpart; report that rather than inventing one.
@@ -184,7 +192,7 @@ All on Chat.
 
 ### Not API calls
 
-`createToken` becomes `GetStream\Auth\JWTGenerator::generateUserToken`, a separate class rather than a method on the client; `operations.md` covers the expiry change under `CreateToken`. `verifyWebhook`, `verifyAndParseWebhook`, `parseSqs` and `parseSns` have counterparts in `GetStream\Webhook`; confirm the signature rather than assuming it matches.
+`createToken` becomes `$client->createUserToken($userId, $claims, $expiration)`, which stays on the client and delegates to `GetStream\Auth\JWTGenerator::generateUserToken` internally. Use the client method; reach for `JWTGenerator` directly only for a server token. `operations.md` covers the expiry change under `CreateToken`, and note the extra middle argument: claims sit between the user id and the expiry, so a legacy two-argument call moved across positionally puts the expiry in `$claims`. `verifyWebhook`, `verifyAndParseWebhook`, `parseSqs` and `parseSns` have counterparts in `GetStream\Webhook`; confirm the signature rather than assuming it matches.
 
 `Channel()`, `getChannel` and `getCID` build local objects. `get`, `post`, `put`, `patch` and `delete` on the legacy client are raw HTTP helpers, and a project using them is calling endpoints the SDK never named: resolve each by its path against `operations.md`, and do not assume the typed method takes the same shape as the hand-built array. `setLocation`, `setHttpClient`, `setGuzzleDefaultOption`, `getBaseUrl` and `buildRequestUrl` are configuration; the `ClientBuilder` methods above replace them.
 

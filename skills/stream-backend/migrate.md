@@ -115,7 +115,7 @@ Run the language's own checks. What is available differs, and so does how much i
 | Go | `go mod tidy`, then `go build ./... && go vet ./...` | Wrong types, wrong arity, wrong field names |
 | Java | `mvn -q compile` or `./gradlew compileJava` | The same |
 | .NET | `dotnet build` | The same |
-| PHP | `composer install && vendor/bin/phpstan analyse` if configured, else `php -l` per file | Static analysis catches a lot; `php -l` is syntax only |
+| PHP | `composer install && vendor/bin/phpstan analyse --level=7` | At level 7 it catches wrong request types, wrong property names and leftover array access; `php -l` alone is syntax only |
 | Python | `python -m compileall -q .`, then the attribute probe below, then `mypy` if configured | Parsing, then every name and keyword argument you used |
 | Ruby | the test suite; `ruby -c` is syntax only | Very little without tests |
 

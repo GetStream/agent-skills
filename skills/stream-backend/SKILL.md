@@ -30,7 +30,7 @@ Resolve two things from the user's input and the project on disk.
 | Go | `stream-chat-go` | `getstream-go` | [`references/go.md`](references/go.md) |
 | Python | `stream-chat` | `getstream` | [`references/python.md`](references/python.md) |
 | Ruby | `stream-chat-ruby` | `getstream-ruby` | [`references/ruby.md`](references/ruby.md) |
-| PHP | `get-stream/stream-chat` | `getstream/getstream` | [`references/php.md`](references/php.md) |
+| PHP | `get-stream/stream-chat` | `getstream/getstream-php` | [`references/php.md`](references/php.md) |
 | Java | `stream-chat-java` | `stream-sdk-java` | [`references/java.md`](references/java.md) |
 | .NET | `stream-chat-net` | `getstream-net` | [`references/net.md`](references/net.md) |
 
