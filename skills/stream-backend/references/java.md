@@ -42,16 +42,36 @@ var client = new StreamSDKClient(apiKey, apiSecret);
 
 Channel operations go through `client.chat().channel(channelType, channelID)`. On that object the method names drop the noun, as `operations.md` describes.
 
-## Calls are two-step
+## Calls are two-step on the client, one-step on the channel
 
-A method returns a `StreamRequest<T>`; it has not run yet. Call `execute()` to get a `StreamResponse<T>`, then `getData()` for the payload:
+On the client and the groups, a method returns a `StreamRequest<T>`; it has not run yet. Call `execute()` to get a `StreamResponse<T>`, then `getData()` for the payload:
 
 ```java
 var response = client.queryUsers(request).execute();
 var users = response.getData().getUsers();
 ```
 
-The legacy equivalent was `.request()`, which both built and sent. **A migrated call that never reaches `execute()` compiles perfectly and makes no HTTP request.** This is the single easiest way to produce a Java migration that builds clean and silently does nothing, so check every call site ends in `execute()`.
+The legacy equivalent was `.request()`, which both built and sent. **A migrated call that never reaches `execute()` compiles perfectly and makes no HTTP request.** This is the single easiest way to produce a Java migration that builds clean and silently does nothing.
+
+**The channel object is the exception.** Its methods return an already-executed `StreamResponse<T>`, so they take no `execute()` and adding one does not compile:
+
+```java
+var channel = client.chat().channel("messaging", "general");
+var created = channel.getOrCreate(request);     // StreamResponse, already sent
+```
+
+Several operations exist both ways, with different step counts and different request types. `sendMessage`, `getOrCreateChannel` and `truncateChannel` are all on `client.chat()` as two-step `StreamRequest`, and on the channel object as one-step. Pick one spelling per call site and read its return type rather than assuming; the transposed request-type names below are the trap that follows from this.
+
+### Two request types per channel operation, names transposed
+
+The two spellings do not share a request type, and the names are each other's reversal:
+
+| Spelling | Request type |
+|---|---|
+| `client.chat().getOrCreateChannel(type, id, ...)` | `ChannelGetOrCreateRequest` |
+| `client.chat().channel(type, id).getOrCreate(...)` | `GetOrCreateChannelRequest` |
+
+Both exist, both build, and swapping them fails with `incompatible types: ChannelGetOrCreateRequest cannot be converted to GetOrCreateChannelRequest`. The compiler catches this one; expect it while migrating rather than reading it as a sign the mapping is wrong.
 
 ## Requests
 
@@ -64,6 +84,24 @@ UpdateUsersRequest.builder()
 ```
 
 Optional fields are simply omitted from the builder chain rather than passed as null.
+
+**Builder method names are the field names, and the field names are not what you would write.** Two rules, both of which produce `cannot find symbol` on an otherwise correct call:
+
+- An id suffix is `ID`, not `Id`: `.userID(...)`, `.createdByID(...)`, `.parentID(...)`. The getters match, so a response read is `getUserID()`.
+- A field that becomes a **query parameter** keeps its capitalized spec name, while body fields stay lowerCamelCase. In the same SDK, `GetReactionsRequest.builder().Limit(10)` and `QueryUsersRequest.builder().Payload(...)` sit alongside `UpdateMessagePartialRequest.builder().set(...).userID(...)`. The two rules combine, so a request whose fields are all query parameters reads `DeleteDeviceRequest.builder().ID(token).UserID(userId)`, and the same `userID` is lowercase one request over. Check the model's field declaration rather than guessing from the JSON name.
+
+This is also where an argument you expected goes missing. `unban` takes only a request, and the target that Ruby and PHP pass as a separate argument is `UnbanRequest.builder().TargetUserID(...)` here. When a signature has fewer arguments than the operation needs, look for the rest as capitalized fields on the request.
+
+### The no-request overload drops every option silently
+
+Most operations are declared twice, once taking a request and once without it:
+
+```java
+public StreamRequest<GetReactionsResponse> getReactions(String id, GetReactionsRequest request);
+public StreamRequest<GetReactionsResponse> getReactions(String id);
+```
+
+So a migrated call that loses its options still compiles. `client.chat().getReactions(id).execute()` is a valid program that quietly fetches the default page instead of the limit the legacy call asked for. **The compiler cannot help here**, and it is the one place in Java where a dropped field passes the build. Check each migrated call still carries every option the legacy call set, per the never-drop-a-field rule in the workflow.
 
 ## Operation map
 
@@ -195,10 +233,11 @@ This makes Java the one language where a customer may already be on the v2 store
 ./gradlew spotlessCheck      # if the project uses spotless
 ```
 
-A clean compile is real evidence in Java: wrong types, wrong builder fields and wrong arity all fail here. It does **not** catch a call that never reaches `execute()`, which is this language's characteristic silent failure, so grep for that separately:
+Pin the dependency to a version that exists on Maven Central. The repository's own `gradle.properties` carries the next unreleased version, so copying it gives `Could not find io.getstream:stream-sdk-java:<version>` and sends you looking for a repository problem. Check `maven-metadata.xml` for the published list.
 
-```bash
-grep -rn 'client\.' --include='*.java' . | grep -v 'execute()'
-```
+A clean compile is real evidence in Java: wrong types, wrong builder fields, wrong arity and the transposed request types all fail here. Two things it does not catch, both silent:
+
+- A call that never reaches `execute()` on the client or a group. Grep for it, allowing for the channel object, which correctly has none: `grep -rn 'client\.' --include='*.java' . | grep -v 'execute()'`
+- A call that took the no-request overload and dropped its options. Nothing flags this, so check it against the inventory by hand.
 
 Then run the customer's tests, and say in the report that the compile passed and what it does not prove.
