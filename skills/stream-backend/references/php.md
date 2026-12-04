@@ -65,7 +65,9 @@ $chat->getCampaign($id, limit: 10);
 
 **The request models take promoted constructor arguments, not an associative array.** `new UserRequest(['id' => 'alice'])` binds the whole array to the first parameter, `$id`, and fails; the form that works is `new UserRequest(id: 'alice', name: 'Alice')`. Every legacy call passed arrays, so this is the single most repeated edit in a PHP migration. PHPStan reports it as `argument.type` on the constructor, which is what makes PHP verifiable where Ruby is not.
 
-**An `_id` field becomes `ID`, not `Id`.** `user_id` is `$userID`, `parent_id` is `$parentID`, `created_by_id` is `$createdByID`. Only this one segment breaks the otherwise plain camelCase rule, and it appears in nearly every request, so expect it everywhere rather than at a handful of call sites.
+**An `_id` field becomes `ID`, not `Id`.** `user_id` is `$userID`, `parent_id` is `$parentID`, `created_by_id` is `$createdByID`. This one segment breaks the otherwise plain camelCase rule, and it appears in nearly every request, so expect it everywhere rather than at a handful of call sites.
+
+It is not quite universal, which is the part that costs time. `MuteRequest` and `UnmuteRequest` take `$targetIds`, not `$targetIDs`, while `BanRequest` beside them takes `$targetUserID`. Read the model's constructor rather than applying the rule from memory; the file is a few lines of promoted properties and settles it immediately.
 
 Watch the field types while rewriting. Several fields that took an array in the legacy SDK are declared `?object` here, including `custom` on `UserRequest`, `filterConditions` on the query payloads, and `set` on `UpdateUserPartialRequest`. A PHP associative array does not satisfy `?object`; cast it with `(object)`. PHPStan reports each as `argument.type`.
 
@@ -200,15 +202,23 @@ All on Chat.
 
 ```bash
 composer install
-vendor/bin/phpstan analyse       # only if the project configures it
-php -l <file>                    # per file otherwise
+vendor/bin/phpstan analyse --level=7 src
+php -l <file>                    # only if PHPStan cannot be installed
 ```
 
-**PHP gives you the least verification of any language here**, and how much depends entirely on the project. PHPStan reading the generic `@return StreamResponse<T>` docblocks catches a wrong property on a response; `php -l` catches nothing but syntax. Say in the report which one you had, and at what level PHPStan ran.
+**How much PHP verifies is a choice, not a property of the language.** Install PHPStan and run it at level 7 even when the project configures a lower level or none, because at that level it reports the four mistakes a PHP migration actually makes, each on the right line:
 
-Two failures no check catches:
+| Mistake | Reported as |
+|---|---|
+| A named argument that does not exist on the request model | `Unknown parameter $x in call to ...` |
+| A method that moved group or changed name | `method.notFound` |
+| A wrong property read off `getData()` | `property.notFound` |
+| A leftover `$response['field']` bracket read | `offsetAccess.nonOffsetAccessible` |
 
-- `$response['field']` on the new response. Grep for it.
-- A legacy `getChannel` left in place, now issuing a request. Grep for it.
+That is close to what a compiler gives you, so a clean level 7 run is real evidence and worth saying so in the report. Say which level you ran; below 7 none of the last two are reported and the run proves much less.
 
-Then run the project's tests. Without PHPStan and without tests, a PHP migration is unverified; say so plainly rather than reporting a clean `php -l` as a pass.
+One mistake it cannot catch: **a dropped field.** Every request model declares its promoted properties with `= null`, so a call that silently loses the legacy `limit` or `reason` is a valid construction. Check that against the inventory by hand, per the never-drop-a-field rule in the workflow.
+
+Grep separately for a legacy `getChannel` left in place, which now issues a request rather than building an object; that one is valid code and no level reports it.
+
+Then run the project's tests. Without PHPStan and without tests a PHP migration is unverified; say so plainly rather than reporting a clean `php -l` as a pass.
