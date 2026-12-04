@@ -123,12 +123,15 @@ Legacy `Model.verb()` to the operation name in [`operations.md`](operations.md).
 | `User.export` | `ExportUser` |
 | `User.createGuest` | `CreateGuestUser` |
 | `User.revokeToken`, `User.revokeTokens` | `RevokeUserToken`, `RevokeTokens` |
+| `User.createToken` | `TokenBuilder.createToken`, see below |
 | `User.ban`, `User.unban` | `BanUser`, `UnBanUser` |
 | `User.shadowBan`, `User.removeShadowBan` | `ShadowBan`, `UnBanUser` |
 | `User.queryBanned` | `QueryBannedUsers` |
 | `User.queryFutureChannelBans` | `QueryFutureChannelBans` |
 | `User.mute`, `User.unmute` | `MuteUser`, `UnmuteUser` |
 | `User.flag`, `User.unflag` | `FlagUser`, `UnflagUser` |
+
+`User.createToken(userId, expiresAt, issuedAt)` signs a JWT locally rather than calling the API. It becomes `client.tokenBuilder().createToken(userId, validity)`, where `validity` is a count of seconds rather than an absolute `Date`, and a null one means no `exp` claim on either side. Both backdate `iat` by five seconds. The generated builder takes no `issuedAt`, so a call that passed one keeps its claims only by signing with the JJWT library the SDK already depends on, per `migrate.md` M3.
 
 ### Channels
 

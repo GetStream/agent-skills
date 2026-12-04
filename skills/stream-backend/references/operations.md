@@ -446,7 +446,7 @@ Layer 2 in `migrate.md` M3. Every generated SDK exposes the request method its t
 | Ruby | `client.make_request(method, path, query_params:, body:)` |
 | PHP | `$client->makeRequest($method, $path, $queryParams, $body, $pathParams)` |
 | Java | `new StreamRequest<T>(client.getHttpClient(), method, path, body, pathParams, typeReference).execute()` |
-| .NET | `client.MakeRequestAsync<TRequest, TResponse>(method, path, query, body, pathParams)` |
+| .NET | `MakeRequestAsync<TRequest, TResponse>(method, path, query, body, pathParams)`, on the `StreamClient` from `builder.Build()`; the group clients hold their `IClient` privately and do not expose it |
 
 Send the path the legacy SDK sent, unchanged: the API serves the legacy paths, which have no `/api/v2` prefix, beside the generated ones. These are the methods the typed calls wrap, so check the installed signature before use.
 
