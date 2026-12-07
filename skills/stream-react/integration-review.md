@@ -89,9 +89,12 @@ are for a run the developer makes or agrees to:
   anonymous users. The approver needs `update-call-permissions`: on the
   built-in `default` and `livestream` types the call's creator and admins
   hold it, not every `host` member; on `audio_room` the `host` role holds
-  it. FAIL when one approval grants more than was requested. Docs:
-  `guides/reactions.md`, `guides/permissions-and-moderation.md`; source:
-  Coordinator and SDK code.
+  it. FAIL when one approval grants more than was requested. Reject is
+  `revokePermissions`, which sends the requester
+  `call.permissions_updated`; Dismiss only hides the request locally, and
+  the requester is not told. Docs: `guides/reactions.md`,
+  `guides/permissions-and-moderation.md`; source: Coordinator and SDK
+  code.
 - Muting: `call.muteAllUsers('audio')` mutes everyone but the caller, on
   the server. `call.muteOthers('audio')` sends the ids of the remote
   participants this client sees publishing audio, a list that is
@@ -426,19 +429,26 @@ camera.
   both and needs `end-call`; `call.leave()` is the hang-up. Source: SDK
   code.
 - Kicked, removed, or blocked: the SDK treats being taken out by the
-  server like the end. It leaves, sets `endedAt` locally, and the calling
-  state becomes `LEFT`, although the call goes on for the other person.
-  `useCallEndedAt()` alone can't tell the two apart, and `LEFT` alone
-  doesn't say why. The page remembers its own `leave()`. For a `LEFT` it
-  did not ask for, `useCallBlockedUserIds()` holding its own id says the
-  person was blocked, and `useCallEndedBy()` says who ended a call that
-  really ended. A kick leaves no SDK state: only a `call.kicked_user`
-  listener with its own id in `event.user` sees it. Where these don't
-  settle it, one `get()` on a new call object tells a call that has ended
-  from one that goes on. A failed read proves nothing. If the cause stays
-  unknown the page shows a closed session, with no automatic join and no
-  polling. Whether the event or the SDK's own leave reaches the page first
-  is unverified without a test. Source: SDK code.
+  server like the end. A kick reaches the client as the SFU's call-ended
+  signal (reason `KICKED`): the SDK leaves, sets `endedAt` locally, and
+  the calling state becomes `LEFT`, although the call goes on for the
+  other person. So `useCallEndedAt()` has a value after a kick or a block
+  too, and `LEFT` alone doesn't say why. The page remembers its own
+  `leave()`, and for a `LEFT` it did not ask for, checks in this order:
+  `useCallBlockedUserIds()` holding its own id means blocked
+  (`kickUser({ block: true })` sends only `call.blocked_user`, never
+  `call.kicked_user`); a `call.kicked_user` event with its own id in
+  `event.user` means kicked; then `useCallEndedBy()` says who ended a call
+  that really ended. FAIL for a page that checks ended first and shows a
+  kick or a block as the end of the call. Where these don't settle it,
+  one `get()` on a new call object tells a call that has ended from one
+  that goes on. A failed read proves nothing. If the cause stays unknown
+  the page shows a closed session, with no automatic join and no polling.
+  Coordinator kicks on the SFU before it sends `call.kicked_user`, so the
+  event can arrive after the SDK has left; a listener added with
+  `call.on` stays registered after `leave()`. Whether the event still
+  reaches a client that has left is unverified without a test. Source:
+  Coordinator and SDK code.
 
 ### Devices and audio
 

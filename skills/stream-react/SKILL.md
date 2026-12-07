@@ -164,9 +164,11 @@ Video:
     everyone but you, on the server. `muteOthers('audio')` sends only the
     remote participants this client sees publishing, a list truncated on large
     calls.
-  - A hand-rolled exit screen. Read `useCallEndedAt()`, `useCallEndedBy()`,
-    and `useCallBlockedUserIds()`; only a kick needs a `call.kicked_user`
-    listener.
+  - A hand-rolled exit screen, or one that checks "ended" first. A kick and a
+    block also set `endedAt`. Check in order: blocked
+    (`useCallBlockedUserIds()` holds your id), kicked (a `call.kicked_user`
+    listener for your id), then ended (`useCallEndedAt()`, `useCallEndedBy()`).
+    `kickUser({ block: true })` sends only `call.blocked_user`.
   - Chat over custom events. Chat next to a call is a Stream Chat channel.
   - Counting or listing with `useParticipants()`, which is truncated at 250.
     Use `useParticipantCount()`, and call members for a roster.
