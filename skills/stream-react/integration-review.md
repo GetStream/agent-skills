@@ -84,20 +84,29 @@ are for a run the developer makes or agrees to:
 - Raise hand is a permission request, not a reaction or a custom event:
   `useRequestPermission(OwnCapability.SEND_AUDIO)` for the participant and
   `PermissionRequests` (or `call.on('call.permission_request', ...)`) for
-  the host. The call type needs `access_request_enabled` for that
-  capability. FAIL when one approval grants more than was requested.
-  Docs: `guides/reactions.md`, `guides/permissions-and-moderation.md`.
-- Muting: `call.muteOthers('audio')` mutes every remote participant who
-  publishes audio; `call.muteAllUsers('audio')` mutes the caller too. A
-  loop over a hand-built list of user ids is a finding. Docs:
-  `guides/permissions-and-moderation.md`.
+  the approver. The SDK refuses the request unless the call type has
+  `access_request_enabled` for that capability, and the server refuses
+  anonymous users. The approver needs `update-call-permissions`: on the
+  built-in `default` and `livestream` types the call's creator and admins
+  hold it, not every `host` member; on `audio_room` the `host` role holds
+  it. FAIL when one approval grants more than was requested. Docs:
+  `guides/reactions.md`, `guides/permissions-and-moderation.md`; source:
+  Coordinator and SDK code.
+- Muting: `call.muteAllUsers('audio')` mutes everyone but the caller, on
+  the server. `call.muteOthers('audio')` sends the ids of the remote
+  participants this client sees publishing audio, a list that is
+  truncated on large calls. To mute a room, use `muteAllUsers`. A loop
+  over a hand-built list of user ids is a finding. Docs:
+  `guides/permissions-and-moderation.md`; source: Coordinator and SDK
+  code.
 - Recording: the page learns a recording is ready from the
   `call.recording_ready` event (`call.on('call.recording_ready', ...)`),
   then lists it once. No timer around `call.listRecordings()`. Docs:
   `advanced/recording.md`.
 - Access: a call token (`call_cids` claim) joins its calls without
-  membership, and removing the member doesn't revoke it before it expires.
-  Where access must be revocable, the app uses user tokens and call
+  membership. Removing the member doesn't stop it; blocking the user on
+  the call, or revoking the user's tokens, does. Where access must be
+  revocable, the app uses user tokens and call
   membership (`updateCallMembers`) on a call type that grants `join-call`
   only to `call_member`. Grants use the server's permission names
   (`getstream api ListPermissions`), not `OwnCapability` values. Docs:

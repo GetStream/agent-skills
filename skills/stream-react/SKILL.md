@@ -91,11 +91,13 @@ Video access is call membership plus role grants on the call type:
 
 - A members-only call type grants `join-call` to `call_member`, and not to
   `user`, `guest`, or `anonymous`. Add people with `updateCallMembers`.
-- The built-in `default` and `livestream` types are open to any signed-in user,
-  and guests have grants there too. Read a type before relying on it:
+- The built-in types are open. On `default`, `user` and `guest` hold
+  `join-call`; on `livestream`, `user` and `anonymous` do, and a guest joins
+  only as a call member. Read a type before relying on it:
   `getstream api GetCallType --name <type>`.
 - Prefer user tokens. A call token (`call_cids` claim) joins its calls without
-  membership, and removing the member doesn't revoke it until it expires.
+  membership. Removing the member doesn't stop it; blocking the user on the
+  call, or revoking the user's tokens, does.
 - Grants use the server's permission names (`getstream api ListPermissions`),
   not the client's `OwnCapability` values.
 
@@ -155,9 +157,13 @@ Video:
     `useIsCallLive()`, `useCallEndedAt()`, and call events.
   - Raise hand as a reaction or a custom event. It is a permission request:
     `useRequestPermission()` for the participant, `PermissionRequests` for the
-    host. See `guides/reactions.md`.
-  - Muting a hand-built list of user ids. `muteOthers('audio')` mutes everyone
-    but you; `muteAllUsers('audio')` mutes you too.
+    approver. Approving needs `update-call-permissions`: on the built-in
+    `default` and `livestream` types only the call's creator and admins have
+    it. See `guides/reactions.md`.
+  - Muting a hand-built list of user ids. `muteAllUsers('audio')` mutes
+    everyone but you, on the server. `muteOthers('audio')` sends only the
+    remote participants this client sees publishing, a list truncated on large
+    calls.
   - A hand-rolled exit screen. Read `useCallEndedAt()`, `useCallEndedBy()`,
     and `useCallBlockedUserIds()`; only a kick needs a `call.kicked_user`
     listener.
