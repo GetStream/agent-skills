@@ -107,7 +107,7 @@ Multicall API differences: `StreamVideo.instance.activeCall` **throws** - use `a
 Decision rule: **must a client that joins later still see it?**
 
 - **Yes -> custom data** (`call.update(custom: ...)`): durable, stored on the call, re-synced through `CallState.custom` on join. `update(custom:)` merges top-level keys into the stored map (omitted keys are kept; a sent key replaces its whole value). Every `call.update(...)` also resets `startsAt` unless you pass it - on scheduled calls always pass the current `startsAt`. Needs the `update-call` capability, which `user` typically holds only as `update-call-owner` (the call's creator) on `default`, `audio_room` and `livestream` - check with `getstream api GetCallType --name <type>`. Route writes through the creator / host, or grant `update-call` to the role on that call type. Read reactively from `call.state` (`StreamBuilder` on `asStream()`); before joining, read once from `(await call.get()).getDataOrNull()?.metadata.details.custom`.
-- **No -> custom event** (`call.sendCustomEvent(eventType: 'raise-hand', custom: {...})`, received with `call.callEvents.on<StreamCallCustomEvent>(...)`): ephemeral, only clients connected at send time get it. If late joiners must know the resulting state, also mirror it into custom data.
+- **No -> custom event** (`call.sendCustomEvent(eventType: 'slide-changed', custom: {...})`, received with `call.callEvents.on<StreamCallCustomEvent>(...)`): ephemeral, only clients connected at send time get it. If late joiners must know the resulting state, also mirror it into custom data.
 
 Docs: "Custom call data" and "Call events / custom events" in [`docs-map.md`](docs-map.md).
 

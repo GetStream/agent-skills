@@ -140,6 +140,18 @@ pick from that roster, and say a real deployment needs a token route.
 `EXPO_PUBLIC_*` values are inlined at bundle time: restart Metro with `--clear`
 after editing `.env`.
 
+Video access is call membership plus role grants on the call type:
+
+- A members-only call type grants `join-call` to `call_member`, and not to
+  `user`, `guest`, or `anonymous`. Add people with `updateCallMembers`.
+- The built-in `default` and `livestream` types are open to any signed-in user,
+  and guests have grants there too. Read a type before relying on it:
+  `getstream api GetCallType --name <type>`.
+- Prefer user tokens. A call token (`call_cids` claim) joins its calls without
+  membership, and removing the member doesn't revoke it until it expires.
+- Grants use the server's permission names (`getstream api ListPermissions`),
+  not the client's `OwnCapability` values.
+
 ## Building
 
 Clients mount once, at the app root, above the navigator. Don't
@@ -241,6 +253,25 @@ Feeds:
 
 Video:
 
+- Before writing Video code, read `advanced/integration-best-practices.md` in
+  the installed major's docs. Common mistakes:
+  - Rebuilding UI the SDK ships. Use `CallContent` for calls, `Lobby` before
+    joining, and `HostLivestream`, `ViewerLivestream`, or `LivestreamPlayer`
+    for livestreams.
+  - Polling for the live or ended state. Load once with `call.get()`, then read
+    `useIsCallLive()`, `useCallEndedAt()`, and call events.
+  - Raise hand as a reaction or a custom event. It is a permission request:
+    `useRequestPermission()` for the participant, `usePermissionRequest()` for
+    the host, and `usePermissionNotification()` to tell the participant the
+    result. See `guides/reactions.md`.
+  - Muting a hand-built list of user ids. `muteOthers('audio')` mutes everyone
+    but you; `muteAllUsers('audio')` mutes you too.
+  - A hand-rolled exit screen. Read `useCallEndedAt()`, `useCallEndedBy()`,
+    and `useCallBlockedUserIds()`; only a kick needs a `call.kicked_user`
+    listener.
+  - Chat over custom events. Chat next to a call is a Stream Chat channel.
+  - Counting or listing with `useParticipants()`, which is truncated at 250.
+    Use `useParticipantCount()`, and call members for a roster.
 - The destination call screen is the only place that gets the call:
   `client.call(type, id, { reuseInstance: true })` - the same call may already
   exist from a ring, a deep link, or push, and without the flag the SDK builds a

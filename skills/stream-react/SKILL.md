@@ -27,6 +27,13 @@ code, pin the installed major, read only that major's docs (never the unversione
 id on trust), and treat SDK names in this skill and in your memory as leads to
 confirm there - follow chat-versions.md.
 
+Video works the same way. Read the installed major with
+`node -p "require('@stream-io/video-react-sdk/package.json').version"` and open
+that major's docs with `getstream docs video/react/v<major>`. Without
+`node_modules`, read the version from `package.json` and the lockfile. A new
+project installs the npm `latest` dist-tag, and a prerelease only when the user
+asks for it by name. Never bump an installed major.
+
 ## Setup
 
 Start with `getstream init` (binds the working dir to a Stream app, existing or
@@ -80,6 +87,18 @@ don't seed demo users or content on app load. The token route upserts only the
 requesting user. Keep credentials in React state, not localStorage, so two tabs
 can be two users.
 
+Video access is call membership plus role grants on the call type:
+
+- A members-only call type grants `join-call` to `call_member`, and not to
+  `user`, `guest`, or `anonymous`. Add people with `updateCallMembers`.
+- The built-in `default` and `livestream` types are open to any signed-in user,
+  and guests have grants there too. Read a type before relying on it:
+  `getstream api GetCallType --name <type>`.
+- Prefer user tokens. A call token (`call_cids` claim) joins its calls without
+  membership, and removing the member doesn't revoke it until it expires.
+- Grants use the server's permission names (`getstream api ListPermissions`),
+  not the client's `OwnCapability` values.
+
 ## Building
 
 Clients mount once, at the app shell. Don't `disconnectUser()` in a screen's
@@ -91,8 +110,10 @@ an effect, use specialized hooks:
 
 - Chat: `useCreateChatClient()`
 - Feeds: `useCreateFeedsClient()`
-- Video: construct `StreamVideoClient` in a `useEffect` with `disconnectUser()`
-  cleanup; the constructor is synchronous, no timer or mounted flag needed.
+- Video: `StreamVideoClient.getOrCreateInstance({ apiKey, user, tokenProvider })`
+  in a `useEffect` at the app shell, with `disconnectUser()` cleanup; it is
+  synchronous, no timer or mounted flag needed. Never `new StreamVideoClient()`,
+  and never a client per page, room, or call screen.
   Define the `tokenProvider` inside that effect - an inline provider in the
   dependency array is a new identity every render and recreates the client.
   Never use a `useRef` flag as a run-once guard in an effect with cleanup: the
@@ -124,6 +145,25 @@ Feeds:
 
 Video:
 
+- Before writing Video code, read `advanced/integration-best-practices.md` in
+  the installed major's docs. Common mistakes:
+  - Rebuilding UI the SDK ships. Use `SpeakerLayout` or `PaginatedGridLayout`
+    with `CallControls`, and `LivestreamPlayer` for viewers.
+  - A lobby without `VideoPreview`. Camera and microphone state set before
+    `join()` carries into the call.
+  - Polling for the live or ended state. Load once with `call.get()`, then read
+    `useIsCallLive()`, `useCallEndedAt()`, and call events.
+  - Raise hand as a reaction or a custom event. It is a permission request:
+    `useRequestPermission()` for the participant, `PermissionRequests` for the
+    host. See `guides/reactions.md`.
+  - Muting a hand-built list of user ids. `muteOthers('audio')` mutes everyone
+    but you; `muteAllUsers('audio')` mutes you too.
+  - A hand-rolled exit screen. Read `useCallEndedAt()`, `useCallEndedBy()`,
+    and `useCallBlockedUserIds()`; only a kick needs a `call.kicked_user`
+    listener.
+  - Chat over custom events. Chat next to a call is a Stream Chat channel.
+  - Counting or listing with `useParticipants()`, which is truncated at 250.
+    Use `useParticipantCount()`, and call members for a roster.
 - Call-type setting changes don't apply to existing calls - test with a fresh
   call id.
 

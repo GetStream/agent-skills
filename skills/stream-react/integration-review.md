@@ -12,13 +12,14 @@ section with no heading here has no React detail yet. React Native shares
 the Video client but differs on devices, background behaviour, and
 playback: use the stream-react-native skill for it.
 
-Video pages are under `getstream docs video/react`, Chat SDK pages under
-`getstream docs chat-sdk/react`. The Video checklist is
-`advanced/integration-best-practices.md`: read it first.
+Video pages are under `getstream docs video/react/v<major>`, for the major
+the lockfile pins; Chat SDK pages under `getstream docs chat-sdk/react`. The
+Video checklist is `advanced/integration-best-practices.md`: read it first.
 
-Symbols were checked against `@stream-io/video-react-sdk` 1.46.2
-(`@stream-io/video-client` 1.67.0). Review the versions the lockfile pins:
-read the SDK source in `node_modules/@stream-io/video-client` and
+Symbols were checked against `@stream-io/video-react-sdk` 1.47.x. Version 2.0
+is in beta: for an app on a 2.x prerelease, read the v2 docs and confirm each
+name there. Review the versions the lockfile pins: read the SDK source in
+`node_modules/@stream-io/video-client` and
 `node_modules/@stream-io/video-react-sdk` at those versions, and adapt a
 check that names a newer API.
 
@@ -44,10 +45,11 @@ are for a run the developer makes or agrees to:
 
 ## Initialization
 
-- One `StreamVideoClient` per signed-in user, created in an effect with
-  `disconnectUser()` in its cleanup, or with
-  `StreamVideoClient.getOrCreateInstance(...)`. Never in the body of a
-  component, and not once per route or per call screen. Docs:
+- One `StreamVideoClient` per signed-in user, at the app shell:
+  `StreamVideoClient.getOrCreateInstance(...)` in an effect with
+  `disconnectUser()` in its cleanup. `new StreamVideoClient()` in such an
+  effect works but is a weaker pattern; report it. Never in the body of a
+  component. FAIL for a client per route or per call screen. Docs:
   `advanced/integration-best-practices.md`.
 - The effect that creates the client depends on stable values. A `user`
   object or a `tokenProvider` function built during render and listed as a
@@ -74,6 +76,32 @@ are for a run the developer makes or agrees to:
   `call.camera.enable()` and `call.microphone.enable()`.
 - The UI handles every calling state from `useCallCallingState()`, not
   only `JOINED`. Docs: `guides/calling-state-and-lifecycle.md`.
+- Prebuilt UI first: the call screen uses `SpeakerLayout` or
+  `PaginatedGridLayout` with `CallControls` (or the SDK's buttons), and
+  viewers use `LivestreamPlayer`, unless the product needs something they
+  can't do. A hand-built grid, tile, or control bar that repeats them is a
+  finding. Docs: `ui-components/`.
+- Raise hand is a permission request, not a reaction or a custom event:
+  `useRequestPermission(OwnCapability.SEND_AUDIO)` for the participant and
+  `PermissionRequests` (or `call.on('call.permission_request', ...)`) for
+  the host. The call type needs `access_request_enabled` for that
+  capability. FAIL when one approval grants more than was requested.
+  Docs: `guides/reactions.md`, `guides/permissions-and-moderation.md`.
+- Muting: `call.muteOthers('audio')` mutes every remote participant who
+  publishes audio; `call.muteAllUsers('audio')` mutes the caller too. A
+  loop over a hand-built list of user ids is a finding. Docs:
+  `guides/permissions-and-moderation.md`.
+- Recording: the page learns a recording is ready from the
+  `call.recording_ready` event (`call.on('call.recording_ready', ...)`),
+  then lists it once. No timer around `call.listRecordings()`. Docs:
+  `advanced/recording.md`.
+- Access: a call token (`call_cids` claim) joins its calls without
+  membership, and removing the member doesn't revoke it before it expires.
+  Where access must be revocable, the app uses user tokens and call
+  membership (`updateCallMembers`) on a call type that grants `join-call`
+  only to `call_member`. Grants use the server's permission names
+  (`getstream api ListPermissions`), not `OwnCapability` values. Docs:
+  `guides/client-auth.md`, `guides/joining-and-creating-calls.md`.
 
 ## Livestream
 
@@ -393,13 +421,15 @@ camera.
   state becomes `LEFT`, although the call goes on for the other person.
   `useCallEndedAt()` alone can't tell the two apart, and `LEFT` alone
   doesn't say why. The page remembers its own `leave()`. For a `LEFT` it
-  did not ask for, a `call.kicked_user` or `call.blocked_user` event with
-  its own id in `event.user` says the person was taken out, and one
-  `get()` on a new call object tells a call that has ended from one that
-  goes on. A failed read proves nothing. If the cause stays unknown the
-  page shows a closed session, with no automatic join and no polling.
-  Whether the event or the SDK's own leave reaches the page first is
-  unverified without a test. Source: SDK code.
+  did not ask for, `useCallBlockedUserIds()` holding its own id says the
+  person was blocked, and `useCallEndedBy()` says who ended a call that
+  really ended. A kick leaves no SDK state: only a `call.kicked_user`
+  listener with its own id in `event.user` sees it. Where these don't
+  settle it, one `get()` on a new call object tells a call that has ended
+  from one that goes on. A failed read proves nothing. If the cause stays
+  unknown the page shows a closed session, with no automatic join and no
+  polling. Whether the event or the SDK's own leave reaches the page first
+  is unverified without a test. Source: SDK code.
 
 ### Devices and audio
 
