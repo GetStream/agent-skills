@@ -111,9 +111,16 @@ First match wins:
    agent from its folder. A folder from `getstream agents init --template` is an
    example agent for "Acme Corp": replace its `agent.yaml` description,
    `instructions.md`, `guardrail.md`, `knowledge/`, `confirm` skill and
-   simulations before the first sync. Build the app with the platform skill: its
-   Chat UI kit renders the session's conversation and its Video SDK holds the
-   call. React Native runs `@stream-io/stream-agents` for text agents, with no
+   simulations before the first sync. A simulation's tool calls carry no user
+   and no conversation, so a scenario that needs a signed-in person's data
+   (their orders, their account) fails there: check those from the app. When
+   `getstream agents sync` rejects a `tools:` list of tool groups, the CLI
+   predates them (2026-11-18 does, even after `getstream update`) while the
+   router and the Go SDK accept them: sync with the Go SDK
+   (`agents.New(agents.Options{Dir: ...}).Sync(ctx)`) until a CLI release reads
+   them. Build the app with the platform skill: it
+   says which views render the session's conversation, and its Video SDK holds
+   the call. React Native runs `@stream-io/stream-agents` for text agents, with no
    call-based voice (stream-react-native skill's stream-agents.md). Flutter runs
    the `stream_agents` Dart package for text and voice (stream-flutter skill's
    ai-integration.md). Unity and Unreal have no Agents client SDK - tell the
