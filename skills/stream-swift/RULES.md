@@ -42,7 +42,7 @@ Stream Chat's built-in channel types ship sensible default permission policies -
 | Workplace / Slack-like | `team` | Membership + roles for broader team spaces |
 | Livestream / live-shopping | `livestream` | Public read/write without membership; supports guest + anonymous viewers |
 | In-game chat | `gaming` | Game-tuned defaults |
-| User-to-LLM chat | `ai` | AI chat defaults |
+| AI assistant / agent chat | `agent` (Stream Agents creates it) | The app never creates or posts to it: it opens a session - [`stream-agents.md`](stream-agents.md) |
 
 Then tune only what the vertical needs:
 
@@ -54,12 +54,12 @@ Security (non-negotiable): **permission checks apply to client-side calls only -
 
 ## AI and LLM integrations
 
-Runbook: [`ai-integration.md`](ai-integration.md); shared contract: [`../stream/ai-backend-contract.md`](../stream/ai-backend-contract.md). The non-negotiables:
+Runbook: [`stream-agents.md`](stream-agents.md); docs map: stream skill's agents-docs-map.md. The non-negotiables:
 
-- **The model runs on a backend agent, never in the app.** No LLM provider key, Stream secret, or admin token in the iOS target. (The one exception is the optional offline fallback `AIOnDeviceModel`, Apple's on-device model, which needs no key.)
-- **Always state the backend contract** (`ai_generated`, `generating: true/false`, one partially-updated message, `ai_indicator.*`, honor stop) to the developer, and run its CLI check before debugging Swift code. On iOS a missing `generating` means jumping text or a message that never stops "generating".
-- **Show an AI conversation with `AIConversationView`, never a hand-built list.** It is the primary way to show one person's conversation with an agent. The alternative is the `StreamChatSwiftUI` message list with the AI components plugged in, for a conversation that needs messenger features (reactions, threads, read state, several people) or a channel the app already shows with `StreamChatSwiftUI`. `StreamChatAI` is a product of `stream-chat-swift` **from 5.13.0**, `AIConversationView` from 5.15.0, and `AIConversation` (the state and transport the docs now build on) and generative UI from 5.16.0 (SwiftUI, iOS 15+, Xcode 27 with SPM): say so, and suggest updating Chat to 5.16.0. The standalone `stream-chat-swift-ai` package is the fallback (Xcode 26, or Chat kept below 5.13.0) and can't be in the same app as Chat 5.13.0+ - see [`ai-integration.md`](ai-integration.md) Step 0.
-- **A voice agent's transcript shown as a conversation is `AIConversationView`, not a hand-built list.** When one person talks to one agent and the app shows what was said as a chat (during the call or after it), map the lines to `AIMessage` and render them with `AIConversationView`. On Stream Agents the lines come from the session itself (`session.chat()`'s channel through the docs' `AgentTransport`, or `voice.session.turns`); with an agent of your own, from the Chat channel it writes or from `ClosedCaptionEvent`s you accumulate. The view is in `StreamChatAI` from 5.15.0 and needs no Chat client. This doesn't cover subtitles over the call or a meeting with several people. See [`ai-integration.md`](ai-integration.md) shape E.
+- **Every AI feature is built on Stream Agents** with the Agents SDK's SwiftUI views (`StreamAgentsUI`, `StreamAgentsVoice`). Never `StreamChatAI`, the standalone `stream-chat-swift-ai` package, or a hand-built list on a Chat channel for an AI conversation or a voice agent's transcript.
+- **The model runs on Stream, never in the app.** No LLM provider key, Stream secret, or admin token in the iOS target. The app holds the API key and a user token from the developer's backend.
+- **Ask the session, never the channel.** The agent doesn't answer a message sent to the session's `agent` channel; the composer, the generative UI host and the app's own code ask through `AgentSessionState` (`createResponse`).
+- **Own each `AgentSessionState` once** (`@StateObject`, or an `ObservableObject` a `@StateObject` owns) and close it when its screen goes away: creating it opens a session.
 
 ## Client lifetime
 

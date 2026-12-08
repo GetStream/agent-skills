@@ -23,7 +23,7 @@ State a one-line status (e.g. `SwiftUI app detected - MyApp.xcodeproj - ready fo
 
 ### No project: generate one with XcodeGen
 
-`xcodegen` is not part of Xcode. Use it if `which xcodegen` finds it; otherwise install it with `brew install xcodegen`, saying so first. Write `project.yml` at the project root, create the source folders, and run `xcodegen generate`. This template matches what Xcode 27's App template sets (Swift 5 mode, approachable concurrency, `MainActor` default isolation, member import visibility, a generated `Info.plist`). It was checked with XcodeGen 2.46.0 and Xcode 27.1: it builds, and its test target runs on the simulator. Keep only the packages and products the app needs:
+`xcodegen` is not part of Xcode. Use it if `which xcodegen` finds it; otherwise install it with `brew install xcodegen`, saying so first. Write `project.yml` at the project root, create the source folders, and run `xcodegen generate`. This template matches what Xcode 27's App template sets (Swift 5 mode, approachable concurrency, `MainActor` default isolation, member import visibility, a generated `Info.plist`). It was checked with XcodeGen 2.46.0 and Xcode 27.1: it builds, and its test target runs on the simulator. With the Agents package at `from: 0.9.0` (which resolved `stream-chat-swift` 5.18.0), the app builds with `import StreamAgentsUI` and its test target passes. Keep only the packages and products the app needs:
 
 ```yaml
 name: MyApp
@@ -35,9 +35,9 @@ packages:
   StreamChat:
     url: https://github.com/GetStream/stream-chat-swift
     from: 5.16.0
-  StreamAgents:                          # Stream Agents apps only - see ai-integration.md Step 0
+  StreamAgents:                          # AI assistants and agents only - see stream-agents.md Step 1
     url: https://github.com/GetStream/Agents
-    exactVersion: 0.3.0                  # an exact plain tag, never a range
+    from: 0.9.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -55,7 +55,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        # The usage descriptions the features need, e.g. for the AI composer and voice:
+        # The usage descriptions the features need, e.g. for the agent's composer and voice:
         INFOPLIST_KEY_NSMicrophoneUsageDescription: Talk to the assistant.
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Dictate a message.
         INFOPLIST_KEY_NSCameraUsageDescription: Send a photo.
@@ -63,10 +63,8 @@ targets:
     dependencies:
       - package: StreamChat
         product: StreamChat
-      - package: StreamChat
-        product: StreamChatAI
       - package: StreamAgents
-        product: StreamAgents
+        product: StreamAgentsUI              # + StreamAgentsVoice for calls with the agent
   MyAppTests:
     type: bundle.unit-test
     platform: iOS
@@ -147,7 +145,7 @@ Never put the API **secret** in app code - the CLI uses it server-side only. Nev
 .package(url: "https://github.com/GetStream/stream-chat-swiftui.git", from: "5.0.0"),
 ```
 
-(UIKit-only apps take `stream-chat-swift` alone, product `StreamChatUI`, same `from: "5.0.0"`. AI assistants also link the `StreamChatAI` product of `stream-chat-swift`, available from 5.13.0; the current AI docs build on `AIConversation` and generative UI from 5.16.0, so pin both Chat packages `from: "5.16.0"` and build with Xcode 27. An app on Stream Agents also adds the `StreamAgents` product of `GetStream/Agents` at an exact version. [`ai-integration.md`](ai-integration.md) Step 0 covers both, older apps, and the standalone fallback.) In Xcode's "Add Package Dependencies" dialog set **Dependency Rule -> Up to Next Major -> 5.0.0** for each.
+(UIKit-only apps take `stream-chat-swift` alone, product `StreamChatUI`, same `from: "5.0.0"`. AI assistants and agents take the Agents package instead (`https://github.com/GetStream/Agents.git`, `from: "0.9.0"`, product `StreamAgentsUI`), which brings `stream-chat-swift` 5.17.0 or later itself: [`stream-agents.md`](stream-agents.md) Step 1.) In Xcode's "Add Package Dependencies" dialog set **Dependency Rule -> Up to Next Major -> 5.0.0** for each.
 
 **This is not the default resolution, so pin it explicitly.** Stream still ships a parallel **4.x** line (GitHub currently even tags a 4.x build as "Latest"), so an unpinned "add package" can silently resolve to v4 and break the code these runbooks generate. **Only use v4 if the customer explicitly asks for it** (a locked older app) - then say so, pin `~> 4.0.0` instead, and route docs through the **v4 tree** ([`docs-map.md`](docs-map.md) "Chat - v4": same paths with `/v4/` inserted after `ios/`), expecting the v5-only APIs to be absent. **Video** and **Feeds** are on their **own** version lines - `stream-video-swift` is currently **1.x**, not 5.x - so pin each to *its* own latest major and never force "5.x" onto them.
 

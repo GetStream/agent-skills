@@ -48,6 +48,7 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md) - shared Sendbird data export, import, and cutover workflow
   - [`integration-review.md`](skills/stream/integration-review.md) - read-only integration review: procedure, cross-platform checks, and the report format
   - [`livestream-review.md`](skills/stream/livestream-review.md) - livestream and audio-room checks for the integration review: viewer join path, host path, call-type settings, audience scale, event readiness
+  - [`agents-docs-map.md`](skills/stream/agents-docs-map.md) - Stream Agents for app work on every client: what the user asks -> the Agents docs page and section, reading one SDK's part of a page, and the rules every client follows
   - [`two-person-review.md`](skills/stream/two-person-review.md) - two-person call checks for the integration review (scheduled calls, and calls that ring): access and membership, call-type settings, two-person media behaviour, leave and end handling, devices and audio, plus a group for scheduled calls
 - [`skills/stream-react/`](skills/stream-react/) - **React web sub-skill** (default for web React / Next.js work)
   - [`SKILL.md`](skills/stream-react/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
@@ -66,6 +67,7 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`design-matching.md`](skills/stream-swift/design-matching.md) - reproduce a reference design with the **pre-built components**: region -> `ViewFactory`/`Styles`/theming map
   - [`custom-ui.md`](skills/stream-swift/custom-ui.md) - the **components-vs-custom** decision + how to build a livestream/bespoke surface on the low-level client + State Layer
   - [`integration-review.md`](skills/stream-swift/integration-review.md) - Swift checks for an integration review: so far CallKit and auto-leave for two-person calls that ring
+  - [`stream-agents.md`](skills/stream-swift/stream-agents.md) - AI assistants and voice agents on Stream Agents with `StreamAgentsUI` / `StreamAgentsVoice`
 - [`skills/stream-react-native/`](skills/stream-react-native/) - **React Native sub-skill** (Chat, Video, and Feeds in RN CLI and Expo apps)
   - [`SKILL.md`](skills/stream-react-native/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
   - [`chat-versions.md`](skills/stream-react-native/chat-versions.md) - pin the installed Chat RN major, use that major's docs, find its migration guide

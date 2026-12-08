@@ -8,6 +8,7 @@ Map a request to the exact iOS docs page, then fetch its `.md`. This table is th
 | Chat - low-level client API reference | `https://getstream.io/cli/docs/chat-ios-swift.md` |
 | Video | `https://getstream.io/cli/docs/video-ios.md` |
 | Feeds | `https://getstream.io/cli/docs/activity-feeds-ios.md` |
+| Stream Agents (AI assistants and agents) | `https://getstream.io/agents/docs/llms.txt` |
 
 Chat has **two doc trees**: the iOS SDK (`.../sdk/ios/...` - pre-built UI plus the `client/` State Layer) and the low-level API reference (`.../ios-swift/...` - the full client capability surface). See the Chat section below for which to use.
 
@@ -162,31 +163,20 @@ Prefix `https://getstream.io/chat/docs/sdk/ios`:
 | Go-live checklist | `.../guides/go-live-checklist.md` |
 | Add video calls to chat | `.../guides/video-integration.md` |
 | Location sharing | `.../guides/location-sharing.md` |
-| AI integrations (LLM assistants, streaming responses, agents) | see "Chat - AI integrations" below |
+| AI assistants and agents (LLM chat, streaming, tools, voice agents) | see "AI assistants and agents (Stream Agents)" below |
 | Migrate 4.x -> 5.x | `.../guides/migrating-from-4-to-5.md` |
 
-### Chat - AI integrations (LLM assistants, streaming, agents)
+### AI assistants and agents (Stream Agents)
 
-Run [`ai-integration.md`](ai-integration.md) first - it settles which Chat version and which agent backend (Stream Agents with the `StreamAgents` SDK, or an agent of your own), carries the wiring the docs leave out, and links the shared backend contract (the model lives on a backend agent, never in the app; the `ai_generated` / `generating` / `ai_indicator.*` protocol). Prefix `https://getstream.io/chat/docs/sdk/ios/ai-components` (the pages moved there from `.../guides/ai-integrations/`, whose `.md` URLs are gone):
+Every AI feature is built on Stream Agents with the Agents SDK's SwiftUI views; the Chat SDK's AI components (`StreamChatAI`) are not used. Run [`stream-agents.md`](stream-agents.md) for build / integrate work. The Agents docs are one doc set for every SDK (`https://getstream.io/agents/docs/<page>.md`, or `getstream docs agents`): stream skill's agents-docs-map.md maps each request to its page and section, and shows how to read only the `Swift` blocks. The most used:
 
-| Want to ... | Page (.md) |
+| Want to ... | Page (.md), section |
 |---|---|
-| Start: what to build, how the app, Stream Agents and the components fit, install (`StreamAgents` + `StreamChatAI`), `Info.plist` keys, signing the user in, an `AgentTransport`, `AIAppearance` + localization, the component list | `https://getstream.io/chat/docs/sdk/ios/ai-components.md` |
-| Use cases: a support agent, a personal assistant (conversation list, device tools, voice mode), a voice agent (call screen, glow, transcript) | `.../use-cases/customer-support-agent.md`, `.../use-cases/personal-assistant.md`, `.../use-cases/voice-agent.md` |
-| Show the conversation - the primary way, for AI chats and voice agent transcripts (`AIConversationView`, `AIMessage`, messages from Stream Chat, thinking, pending messages, older messages, suggestions, `SidebarView`, `AIConversationViewFactory`, reply actions, attachments). A voice transcript also runs [`ai-integration.md`](ai-integration.md) shape E | `.../conversation-view.md` |
-| The conversation's state (`AIConversation`, from 5.16.0): a transport to your agent (`AIConversationTransport`, `AIConversationFeed`, requests), a transport over a Stream Chat channel, what the backend sends, stop, actions, `AIOnDeviceModel` | `.../conversation-state.md` |
-| The composer (`AIComposerView`, `SpeechToTextButton`, photos, chat options, usage descriptions) | `.../composer.md` |
-| Streaming Markdown, code and charts (`StreamingMessageView`, `AITypingIndicatorView`) | `.../streaming-messages.md` |
-| Agent steps: reasoning, tool calls, approvals, sign-ins, tools on the device (`AIMessagePart`, `AIMessagePartsView`, `StreamingReasoningView`, `AIToolApprovalCard`, `AIToolApprover`, `AIClientTool`, `AIClientToolDefinition`, `AIClientToolRunner`), the step format | `.../reasoning-and-tool-calls.md` |
-| Generative UI (from 5.16.0): `AIUIHost`, `StreamChatA2UI` / `StreamChatOpenUI` renderers, components, the app's tools, actions, telling the agent what the app shows (`capabilities`) | `.../generative-ui.md` |
-| Voice visualizations (`AIVoiceGlowView`, `AIVoiceWaveView`, `AIVoiceAgentState`) | `.../voice-visualizations.md` |
-| The alternative: the components inside the `StreamChatSwiftUI` message list (streaming custom attachment with agent steps, message resolver, thinking indicator via `Styles`) - for an assistant inside an existing messenger, or a conversation that needs messenger features | `.../swiftui-integration.md` |
-| Backend agent with the Vercel AI SDK (`@stream-io/chat-ai-sdk`) | `.../stream-chat-ai-sdk.md` |
-| Backend agent with LangChain (`@stream-io/chat-langchain-sdk`) | `.../stream-chat-langchain-sdk.md` |
-
-Stream Agents itself (the agent folder, sessions, voice, `responses.create`, generative UI on the router) is in the Agents docs: `getstream docs agents` (one doc set; each page has the Swift code beside the other SDKs'), or `https://getstream.io/agents/docs/quickstart.md`.
-
-Code: components `GetStream/stream-chat-swift` (`Sources/StreamChatAI`, the `StreamChatAI` product from 5.13.0, added in #4306; `Sources/StreamChatA2UI` and `Sources/StreamChatOpenUI` from 5.16.0; the standalone `stream-chat-swift-ai` repo is the fallback for apps below 5.13.0 or on Xcode 26), the Stream Agents Swift SDK `GetStream/Agents` (`sdks/swift/core`, the `StreamAgents` product; `sdks/swift/README.md`; sample apps in `examples/voice_agents/swift_assistant` and `swift_demo`, to read for patterns; apps build on the hosted router - see [`ai-integration.md`](ai-integration.md)), reference iOS app `GetStream/chat-ai-samples` (`ios/AIComponents`, the message-list path, still on the standalone package - apply the 5.13.0 renames in [`ai-integration.md`](ai-integration.md) Step 0 when copying), reference backends `chat-ai-samples/ai-sdk-sample` and `langchain-sample`. The pages above cover 5.16.0 (5.15.0 added `AIConversationView`, `AIToolAuthorizationView` and the voice visualizations; 5.16.0 added `AIConversation` and generative UI). They no longer show the standalone package's API (take that from its 0.12.0 source).
+| Start: an agent folder, a tool, the chat screen (`AgentSessionView`), voice (`VoiceView`) | `https://getstream.io/agents/docs/quickstart.md` "Create an agent", "Agent Chat UI", "Agent Voice UI" |
+| The views, their parameters, theming (`AIAppearance`) and the component factory | `https://getstream.io/agents/docs/ui.md` "Theme", "Components", "Customizing the composables" |
+| The state layer (`AgentSessionState`, `VoiceState`), the screen's lifecycle, the conversation list, opening a conversation by id | `https://getstream.io/agents/docs/state.md` |
+| Tools on the phone (`AgentTool`) and approvals | `https://getstream.io/agents/docs/tool-calling-and-dispatch.md` "Client-side tools" |
+| Generative UI (`AIUIHost`, `StreamAgentsA2UI`, `StreamAgentsOpenUI`) | `https://getstream.io/agents/docs/ui.md` "Generative UI" |
 
 ### Chat - best practices and limits
 
@@ -296,7 +286,7 @@ For setup, follow the runbook [`push.md`](push.md) (it automates the Stream CLI 
 | Troubleshooting calls | `.../advanced/troubleshooting-calls.md` |
 | Video / audio filters | `.../advanced/apply-video-filters.md` |
 | Background modes | `.../advanced/background-modes.md` |
-| Closed captions: start / stop, `call.state.closedCaptions`, a caption band. A voice agent's transcript shown as a conversation is `AIConversationView` instead, see [`ai-integration.md`](ai-integration.md) shape E | `.../ui-cookbook/closed-captions.md` |
+| Closed captions: start / stop, `call.state.closedCaptions`, a caption band. A voice agent's call and transcript are Stream Agents' `VoiceView`, see [`stream-agents.md`](stream-agents.md) | `.../ui-cookbook/closed-captions.md` |
 | Transcriptions (the transcript files of a call) | `.../ui-cookbook/transcriptions.md` |
 
 (Prefix every Video row with `https://getstream.io/video/docs/ios`.)
@@ -356,8 +346,7 @@ For a specific UI customization or feature the docs do not cover - an exact `Vie
 | Chat SwiftUI | `stream-chat-swiftui` | `Sources/` | `DemoAppSwiftUI` |
 | Video (SwiftUI + UIKit) | `stream-video-swift` | `Sources/` | `DemoApp` (SwiftUI), `DemoAppUIKit` |
 | Feeds | `stream-feeds-swift` | `Sources/` (StreamFeeds) | `DemoApp` |
-| Chat AI components | `stream-chat-swift` 5.13.0+ (fallback: `stream-chat-swift-ai`) | `Sources/StreamChatAI`, tests in `Tests/StreamChatAITests` | the ChatGPT-style app in `chat-ai-samples` (`ios/AIComponents`, the message-list path) |
-| Stream Agents Swift SDK | `GetStream/Agents` (product `StreamAgents`, pinned `exact:` - see [`ai-integration.md`](ai-integration.md)) | `sdks/swift/core/Sources/StreamAgents` | `examples/voice_agents/swift_assistant`, `swift_demo` (read for patterns; build on the hosted router) |
+| Stream Agents Swift SDK | `Agents` (products `StreamAgentsUI`, `StreamAgentsVoice`, `StreamAgentsA2UI`, `StreamAgentsOpenUI`) | `sdks/swift/core/Sources/StreamAgentsCore`, `sdks/swift/ui/Sources/StreamAgentsUI` (with `StreamAgentsA2UI`, `StreamAgentsOpenUI`), `sdks/swift/voice/Sources/StreamAgentsVoice` | `examples/voice_agents/swift_assistant` (read for patterns; build on the hosted router) |
 
 How to search (prefer the version-accurate local checkout - no network, matches what the project compiles):
 
