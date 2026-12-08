@@ -104,17 +104,15 @@ are for a run the developer makes or agrees to:
   code.
 - Recording: the page learns a recording is ready from the
   `call.recording_ready` event (`call.on('call.recording_ready', ...)`),
-  then lists it once. No timer or refresh button around
-  `call.listRecordings()`. A recording that finishes after everyone has left
-  reaches the server as the `call.recording_ready` webhook. Docs:
+  then lists it once (the server can take the same webhook). No timer
+  around `call.listRecordings()`. Docs:
   `advanced/recording.md`.
 - Access: a call token (`call_cids` claim) joins its calls without
   membership. Removing the member doesn't stop it; blocking the user on
   the call, or revoking the user's tokens (`revoke_tokens_issued_before`),
-  does. Taking someone out for good is `blockUser`, then removal from the
-  members. FAIL for `kickUser()` alone, which lets the person join again,
-  and for an app where access must end but nothing takes anyone out.
-  Where access must be revocable, the app uses user tokens and call
+  does. Removing someone is `blockUser`, then removing the member: FAIL for
+  `kickUser()` alone, or no way to remove anyone. Where access must be
+  revocable, the app uses user tokens and call
   membership (`updateCallMembers`) on a call type that grants `join-call`
   only to `call_member`. Grants use the server's permission names
   (`getstream api ListPermissions`), not `OwnCapability` values. Docs:

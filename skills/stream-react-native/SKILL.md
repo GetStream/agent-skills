@@ -71,17 +71,11 @@ first one, run `getstream status` and tell the user which app it will change, so
 a stale CLI binding doesn't write to the wrong (possibly production) app. Ask
 before each app-wide write, and run it only once the user agrees.
 
-One exception: a new call type. Creating one changes no existing traffic, and
-waiting for an answer stops a run that has no one to ask. When
-`getstream status` shows a Development environment, create the type the app
-needs without asking (`getstream api CreateCallType`), under a name unique to
-this app (check it with `GetCallType` first; if it is taken, pick another), and
-name it in your summary. On any other environment, or when the status doesn't
-say, don't create it: ship a one-command setup script (e.g.
-`scripts/setup-call-type`, which creates the type from a JSON file in the repo),
-have the app explain a missing type on first run, and leave running the script
-to the user. Never update or delete an existing call type, `default` and
-`livestream` included, without asking.
+Exception: a new call type changes no existing traffic. When `getstream status`
+shows a Development environment, create it without asking, under a name unique
+to this app, and name it in your summary. Elsewhere, ship a one-command
+`scripts/setup-call-type` and leave running it to the user. Never change an
+existing call type without asking.
 
 For Video apps, offer to label the use case once (metadata, no runtime effect),
 and set it once the user agrees:
@@ -274,12 +268,8 @@ Video:
     for livestreams.
   - Polling for the live or ended state, or for recordings. Load once with
     `call.get()`, then read `useIsCallLive()`, `useCallEndedAt()`, and call
-    events. A recording is ready on `call.recording_ready`
-    (`call.recording_started`, `call.recording_stopped`, and
-    `call.recording_failed` cover the rest): an open page listens with
-    `call.on`, and the server takes the `call.recording_ready` webhook for
-    recordings that finish after everyone has left. A page opened later lists
-    once with `call.listRecordings()`. No timer or refresh button around it.
+    events. A recording is ready on `call.recording_ready` (a call event and a
+    webhook); list once with `call.listRecordings()`, never on a timer.
   - Raise hand as a reaction or a custom event. It is a permission request:
     `useRequestPermission()` for the participant, `usePermissionRequest()` for
     the approver, and `usePermissionNotification()` to tell the participant
@@ -295,15 +285,10 @@ Video:
     (`useCallBlockedUserIds()` holds your id), kicked (a `call.kicked_user`
     listener for your id), then ended (`useCallEndedAt()`, `useCallEndedBy()`).
     `kickUser({ block: true })` sends only `call.blocked_user`.
-  - No way to take someone out, so the blocked and kicked screens never run, or
-    a remove that is only `kickUser()`, after which the person joins again. To
-    take someone out of a members-only call for good, call
-    `call.blockUser({ user_id })`, then
-    `call.updateCallMembers({ remove_members: [user_id] })`. Blocking ends
-    their session now, refuses every later join, call tokens included, and
-    their client sees `call.blocked_user`. Removing the member takes them off
-    the roster. Removal alone also ends a user-token session, but their client
-    reads it as an ended call, and a call token still joins.
+  - No way to remove someone, or only `kickUser()`, which lets them rejoin.
+    Call `call.blockUser({ user_id })`, then remove the member. Blocking ends
+    the session, refuses later joins (call tokens too), and sends
+    `call.blocked_user`. Removal alone reads as an ended call to the client.
   - Chat over custom events. Chat next to a call is a Stream Chat channel.
   - Counting or listing with `useParticipants()`, which is truncated at 250.
     Use `useParticipantCount()`, and call members for a roster.
