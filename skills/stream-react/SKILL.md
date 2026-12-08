@@ -60,6 +60,18 @@ first one, run `getstream status` and tell the user which app it will change, so
 a stale CLI binding doesn't write to the wrong (possibly production) app. Ask
 before each app-wide write, and run it only once the user agrees.
 
+One exception: a new call type. Creating one changes no existing traffic, and
+waiting for an answer stops a run that has no one to ask. When
+`getstream status` shows a Development environment, create the type the app
+needs without asking (`getstream api CreateCallType`), under a name unique to
+this app (check it with `GetCallType` first; if it is taken, pick another), and
+name it in your summary. On any other environment, or when the status doesn't
+say, don't create it: ship a one-command setup script (e.g.
+`scripts/setup-call-type`, which creates the type from a JSON file in the repo),
+have the app explain a missing type on first run, and leave running the script
+to the user. Never update or delete an existing call type, `default` and
+`livestream` included, without asking.
+
 For Video apps, offer to label the use case once (metadata, no runtime effect),
 and set it once the user agrees:
 
@@ -97,7 +109,7 @@ Video access is call membership plus role grants on the call type:
   `getstream api GetCallType --name <type>`.
 - Prefer user tokens. A call token (`call_cids` claim) joins its calls without
   membership. Removing the member doesn't stop it; blocking the user on the
-  call, or revoking the user's tokens, does.
+  call, or revoking the user's tokens (`revoke_tokens_issued_before`), does.
 - Grants use the server's permission names (`getstream api ListPermissions`),
   not the client's `OwnCapability` values.
 
@@ -153,8 +165,14 @@ Video:
     with `CallControls`, and `LivestreamPlayer` for viewers.
   - A lobby without `VideoPreview`. Camera and microphone state set before
     `join()` carries into the call.
-  - Polling for the live or ended state. Load once with `call.get()`, then read
-    `useIsCallLive()`, `useCallEndedAt()`, and call events.
+  - Polling for the live or ended state, or for recordings. Load once with
+    `call.get()`, then read `useIsCallLive()`, `useCallEndedAt()`, and call
+    events. A recording is ready on `call.recording_ready`
+    (`call.recording_started`, `call.recording_stopped`, and
+    `call.recording_failed` cover the rest): an open page listens with
+    `call.on`, and the server takes the `call.recording_ready` webhook for
+    recordings that finish after everyone has left. A page opened later lists
+    once with `call.listRecordings()`. No timer or refresh button around it.
   - Raise hand as a reaction or a custom event. It is a permission request:
     `useRequestPermission()` for the participant, `PermissionRequests` for the
     approver. Approving needs `update-call-permissions`: on the built-in
@@ -169,6 +187,15 @@ Video:
     (`useCallBlockedUserIds()` holds your id), kicked (a `call.kicked_user`
     listener for your id), then ended (`useCallEndedAt()`, `useCallEndedBy()`).
     `kickUser({ block: true })` sends only `call.blocked_user`.
+  - No way to take someone out, so the blocked and kicked screens never run, or
+    a remove that is only `kickUser()`, after which the person joins again. To
+    take someone out of a members-only call for good, call
+    `call.blockUser({ user_id })`, then
+    `call.updateCallMembers({ remove_members: [user_id] })`. Blocking ends
+    their session now, refuses every later join, call tokens included, and
+    their client sees `call.blocked_user`. Removing the member takes them off
+    the roster. Removal alone also ends a user-token session, but their client
+    reads it as an ended call, and a call token still joins.
   - Chat over custom events. Chat next to a call is a Stream Chat channel.
   - Counting or listing with `useParticipants()`, which is truncated at 250.
     Use `useParticipantCount()`, and call members for a roster.
