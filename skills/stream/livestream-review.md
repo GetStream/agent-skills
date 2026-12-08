@@ -202,8 +202,9 @@ Read the call type the launch build uses, on the app it points at.
   December 2026, but a type saved before then keeps the layout it
   stored, often `spotlight`, and other types default to `spotlight`.
   The fix runs on the backend, because a client-side request ignores the
-  layout: `UpdateCallType` for the type, or `settings_override` when the
-  backend creates one call, with `{"broadcasting": {"enabled": true,
+  layout. Send these settings as `settings` in `UpdateCallType` for the
+  type, or as `settings_override` in the call's `data` when the backend
+  creates one call: `{"broadcasting": {"enabled": true,
   "hls": {"enabled": true, "auto_on": false, "quality_tracks":
   ["720p"], "layout": {"name": "single-participant", "options":
   {"layout.background_color": "#000000", "participant_label.display":
