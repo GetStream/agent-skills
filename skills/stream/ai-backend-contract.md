@@ -1,6 +1,6 @@
 # Stream AI integrations - the backend agent contract (all platforms)
 
-Shared by the platform AI runbooks ([`../stream-react/ai-integration.md`](../stream-react/ai-integration.md), [`../stream-react-native/ai-integration.md`](../stream-react-native/ai-integration.md), [`../stream-swift/ai-integration.md`](../stream-swift/ai-integration.md), [`../stream-android/ai-integration.md`](../stream-android/ai-integration.md), [`../stream-flutter/ai-integration.md`](../stream-flutter/ai-integration.md)). It covers what is the same on every platform: where the model runs, what the agent must send, and how to check it. The platform runbook covers the UI.
+Shared by the platform AI runbooks ([`../stream-react/ai-integration.md`](../stream-react/ai-integration.md), [`../stream-react-native/ai-integration.md`](../stream-react-native/ai-integration.md), [`../stream-android/ai-integration.md`](../stream-android/ai-integration.md), [`../stream-flutter/ai-integration.md`](../stream-flutter/ai-integration.md)). It covers what is the same on every platform: where the model runs, what the agent must send, and how to check it. The platform runbook covers the UI.
 
 **The one idea to hold:** Stream does not host the model. A **backend agent** (a bot user) answers in the Chat channel, streaming its reply by updating one message and sending `ai_indicator.*` events. The app is a **renderer and a trigger** - it never calls the LLM or holds a provider key, Stream secret, or admin token, and never "calls the LLM from the client, then posts the answer".
 
