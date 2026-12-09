@@ -1,4 +1,4 @@
-# Stream Android - llms.txt docs lookup (Chat, Video, Feeds)
+# Stream Android - llms.txt docs lookup (Chat, Video, Feeds, Agents)
 
 Use `llms.txt` manifests as the docs entrypoint for Stream Chat, Stream Video, and Stream Feeds Android work. Do not maintain direct page URLs in this skill. The manifest is an index, not the source: fetch the selected markdown page from the manifest before coding or making API-specific claims.
 
@@ -11,7 +11,7 @@ Pick the manifest set that matches the requested product. Most requests touch on
 This pack bundles curated references and blueprints (`CHAT-COMPOSE.md`, `VIDEO-COMPOSE.md`, ...). They are not replaced by the manifests - the two cover different things:
 
 - **Bundled references and blueprints stay mandatory** for screen structure, slot maps, and the Android-specific rules in [`../RULES.md`](../RULES.md). Read them as that file requires, on every turn.
-- **The manifests are the source for anything not bundled**: guides, API detail, newer surfaces, and any product/UI-layer combination this pack does not carry (AI integrations, moderation, location sharing, migration guides).
+- **The manifests are the source for anything not bundled**: guides, API detail, newer surfaces, and any product/UI-layer combination this pack does not carry (moderation, location sharing, migration guides).
 
 When the two disagree about an API signature, the fetched docs page wins and the bundled reference is stale - say so rather than quietly picking one.
 
@@ -23,7 +23,7 @@ When the two disagree about an API signature, the fetched docs page wins and the
 
 | Manifest | Use for |
 |---|---|
-| `https://getstream.io/chat/docs/sdk/android/llms.txt` | Primary source for the Stream Chat Android UI SDKs (Compose and XML): installation, Compose components and `ChatComponentFactory`, theming, UI cookbook, XML view components, offline support, push, guides, migration guides, and the AI components pages under `https://getstream.io/chat/docs/sdk/android/ai-components/` (Quickstart, the use cases, Conversation View, Conversation State, Composer, Streaming Messages, Reasoning and Tool Calls, Generative UI, Voice Visualizations, Compose Integration, Stream Chat AI SDK, Stream Chat LangChain SDK). |
+| `https://getstream.io/chat/docs/sdk/android/llms.txt` | Primary source for the Stream Chat Android UI SDKs (Compose and XML): installation, Compose components and `ChatComponentFactory`, theming, UI cookbook, XML view components, offline support, push, guides, migration guides |
 | `https://getstream.io/chat/docs/android/llms.txt` | Secondary source for low-level Chat API/client topics: tokens, users, channels, messages, query syntax, permissions, events, webhooks, push provider setup, imports/exports. |
 
 ### Video (Android)
@@ -37,6 +37,12 @@ When the two disagree about an API signature, the fetched docs page wins and the
 | Manifest | Use for |
 |---|---|
 | `https://getstream.io/activity-feeds/docs/android/llms.txt` | Primary source for Stream Feeds Android (V3): installation, tokens and authentication, feed groups, activities, reactions, comments, follows, notification feeds, activity selectors, state layer, polls, moderation, push, and V2-to-V3 migration. |
+
+### Stream Agents (AI assistants and agents)
+
+| Manifest | Use for |
+|---|---|
+| `https://getstream.io/agents/docs/llms.txt` | Every AI feature: the agent folder, `AgentSessionScreen` / `AgentSessionState`, tools and approvals, voice (`VoiceScreen`), generative UI. One doc set for every SDK: read the `Kotlin` blocks. Stream skill's agents-docs-map.md maps a request to its page and section; the runbook is [`../stream-agents.md`](../stream-agents.md). |
 
 The primary Chat manifest should identify itself as the current Android docs (`# Android v7 (Latest)`). If it identifies as v6 or older, treat that as a docs-version problem and verify before continuing - this pack targets v7+ ([`../RULES.md`](../RULES.md) "Target SDK version"). The same applies to the Video and Feeds manifests.
 
@@ -82,7 +88,7 @@ Do not convert these heuristics into a static mapping. If the docs add, rename, 
 
 ## Source selection
 
-**Chat work.** Use the Chat primary manifest for UI SDK work in either layer: artifact installation, `ChatClient` setup pages, Compose components and `ChatComponentFactory` slots, theming, XML view components and binding, offline, push UI setup, cookbook recipes, guides, and the AI components pages (`ai-components/`). Use the Chat secondary manifest for Chat API/client work: tokens, auth, users, channels, messages, reactions, query syntax, permissions, events, typing, webhooks, import/export, rate limits, and API errors.
+**Chat work.** Use the Chat primary manifest for UI SDK work in either layer: artifact installation, `ChatClient` setup pages, Compose components and `ChatComponentFactory` slots, theming, XML view components and binding, offline, push UI setup, cookbook recipes and guides. Use the Chat secondary manifest for Chat API/client work: tokens, auth, users, channels, messages, reactions, query syntax, permissions, events, typing, webhooks, import/export, rate limits, and API errors.
 
 **Video work.** Use the Video manifest for everything: installation, client and call lifecycle, ringing/push, Compose components and cookbook, advanced topics. Video does not have a separate API/client manifest.
 
