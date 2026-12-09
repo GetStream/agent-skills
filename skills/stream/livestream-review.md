@@ -32,7 +32,9 @@ the code can't answer:
 - Where the audience is, by country or region.
 - How the host publishes: the mobile app, a browser, or an encoder (RTMP,
   SRT, WHIP). One host device, or several.
-- How viewers watch: WebRTC (they join the call), HLS, or both.
+- How viewers watch: WebRTC (they join the call), HLS, or both. HLS
+  includes the SDK's HLS playback, where the join asks for HLS and the
+  server may send the viewer to the broadcast instead of the call.
 - Who may watch: anyone, signed-in users, or ticket holders. Anonymous or
   guest viewers.
 - The date and start time of the next large event, if there is one.
@@ -183,6 +185,34 @@ Read the call type the launch build uses, on the app it points at.
   membership, and removes a viewer who is already watching.
 - Recording, HLS, transcription, and frame recording are in the mode the
   product needs. `auto-on` starts them for every call of the type.
+- HLS viewers see the call type's HLS layout, so a type that viewers
+  watch over HLS uses `single-participant` with a black background and
+  no name label. Viewers watch over HLS when the app plays
+  `egress.hls.playlist_url` in its own player, or turns on the SDK's
+  HLS playback (`enableHlsPlayback` on the JS, React, and Android join,
+  `enableHLSPlayback` on Swift; `playback_capabilities: ["hls"]` in the
+  JoinCall request). `spotlight` is made for recordings: an HLS viewer
+  sees the host as a small framed tile with a name label on light grey.
+  Read `settings.broadcasting.hls.layout` with `getstream api
+  GetCallType --name <type> --jq '.settings.broadcasting.hls.layout'`.
+  The dashboard's call type page shows the layout name only, not the
+  options. Flag a `spotlight` or `grid` layout with one host on screen,
+  a light `layout.background_color`, or `participant_label.display` not
+  false. The `livestream` type has the right layout by default since
+  December 2026, but a type saved before then keeps the layout it
+  stored, often `spotlight`, and other types default to `spotlight`.
+  The fix runs on the backend, because a client-side request ignores the
+  layout. Send these settings as `settings` in `UpdateCallType` for the
+  type, or as `settings_override` in the call's `data` when the backend
+  creates one call: `{"broadcasting": {"enabled": true,
+  "hls": {"enabled": true, "auto_on": false, "quality_tracks":
+  ["720p"], "layout": {"name": "single-participant", "options":
+  {"layout.background_color": "#000000", "participant_label.display":
+  false}}}}}`. The update also sets `enabled`, `auto_on`, and
+  `quality_tracks`, so keep the values the type has. Where several hosts
+  must be on screen together, keep `grid` or `spotlight` and set the two
+  options on it. Without the call type, mark this unverified, with the
+  HLS playback code as the lead. N/A when no viewer watches over HLS.
 - Compare the call type on the app the rehearsals ran on with the one on
   the production app. Differences that change launch behaviour (backstage,
   limits, grants, recording modes) are findings: a rehearsal on staging
@@ -190,9 +220,9 @@ Read the call type the launch build uses, on the app it points at.
 - Per-call overrides in the code that creates calls don't contradict the
   type.
 
-Docs: `streaming/backstage.md`, `call-types/settings.md`,
-`call-types/permissions.md`, and `call-types/builtin.md` in `getstream docs
-video/api`.
+Docs: `streaming/backstage.md`, `streaming/hls.md` (HLS for viewers),
+`call-types/settings.md`, `call-types/permissions.md`, and
+`call-types/builtin.md` in `getstream docs video/api`.
 
 ### Audience-scale behaviour
 
@@ -255,7 +285,8 @@ participant list is in the SDK's call-state page.
   call type's mode), the player takes the playlist URL from the call's
   state once broadcasting has started, and the UI doesn't present HLS
   viewers as participants (they aren't counted as such, and they are
-  several seconds behind chat and reactions). For a ticketed stream,
+  several seconds behind chat and reactions). What HLS viewers see is the
+  HLS layout (Call-type settings). For a ticketed stream,
   check who can get the playlist and recording URLs: the join permission
   doesn't cover them. N/A when viewers only use WebRTC.
 - Viewers see a connection or quality indicator and a reconnecting state.
@@ -299,7 +330,8 @@ names above. As a guide:
 
 - **Fix now:** the host can be locked out or can't recover, viewers can
   create or publish, a ticketed stream can be joined without a ticket, a
-  retry or rejoin loop with no bound.
+  retry or rejoin loop with no bound, HLS viewers on a layout made for
+  recordings.
 - **Fix before scaling:** extra requests on the join path, unthrottled
   reactions, per-viewer polling, chat settings, webhook handling. Move one
   to Fix now when the audience stated for the next event is certain to
