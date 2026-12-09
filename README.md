@@ -38,11 +38,11 @@ Use `/stream` for generic routing, or invoke a skill directly by name. Each skil
 | Skill | Use for |
 |---|---|
 | [`/stream`](https://getstream.io/agent-skills/docs/skills/stream/) | Start here: routes requests to the right skill, and runs `getstream` CLI commands for data queries, app config, and onboarding |
-| [`/stream-react`](https://getstream.io/agent-skills/docs/skills/stream-react/) | React / Next.js web apps, the default for web work: build, add Stream, audit, upgrade SDKs, migrate from Sendbird, add AI assistants, and build Stream Agents voice and text agents |
+| [`/stream-react`](https://getstream.io/agent-skills/docs/skills/stream-react/) | React / Next.js web apps, the default for web work: build, add Stream, audit, upgrade SDKs, migrate from Sendbird, and build AI assistants and voice agents on Stream Agents |
 | [`/stream-swift`](https://getstream.io/agent-skills/docs/skills/stream-swift/) | Swift, SwiftUI, UIKit, and iOS apps, plus AI assistants and voice agents on Stream Agents |
-| [`/stream-android`](https://getstream.io/agent-skills/docs/skills/stream-android/) | Android and Jetpack Compose apps |
-| [`/stream-react-native`](https://getstream.io/agent-skills/docs/skills/stream-react-native/) | React Native CLI and Expo apps: Chat, Video, and Feeds - build, add Stream, audit, upgrade SDKs, migrate from Sendbird, and add AI assistants |
-| [`/stream-flutter`](https://getstream.io/agent-skills/docs/skills/stream-flutter/) | Flutter apps: Chat, Video, and Feeds, plus AI assistants and Stream Agents voice and text agents |
+| [`/stream-android`](https://getstream.io/agent-skills/docs/skills/stream-android/) | Android and Jetpack Compose apps, plus AI assistants and voice agents on Stream Agents |
+| [`/stream-react-native`](https://getstream.io/agent-skills/docs/skills/stream-react-native/) | React Native CLI and Expo apps: Chat, Video, and Feeds - build, add Stream, audit, upgrade SDKs, migrate from Sendbird, and build AI assistants on Stream Agents |
+| [`/stream-flutter`](https://getstream.io/agent-skills/docs/skills/stream-flutter/) | Flutter apps: Chat, Video, and Feeds, plus AI assistants and voice agents on Stream Agents |
 | [`/stream-unity`](https://getstream.io/agent-skills/docs/skills/stream-unity/) | Unity projects (C#): Chat and Video, no Feeds |
 | [`/stream-unreal`](https://getstream.io/agent-skills/docs/skills/stream-unreal/) | Unreal Engine 5.7/5.8 projects (C++ and Blueprint): Chat only |
 | `/stream-feeds-migration` | Feeds v2 -> v3 migration: generates the sync mapping from your app's live data |
