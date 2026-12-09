@@ -9,9 +9,8 @@ wiring decisions and the gaps for its SDK.
 Every AI feature in an app is built on Stream Agents: the agent, its models, knowledge,
 tools and guardrail run on Stream, and the app shows the session with the Agents SDK's own
 UI (`AgentSessionView` / `AgentSessionScreen`, built on `AgentSessionState`;
-`AgentSessionController` in Flutter). Don't build an
-AI conversation with the Chat SDK's AI components, the standalone AI packages, or a list of
-your own on top of a Chat channel.
+`AgentSessionController` in Flutter). Don't build an AI conversation with the Chat SDK's AI
+components, the standalone AI packages, or a list of your own on top of a Chat channel.
 
 ## Reading the docs
 
@@ -27,49 +26,19 @@ The Agents docs are one doc set for every SDK. Each page has the code for every 
   fences carry `label="Swift"`. Text without a label is for every SDK. The labels per
   platform: React `React`, React Native `React Native`, iOS `Swift`, Android `Kotlin`,
   Flutter `Dart` and `Flutter`. React Native shares the JavaScript core
-  (`@stream-io/stream-agents`) with React, and the session pages (`sessions.md`,
-  `responses-create.md`, `memory-and-persistence.md`) carry its code only under
-  `**React (client) and Node.js (server)**`: for those, pass `"React Native,React"`.
-- **Read one section, not a page.** `ui.md` and `sessions.md` are over 100 KB. This prints
-  one section, keeping only the blocks for the labels you pass (a comma-separated list) and
-  the text every SDK shares. A label's block ends at the next label or heading, or right
-  after its code when the label opens with code, so shared text after a run of code still
-  prints. Now and then a line of another SDK comes through: skip it.
+  (`@stream-io/stream-agents`) with React: on the session pages (`sessions.md`,
+  `responses-create.md`, `memory-and-persistence.md`) its code is under
+  `**React (client) and Node.js (server)**`.
+- **Read one section, not a whole page.** `ui.md` and `sessions.md` are over 100 KB. List
+  the page's headings, then read the one section you need by its line numbers:
 
 ```bash
-agents_section() {  # <file> <heading text> [labels]
-  awk -v h="$2" -v me="$3" '
-    BEGIN { keep = 1 }
-    {
-      line = $0; sub(/^[ \t]+/, "", line); blank = (line == "")
-      if (lab && st == 3 && !blank) {   # first line after a labeled block
-        if (line ~ /^```/) st = 1; else { lab = 0; keep = 1 } }
-      if (line ~ /^```/) { match(line, /^`+/)
-        if (!f) { f = RLENGTH; if (lab && st == 0) st = 1 }
-        else if (RLENGTH >= f && line ~ /^`+[ \t]*$/) { f = 0; if (lab && st == 1) st = 3 } }
-      else if (!f && line ~ /^#+ /) { lvl = index(line, " ") - 1
-        if (on && lvl <= top) exit
-        if (!on && index(line, h)) { on = 1; top = lvl }
-        keep = 1; lab = 0 }
-      else if (!f && me != "" && line ~ /^[0-9]+\. \*\*/) { keep = 1; lab = 0 }
-      else if (!f && me != "" && line ~ /^\*\*[^*]+\*\*[ \t]*$/ && is_label(line)) {
-        t = line; gsub(/\*|[ \t]+$/, "", t)
-        gsub(/ \((client|server)\)| only$/, "", t); gsub(/ \(v[0-9]+\)/, "", t)
-        n = split(t, a, /, | and /); keep = 0; lab = 1; st = 0
-        for (i = 1; i <= n; i++) if (index("," me ",", "," a[i] ",")) keep = 1 }
-      else if (!f && lab && st == 0 && !blank) st = 2
-      if (on && keep) print
-    }
-    function is_label(s,   t) { t = s; gsub(/\*|[ \t]+$/, "", t)
-      return t ~ / \((client|server)\)$| only$/ || t ~ /^(React|React Native|Swift|Kotlin|Dart|Flutter|Node\.js|Python|Go|Ruby|PHP|\.NET|Rust|cURL)$/ }' "$1"
-}
 d=$(getstream docs agents)
-agents_section "$d/ui.md" "Show it in your app" Swift
-agents_section "$d/quickstart.md" "Agent Chat UI" "Dart,Flutter"
+grep -n '^#' "$d/ui.md"          # headings with line numbers
+sed -n '18,137p' "$d/ui.md"      # one section ("Theme"): its heading up to the next one
 ```
 
-  On a page downloaded from the web, pass the downloaded file. Nothing printed means the
-  heading text didn't match: `grep -n '^#' "$d/<page>.md"` lists the headings.
+  Inside a section, skip the blocks labeled for other SDKs.
 - **When the docs and the SDK disagree, the installed SDK wins:** its types or source at the
   resolved version. The SDKs live in `GetStream/Agents` under `sdks/` (`swift`, `kotlin`,
   `dart`, `js`, `react`, `react-native`). Say when something came from the source rather
