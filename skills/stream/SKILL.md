@@ -71,8 +71,11 @@ SDK, stop and tell the user which generated file is wrong and why.
 
 First match wins:
 
-1. **Build an AI agent.** Refer to `getstream docs agents`. Quickstart and index
-   are good starting points.
+1. **Build an AI agent** with no app around it (the agent folder, knowledge,
+   tools, a phone line, a server-side integration): refer to
+   `getstream docs agents`. Quickstart and index are good starting points, and
+   agents-docs-map.md maps a request to its page and section. An app that
+   shows the agent is platform work (2).
 
 2. **Work on an app for a specific platform** (build, integrate, audit,
    upgrade): use the platform-specific skill.
@@ -98,26 +101,22 @@ First match wins:
    Unreal chat app for iOS" is stream-unreal.
 
    AI work is the exception to that default. When the request names an AI
-   feature (AI Components, an AI assistant, a voice agent, generative UI) but no
+   feature (an AI assistant, a chatbot, a voice agent, generative UI) but no
    platform, and the working directory doesn't show one (an `.xcodeproj`, a
    `build.gradle`, a `pubspec.yaml`, a `package.json`), ask which platform
-   before routing. The AI components differ by platform, so a build started on
+   before routing. The Agents UI SDKs differ by platform, so a build started on
    the wrong one is thrown away.
 
-   An app built around Stream Agents is platform work too, even when the request
-   only says "agent" or "voice agent". Read the Agents docs with
-   `getstream docs agents`: one doc set for every SDK, where each page has the
-   code for every language (there are no `agents/<sdk>` ids). Configure the
-   agent from its folder. A folder from `getstream agents init --template` is an
-   example agent for "Acme Corp": replace its `agent.yaml` description,
-   `instructions.md`, `guardrail.md`, `knowledge/`, `confirm` skill and
-   simulations before the first sync. Build the app with the platform skill: its
-   Chat UI kit renders the session's conversation and its Video SDK holds the
-   call. React Native runs `@stream-io/stream-agents` for text agents, with no
-   call-based voice (stream-react-native skill's stream-agents.md). Flutter runs
-   the `stream_agents` Dart package for text and voice (stream-flutter skill's
-   ai-integration.md). Unity and Unreal have no Agents client SDK - tell the
-   user before building.
+   Every AI feature in an app is built on Stream Agents, even when the request
+   only says "chatbot", "assistant", "agent" or "voice agent": the agent runs on
+   Stream, and the app shows it with the Agents SDK's own UI (`AgentSessionView`
+   / `AgentSessionScreen`). Don't build it on the Chat SDK's AI components. The
+   platform skill's stream-agents.md builds the app; agents-docs-map.md maps
+   each request to the Agents docs page and section, for every SDK. Configure
+   the agent from its folder (agents-docs-map.md, "Rules every client
+   follows"). React, iOS, Android and Flutter have voice calls with the agent;
+   React Native has a voice mode on dictation and text-to-speech instead. Unity
+   and Unreal have no Agents client SDK - tell the user before building.
 
 3. **Migrate Feeds v2 to v3:** use stream-feeds-migration skill.
 4. **Migrate a server-side SDK** from a legacy hand-written one
