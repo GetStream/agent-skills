@@ -167,9 +167,10 @@ platform runbook says what to do.
 - **No model key or Stream secret in the app.** The app holds the API key and a user token
   that the developer's backend mints (`auth.md`). One token signs the user in to Agents,
   Chat and Video. For development, `getstream token <user_id> --ttl 2h`. If the project has
-  no credentials yet, `getstream login --guest`, `getstream init`, and `getstream env`
-  create a temporary account and write the app's API key (and secret on server targets);
-  the user can claim the apps into their own account later with `getstream claim`.
+  no credentials yet, `getstream init --guest` provisions a temporary guest organization and
+  app with $5 in Agents credit (no login required), and `getstream env` writes the API key
+  (and secret on server targets); the user can adopt the app later with
+  `getstream login --reclaim`.
 - **Go server SDK (`github.com/GetStream/Vision-Agents/sdks/go`):** packages are
   `sdks/go/agents`, `sdks/go/client`, `sdks/go/stream`, `sdks/go/tools`, and
   `sdks/go/acceleration` (generated API types live directly under `sdks/go/acceleration`,
@@ -208,18 +209,20 @@ platform runbook says what to do.
   (`ui.md` "Describe the UI in agent.yaml"), and the app passes a UI host with the matching
   renderers to the view. Without the first, replies are prose; without the second, they
   fall back to their text.
-- **Quickstart first, then customize with `state.md` and `ui.md`.** Follow this order:
-  1. Set up and sync the agent folder (`getstream agents init`, `sync`, `test`) plus any
-     backend dispatch tools and token route.
-  2. Follow the quickstart to get each client app working end-to-end with the Agents client
-     SDK (`AgentSessionView` / `AgentSessionScreen` on `AgentSessionState`). Do **not**
-     bypass the client SDKs by building a custom `/chat` HTTP proxy on your backend.
-  3. Once the quickstart works, implement custom designs on top of the SDK - lowest level
-     first (`ui.md` "Customizing the UI"): theme (`ui.md` "Theme"), override component
-     factory slots (`ui.md` "Option 1"), compose `MessageList` + `MessageComposer` (`ui.md`
-     "Option 3"), or build custom views directly over `AgentSessionState` (`state.md`
-     "`AgentSessionState`", "`AIMessage` and `MessagePart`", "`ToolCall`"). Tell the
-     developer which level you used and why.
+- **Connect clients directly to Stream Agents, and use `state.md` for custom designs.**
+  Follow this order:
+  1. Set up and sync the agent folder (`getstream agents init`, `sync`, `test`), host any
+     server tools with `RunDispatch`, and expose a user-token endpoint on your backend
+     (`auth.md`).
+  2. Connect each client app directly to Stream's hosted Agents router with the client SDK
+     (`@stream-io/stream-agents`, `StreamAgentsCore`, etc.), authenticating via your
+     backend's token route (`setUser`). Do **not** bypass the client SDKs by building a
+     custom `/chat` HTTP proxy on your backend.
+  3. Choose the UI layer that fits the design: use `AgentSessionView` / `AgentSessionScreen`
+     (`ui.md`) for a default or lightly themed chat UI, or build custom designs directly on
+     `AgentSessionState` (`state.md` "`AgentSessionState`", "`AIMessage` and `MessagePart`",
+     "`ToolCall`") so you own the layout and styling cleanly without fighting prebuilt styles.
+     Tell the developer which layer you used and why.
 
 ## Check the conversation
 
