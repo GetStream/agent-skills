@@ -1,6 +1,6 @@
 ---
 name: stream-react
-description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, social feeds, AI assistants and LLM chat (ChatGPT-style apps, streaming replies, thinking indicators, stop generating, reasoning and tool-call steps, tool approvals, generative UI with A2UI / OpenUI), and apps built on Stream Agents (voice and text agents, @stream-io/stream-agents). Web React only - React Native uses stream-react-native."
+description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, social feeds, AI assistants, support bots and voice agents built on Stream Agents with its React views (@stream-io/stream-agents, @stream-io/stream-agents-react: ChatGPT-style apps, streaming replies, thinking indicators, stop generating, reasoning and tool-call steps, tool approvals, browser tools, connector sign-ins, conversation history, generative UI with A2UI / OpenUI). Web React only - React Native uses stream-react-native."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -19,7 +19,7 @@ cat $(getstream docs chat-sdk/react)/INDEX.md
 
 Client and UI: chat-sdk/react, video/react, activity-feeds/react. Node.js
 backend (e.g. Next.js routes): chat/node, activity-feeds/node, moderation/node.
-Stream Agents (sessions, voice, tools): agents.
+Stream Agents (AI assistants and voice agents, every SDK in one doc set): agents.
 Previous majors are available too (chat-sdk/react/v<major>).
 
 Chat SDK majors can differ deeply (state, layout, configuration). Before any Chat
@@ -48,8 +48,8 @@ Install the SDKs:
 - Chat: `stream-chat stream-chat-react` (see chat-versions.md for which major)
 - Video: `@stream-io/video-react-sdk`
 - Feeds: `@stream-io/feeds-react-sdk`
-- Stream Agents: `@stream-io/stream-agents`, plus the Chat and Video packages above
-  for its UI (stream-agents.md)
+- Stream Agents (AI assistants and agents): `@stream-io/stream-agents`
+  `@stream-io/stream-agents-react` (stream-agents.md)
 - Server-side: `@stream-io/node-sdk`
 
 Don't bump an already-installed Stream major.
@@ -224,9 +224,6 @@ The defaults, and what usually turns them off:
   types missing from `reactionOptions`. Check: react, and see the pill.
 - Threads. A layout without `<Thread />`, or a custom message without the
   replies count button. Check: reply in a thread, and open it from the parent.
-- AI replies in a channel's message list: `isMessageAIGenerated` on `<Chat>`
-  (typewriter and markdown), the stop button (replacing the composer drops it),
-  and `AIStateIndicator` inside `<Channel>`. Check: as in ai-integration.md.
 
 ## Verify
 
@@ -267,22 +264,16 @@ skill's sendbird-data-migration.md.
 
 ## AI assistants, support bots, agents
 
-The model runs on a backend agent, never in the browser: no LLM provider key or Stream
-secret in the client bundle. There are two kinds of backend; pick by what the user
-names:
+Every AI feature is built on Stream Agents: a ChatGPT-style app, an assistant or copilot,
+a support bot or help desk answering from the user's docs, an agent that uses tools or
+answers with UI (generative UI: A2UI, OpenUI), and any voice agent. The agent runs on
+Stream (`getstream agents`, an `agents/<name>/` folder), and the app shows it with
+`@stream-io/stream-agents-react`. Follow stream-agents.md; the stream skill's
+agents-docs-map.md maps each request to its Agents docs page.
 
-- **Stream Agents** - the agent and its models run on Stream (`getstream agents`, an
-  `agents/<name>/` folder, `@stream-io/stream-agents`). Any voice agent is this kind. Follow
-  stream-agents.md.
-- **Your own agent process** answering in a Chat channel (`@stream-io/chat-ai-sdk`,
-  LangChain, a webhook turn):
-  - Support bot, help desk, RAG chat: follow ai-support-agent.md.
-  - ChatGPT-style app, an assistant inside an existing chat, streaming answers, stop
-    generating, client tools: follow ai-integration.md.
-
-If the request fits both and the user hasn't said, ask which backend they want. An
-agent that answers with UI (generative UI: A2UI, OpenUI, cards or forms in a reply)
-works with either backend: add ai-integration.md's "Generative UI" section.
+Don't build it on the Chat SDK's AI components (`stream-chat-react/ai-components`,
+`@stream-io/chat-react-ai`), and no LLM provider key or Stream secret goes in the client
+bundle.
 
 ## Other skills
 
