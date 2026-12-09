@@ -120,13 +120,15 @@ all, take the palette from `createTheme` / `colorSet` and strings from
 
 Features with no Stream equivalent (mapping section 15: `FeedChannel`, scheduled
 messages, channel-level report, `copyMessage`, recurring DND quiet hours,
-AI-agent/Desk conversations, a free-text "type any name" login, ...) are product
+Desk conversations, a free-text "type any name" login, ...) are product
 decisions - the user's, not yours: **substitute** (the mapping names the closest
 one), **rebuild app-side**, or **drop**. Ask once, batched with any open
 credentials or design-fidelity question - never a drip of single questions. If
 the user isn't available, take the mapping's named substitute, mark the ledger
 row `GAP - provisional`, and call every provisional decision out in the final
 report.
+
+A Sendbird AI agent is not a gap: rebuild it on Stream Agents (stream-agents.md).
 
 ## 4. Packages
 

@@ -1,6 +1,6 @@
 ---
 name: stream-react-native
-description: "Build, integrate, audit, or upgrade Stream Chat, Video, and Feeds in React Native CLI and Expo / Expo Router apps, and answer RN / Expo how-to questions about them. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, migrate from Sendbird (@sendbird/chat, @sendbird/uikit-react-native), or build an AI assistant / ChatGPT-style app on the Chat SDK's ai-components (replacing the deprecated @stream-io/chat-react-native-ai), or one on Stream Agents. Covers channel lists, messages, MessageComposer, threads, the attachment picker, audio messages, offline support, push notifications, video calls, CallContent and ParticipantView, ringing, livestreams, audio rooms, StreamFeeds activity / timeline / notification feeds, comments, reactions, follows, and theming or matching a design, with stream-chat-react-native, stream-chat-expo, @stream-io/video-react-native-sdk, and @stream-io/feeds-react-native-sdk. React Native and Expo only - web React uses stream-react."
+description: "Build, integrate, audit, or upgrade Stream Chat, Video, and Feeds in React Native CLI and Expo / Expo Router apps, and answer RN / Expo how-to questions about them. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, migrate from Sendbird (@sendbird/chat, @sendbird/uikit-react-native), or build an AI assistant, ChatGPT-style app or support bot on Stream Agents with its React Native views (@stream-io/stream-agents-react-native: streaming replies, reasoning and tool calls, approvals, device tools, sign-ins, generative UI, conversation history, a voice mode). Covers channel lists, messages, MessageComposer, threads, the attachment picker, audio messages, offline support, push notifications, video calls, CallContent and ParticipantView, ringing, livestreams, audio rooms, StreamFeeds activity / timeline / notification feeds, comments, reactions, follows, and theming or matching a design, with stream-chat-react-native, stream-chat-expo, @stream-io/video-react-native-sdk, and @stream-io/feeds-react-native-sdk. React Native and Expo only - web React uses stream-react."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -20,8 +20,9 @@ cat $(getstream docs chat-sdk/react-native)/INDEX.md
 Client and UI: chat-sdk/react-native, video/react-native,
 activity-feeds/react-native; the low-level Chat client (permissions, query
 filters, channel types) is chat/react-native. Node.js backend (token route,
-webhooks): chat/node, activity-feeds/node, moderation/node. Previous Chat
-majors are available too (chat-sdk/react-native/v<major>).
+webhooks): chat/node, activity-feeds/node, moderation/node. Stream Agents (AI
+assistants, every SDK in one doc set): agents. Previous Chat majors are
+available too (chat-sdk/react-native/v<major>).
 
 Chat SDK majors can differ deeply (state, channel lists, threads,
 configuration). Before any Chat code, pin the installed major, read only that
@@ -60,6 +61,8 @@ Install the SDKs, with the peers listed on each product's Installation page:
   chat-versions.md for which major)
 - Video: `@stream-io/video-react-native-sdk` (both lanes)
 - Feeds: `@stream-io/feeds-react-native-sdk` (both lanes)
+- Stream Agents (AI assistants): `@stream-io/stream-agents`
+  `@stream-io/stream-agents-react-native` and the peers stream-agents.md lists
 - Server-side: `@stream-io/node-sdk`
 
 Don't bump an already-installed Stream major. Expo apps use `npx expo install`
@@ -363,9 +366,6 @@ The defaults, and what usually turns them off:
   instead of hand-rolling buttons. Audio recording is off by default
   (`audioRecordingEnabled` on `<Channel>`). Check: type, send, and record if
   enabled.
-- AI replies: `isMessageAIGenerated` on `<Chat>` (streamed text), and the stop
-  button the default composer shows while the AI works (replacing the composer
-  drops it). Check: as in ai-integration.md.
 
 ## Verify
 
@@ -427,17 +427,16 @@ skill's sendbird-data-migration.md.
 
 ## AI assistants, support bots, agents
 
-The model runs on a backend agent, never in the app: no LLM provider key or
-Stream secret in the bundle, `app.json`, or native config.
+Every AI feature is built on Stream Agents: a ChatGPT-style app, an assistant or
+copilot, a support bot answering from the user's docs, device tools, generative UI
+and a voice mode. The agent runs on Stream (`getstream agents`, an `agents/<name>/`
+folder), and the app shows it with `@stream-io/stream-agents-react-native`. Follow
+stream-agents.md; the stream skill's agents-docs-map.md maps each request to its
+Agents docs page.
 
-- Stream Agents (the agent and its models run on Stream, `getstream agents`, an
-  `agents/<name>/` folder, `@stream-io/stream-agents`): follow stream-agents.md.
-- Support bot, help desk, RAG chat: the backend is the same as on the web -
-  follow stream-react skill's ai-support-agent.md for it, then
-  ai-integration.md for the app.
-- ChatGPT-style app, an assistant inside an existing chat, streaming answers,
-  stop generating, voice input, client tools, generative UI: follow
-  ai-integration.md.
+Don't build it on the Chat SDK's AI components (`stream-chat-react-native/ai-components`,
+`stream-chat-expo/ai-components`, `@stream-io/chat-react-native-ai`). No LLM provider
+key or Stream secret goes in the bundle, `app.json`, or native config.
 
 ## Other skills
 
