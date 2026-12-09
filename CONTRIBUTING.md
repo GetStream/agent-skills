@@ -57,7 +57,7 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`design-matching.md`](skills/stream-react/design-matching.md) - implement and verify a reference design
   - [`sendbird-migration.md`](skills/stream-react/sendbird-migration.md) - migrate a Sendbird app to Stream Chat React
   - [`sendbird-mapping.md`](skills/stream-react/sendbird-mapping.md) - Sendbird-to-Stream symbol mappings and behavioral differences
-  - [`ai-support-agent.md`](skills/stream-react/ai-support-agent.md) - build an AI support agent with Stream Chat
+  - [`stream-agents.md`](skills/stream-react/stream-agents.md) - AI assistants, support bots and voice agents on Stream Agents with `@stream-io/stream-agents-react`
 - [`skills/stream-swift/`](skills/stream-swift/) - **Swift/iOS sub-skill** (docs orchestrator)
   - [`SKILL.md`](skills/stream-swift/SKILL.md) - entrypoint: the `.md` docs convention, intent classifier, docs-lookup loop
   - [`RULES.md`](skills/stream-swift/RULES.md) - Swift/iOS non-negotiable rules + curated iOS pitfalls

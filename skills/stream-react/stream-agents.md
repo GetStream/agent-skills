@@ -1,158 +1,106 @@
-# Stream Agents in React
+# Stream React - AI assistants and agents (Stream Agents)
 
-Run this when the app talks to a Stream Agent: an `agents/<name>/` folder synced with
-`getstream agents`, and sessions opened with `@stream-io/stream-agents`. The agent - its models,
-guardrail, knowledge and routing - runs on Stream. The app opens sessions, shows them with the
-Chat SDK's AI components (`stream-chat-react/ai-components`), joins voice calls with the Video
-React SDK, and runs any tools it registers.
+Run this when the web request involves an **LLM or AI agent**: a ChatGPT-style app, an AI assistant, support bot, help desk, RAG chat or copilot, streaming answers, a thinking indicator, "stop generating", the agent's reasoning and tool calls, asking the person before a tool runs, tools that run in the browser, signing in to a connected service, replies that are interactive UI (generative UI, A2UI, OpenUI), a list of past conversations, or a **voice agent**.
 
-## Docs
+Every one of these is built on **Stream Agents**: the agent runs on Stream, and the app shows it with `@stream-io/stream-agents` and its React views, `@stream-io/stream-agents-react`. Don't use `stream-chat-react/ai-components`, the deprecated `@stream-io/chat-react-ai`, or a list of your own on a Chat channel for an AI conversation.
 
-```bash
-d=$(getstream docs agents)           # one doc set; each page has every SDK's code
-cat $d/quickstart.md                 # agent folder, tools, chat UI, voice UI
-cat $d/sessions.md                   # sessions, voice, events, history
-cat $d/responses-create.md           # asking: text, images, reasoning effort, UI actions
-cat $d/auth.md                       # user tokens
-cat $d/tool-calling-and-dispatch.md  # browser tools vs a Dispatch worker, approvals
-cat $d/generative-ui.md              # replies with UI: A2UI, OpenUI
-cat $d/creating-an-agent.md          # agent.yaml keys
+This file is a router, not a copy of the docs. **Read stream skill's agents-docs-map.md first**: it maps each request to the Agents docs page and section, and lists the rules every client follows. This file adds what is specific to React: packages, where the state lives, the decisions the docs leave to you, and the checks.
 
-c=$(getstream docs chat-sdk/react/v15)
-cat $c/ai-components.md                          # Quickstart: install, styles, wiring, voice
-cat $c/ai-components/conversation-view.md        # AIConversation
-cat $c/ai-components/reasoning-and-tool-calls.md # steps, tool approvals
-cat $c/ai-components/composer.md                 # AIMessageComposer
-cat $c/ai-components/voice-visualizations.md     # VoiceGlow, VoiceWave
-cat $c/ai-components/use-cases/voice-agent.md    # a voice agent end to end
-cat $c/ui-cookbooks/ai/voice-agent-visuals.md    # the voice agent's look
-```
+Read one section at a time, as the map's "Reading the docs" shows. On `sessions.md`, `responses-create.md` and `memory-and-persistence.md`, the JavaScript code is under `**React (client) and Node.js (server)**`.
 
-When the docs and the SDKs disagree, the types win
-(`node_modules/@stream-io/stream-agents/dist/*.d.ts`, and `stream-chat-react`'s for the
-components). The backend source is github.com/GetStream/Agents.
+---
 
-## Setup
+## Step 0: The agent
 
-- The UI below needs `AIConversationController` from `stream-chat-react/ai-components`:
-  stream-chat-react 15.0.1 or later, or 14.17.0 or later on v14. A new app installs the
-  latest. In an existing app, pin the installed major (chat-versions.md) and check
-  `grep -rl AIConversationController node_modules/stream-chat-react/dist/types`. If it's
-  missing, ask the user before upgrading: a newer release of the same major first; from an
-  older major, one major per pass, as SKILL.md's "Upgrading an SDK version" says. If they
-  decline, tell them this runbook's Stream Agents UI needs those versions, and stop - don't
-  hand-roll it.
-- The `getstream agents` commands needs the CLI. `getstream agents init <name> --template voice`
-  (or `text`) creates the agent folder. Edit the folder, `getstream agents sync <name>` and
-  `getstream agents test <name>`. Be mindful of which app you're syncing to, check with
-  `getstream status`.
-- Install `@stream-io/stream-agents stream-chat stream-chat-react @stream-io/video-react-sdk`.
-  `@stream-io/stream-agents/video` brings in `@stream-io/video-client` with the Video React SDK:
-  don't install it separately.
-- Load the SDK's stylesheet and then the AI components' one, once, where the app starts
-  (`$c/ai-components.md`, "Step 2: Install the SDKs").
-- Token route as in SKILL.md. Create one Stream Agents `Client` and call `setUser` when the
-  user signs in; it never gets the secret. One user
-  token signs in Stream Agents, Chat, and Video. If the app already has its own `StreamChat` or
-  `StreamVideoClient`, hand them over with `api.use({ chat, video })`, or sessions open second
-  connections as the same user.
-- The components and the SDK use browser APIs: put them in `'use client'` modules.
+- **New agent:** follow agents-docs-map.md "Rules every client follows" for the agent folder (`getstream agents init`, replace the Acme template, `sync`, `test`). The quickstart's "Create an agent" and "Tool calling" steps build one.
+- **An existing agent:** ask for its folder name, or list the app's agents with `getstream agents api ListAgentConfigs`. The app opens sessions with that name.
+- **A support bot, help desk or RAG chat** is an agent with knowledge, skills and a guardrail (the map's "Start" rows), not a webhook bot answering in a Chat channel.
+- **The developer has an LLM backend of their own** (Vercel AI SDK, LangChain, a webhook bot): build on Stream Agents, not on a channel the backend writes to. Map their pieces onto the agent: their model and provider -> `router-intro.md` / `llm.md` (or `self-hosting.md` for their own router), their backend code -> tools on a dispatch worker (`tool-calling-and-dispatch.md` "Your first tool"), an MCP server -> `connectors/mcp.md`, their documents -> knowledge. Say so before building.
 
-## Conversation and view
+## Step 1: Install
 
-Build it as the agents quickstart's "Add the chat UI" step shows (`$d/quickstart.md`), with
-`$c/ai-components/conversation-view.md` for the view. Rules the docs leave to you:
+Run SKILL.md's "Setup" for the project and its "Auth and users" for the token route, then install as the quickstart's "Agent Chat UI" step 1 shows: `npm install @stream-io/stream-agents @stream-io/stream-agents-react stream-chat use-sync-external-store`.
 
-- One `AgentChat` and one `AIConversationController` per session id, made in an effect keyed
-  on it, so React Strict Mode's remount makes fresh ones. The cleanup disposes the controller
-  and closes the chat.
-- Tools the browser registers go to both `sessions.create` and `sessions.resume`, or a
-  resumed conversation can't run them.
-- Never post to the channel - the agent doesn't answer it. Asking goes through the session,
-  which the controller does when the composer sends. Don't build a second transcript from
-  `session.events()`.
-- `chat.close()` deletes a new conversation nothing was asked in, so an unused one doesn't
-  show in the list; any other is ended and keeps its history.
-- Reasoning, tool calls and generative UI are steps and fields of the reply that
-  `AIConversation` renders: don't render them yourself. For generative UI, read
-  `$d/generative-ui.md` and ai-integration.md's "Generative UI" section.
+- Both Agents packages at 0.9.0 or later, on the same minor (the views' peer on the core is `~0.9.0`). The views need React 18+.
+- `stream-chat` 9, or 10.0.2 and later. The views don't use `stream-chat-react`, so its major doesn't matter. An app already on `stream-chat` 9 or 10 keeps it (leave it out of the install); an older one is an upgrade, so ask first (chat-versions.md).
+- Voice adds `@stream-io/video-client`. An app with `@stream-io/video-react-sdk` already has it through that package: don't install a second copy (`sessions.md` "Voice").
+- Generative UI adds the packages `ui.md` "Show it in your app" lists per format.
+- A browser tool's Zod `parameters` need a recent Zod 4 (the generative UI renderers ask for 4.2+), or pass a plain JSON Schema object (in the SDK source, not the docs: `tools.ts`).
+- Import `@stream-io/stream-agents-react/styles.css` once, where the app starts (with OpenUI, `@openuidev/react-ui/components.css` too).
 
-## Tool approvals
+## Step 2: Build the screen
 
-For tools that ask before they run, give the controller an approver that answers through
-the chat's session, as `$c/ai-components/reasoning-and-tool-calls.md` ("Tool approvals")
-shows. Validate what a tool's `run` receives - the arguments are model output.
+Start from the quickstart's "Agent Chat UI" step 4: `useAgentSessionState(api.agent(name))` and `<AgentSessionView state={state} />`. It already handles connecting, offline, errors and retry, streaming Markdown, reasoning, tool calls, approvals, Stop, photos and dictation. Then add what was asked, each from its row in the map. The decisions the docs leave to you:
 
-## Voice
+1. **One `Client` per app, signed in before any conversation.** Make it once, in a browser module, with `apiKey` and `apiSecret: ""`: without that, a `Client` evaluated where `STREAM_API_SECRET` is set, such as a Next.js server render, holds the app's secret (`auth.md` "Client side"). Call `setUser(id, tokenProvider)` from the sign-in flow with the app's own token route, and render conversations only once it resolves: a session opened before belongs to nobody and is let go. `clearUser()` (in the SDK source, not the docs: `client.ts`) on sign-out only, never in an effect cleanup.
+2. **Hand over the app's own clients.** An app with a connected `StreamChat` or `StreamVideoClient` for that user passes them with `api.use({ chat, video })` before the first conversation opens (`sessions.md` "Voice"), or the SDK opens second connections. Disconnect them on sign-out too: the SDK refuses them until the next `setUser` (`auth.md` "Client side").
+3. **The views run in the browser only.** In Next.js, load them from a `"use client"` component with `next/dynamic` and `ssr: false`, and keep pages and layouts as server components. The App Router takes `ssr: false` only inside a client component, so the `dynamic()` call goes in a small client file (confirm in the installed Next docs, as SKILL.md says).
+4. **The state comes from `useAgentSessionState`**, which makes it in an effect and closes it on unmount, so Strict Mode leaves no session open. Never `AgentSessionState.create` in render, a `useState` initialiser or module scope (`state.md` "Tying the state to a screen's lifecycle"). Options other than the agent's name and `sessionId` are read once: build `tools` at module scope, and offer a tool that reads a component's state with `useTool(session, tool)` (`tool-calling-and-dispatch.md` "Client-side tools").
+5. **Give the view a height.** `AgentSessionView`'s root is `height: 100%` (in the SDK source, not the docs: `styles/20-agents.css`), so its parent needs a definite height (`h-dvh`, or `flex-1 min-h-0` in a flex column), or the list grows with the page instead of scrolling. `MessageList` in a layout of your own sits in an element with the `str-agents` class and a height (`ui.md` "Option 3").
+6. **Pick the customization level, lowest first** (`ui.md` "Customizing the UI"): `--str-agents__*` properties and `AgentStringsProvider` (`ui.md` "Theme"); one slot of `componentFactory`, declared outside the component; `MessageList` + `MessageComposer` in a layout of your own; a UI of your own on `state.state` only for a design the slots can't reach. Reply actions are off by default: a ChatGPT-style app passes `actions` and the `ReplyActions: AIReplyActionsView` slot (`ui.md` "Option 1"). Dark mode is the `str-agents__theme-dark` class on an ancestor, not `prefers-color-scheme` (in the SDK source, not the docs: `styles/00-tokens.css`): set it with the `dark` class shadcn or next-themes sets. Tell the developer which level you used and why.
+7. **A list of conversations.** `state.md` has no React code for it. List with `agent.sessions.query` / `search` (`sessions.md` "Querying", "Searching"), skip rows with no `conversation_id` (incognito, nothing to open; `sessions.md` "Getting a session"), show each `title`, and read the list again when `isAnswering(status)` turns false: the router writes the title after the first answer (`sessions.md` "Title, description and review"). Then:
+   - Open one with `useAgentSessionState(agent, { sessionId, closeOnDispose: false })`, in a component given a new `key` for each pick.
+   - Start a new one with `{ startsImmediately: false, closeOnDispose: false }`: the session opens with the first question, so a new chat left empty adds nothing to the list.
+   - When a new conversation gets its id (`session.id` in `state.state`), write it to the URL with `window.history.replaceState` and don't pass it back to that hook. The hook starts over when `sessionId` changes: it closes that conversation and starts another (`state.md` "Tying the state to a screen's lifecycle"). Read the id from the URL once per pick; a `router.push` to another route mounts another page and does the same.
 
-Build it as the agents quickstart's "Add the voice UI" step shows, with
-`$c/ai-components/use-cases/voice-agent.md` for a full voice agent and
-`$c/ui-cookbooks/ai/voice-agent-visuals.md` for its look. Rules the docs leave to you:
+### Browser tools, approvals and sign-ins
 
-- Start voice from a click: a browser asks for the microphone and plays audio only after one.
-- Keep the composer hidden while voice is on: a typed turn in a voice session is not marked
-  finished, so the next one is refused.
-- What the agent is doing comes from the voice session's snapshot (`voice.get()`, its
-  `status`), not from `session.events()` or participants.
-- Show the snapshot's `failure` (a denied microphone, a failed join).
-- The transcript is the same `AIConversation`. Replies are written ahead of the voice; the
-  voice agent use case's "Reveal replies as they're spoken" paces them for its own
-  transcript. On `AIConversation` that would go in an `AssistantMessage` override - check the
-  types before promising it, and say so in the summary if it isn't done.
-- A copilot that listens to a call between people, rather than talking in it, shows the
-  call's closed captions from the Video SDK (video/react), not a conversation.
+- Browser tools are a `Tools` registry passed as `useAgentSessionState(agent, { tools })`, with a `sessionId` too: the state hands them to `attach` (in the SDK source, not the docs: `agent-session-state.ts`), or a resumed conversation can't run them. Follow the map's rule on executors: no approval -> `executor: "client"` with a `displayTitle`; with an `approval` -> keep the default executor. Ask for the browser permission inside `run` and throw a readable error when it's denied (`tool-calling-and-dispatch.md` "Client-side tools").
+- `AgentSessionView` shows approval and sign-in cards itself. For sign-ins to a connected service, give the state `signIn: popupSignIn()` and `session: { returnUrl }` on the app's own origin, a page that runs `completeConnectorSignIn()` in the browser (`connectors/each-user-account.md` "Connect in your app's chat"). In Vite it is a second HTML entry, as that section shows; in Next.js, a client route that calls it in an effect.
+
+### Voice
+
+- **Voice next to the chat:** add `@stream-io/video-client`, and switch the chat for `<VoiceView voice={VoiceState.forSession(state)} />` from a Talk button whose click calls `voice.start()`, with `onHangUp` returning to the chat, as the quickstart's "Agent Voice UI" does. Chat and call share one session and one transcript.
+- **The transcript during the call:** `MessageList` on the same state, with no composer (`sessions.md` "Voice UI: transcript, captions and status").
+- **A voice-only screen:** `VoiceState.create(() => VoiceSession.start(agent))`, made in an effect and closed in its cleanup (`ui.md` "Opening a voice-only session UI").
+- Change the glow, wave, captions or controls with `visual`, `indicatorColors` and `viewFactory` (`ui.md` "Option 2").
+- The agent says its `greeting` as it joins the call (`creating-an-agent.md` "agent.yaml"), and `start()` puts the agent on the call before the browser joins (in the SDK source, not the docs: `voice-state.ts`, `sessionOnCall` in `agent-session-live.ts`). If the first words are lost, leave `greeting` empty. `session.say()` is refused from a client (`sessions.md` "Interrupt"), so the page can't say it later.
+
+### Generative UI
+
+Follow `ui.md` "Show it in your app" (React) and "Describe the UI in agent.yaml". What it leaves to you:
+
+- One `AIUIHost` per conversation, in a `useMemo` on the state, with the renderers and components made at module scope; pass it as `ui` to `AgentSessionView` (or `MessageList`). A host made on every render drops what the person typed into a form.
+- The agent writes only the components `agent.yaml`'s `ui:` allows. Keep `ui/components.json` in step with the app's `defineAIUIComponent` names and parameters, and re-sync the agent when either changes.
+- On a call, `VoiceView` shows no transcript: show the latest turn's UI beside it with `AIUIView` and a host of its own (`ui.md` "UI on a call").
+
+## Gaps on React
+
+The Agents docs have React code for most sections. A React app runs into these:
+
+- `state.md` "Token generation and user lifecycle", "Querying sessions and showing a session list" and "Navigating to a specific session" have no React block: decisions 1, 2 and 7 above cover them, with `auth.md` "Client side" and `sessions.md` "Querying" and "Resume a session".
+- `sessions.md` "Pagination" has no React block. Its `Node.js` block is the same package: use it, minus anything that needs the secret.
+- `sessions.md` "When the connection drops" is Swift prose; its note says the JavaScript SDK reconnects by itself too, so add no reconnect logic.
+- `createResponse` takes photos and a voice note, not a PDF, Word file or video (`responses-create.md` shows those for Go, Rust and cURL only, and `responses.ts` in the SDK source has no such option). Tell the developer; don't send the file into the channel.
+- A connector call held by `require_approval` has no JavaScript call to answer it (`connectors/each-user-account.md`).
+- No LaTeX block: math shows as the model wrote it (`ui.md` "`MessageList`, `AIMessageItem`, and `LatexBlock`").
+
+When a section you need has no React block, read the SDK source (below) and say so.
+
+## When the docs fall short
+
+The installed package is the final word: its types in `node_modules/@stream-io/stream-agents/dist` and `node_modules/@stream-io/stream-agents-react/dist`, and its source in `GetStream/Agents` `sdks/js/src` and `sdks/react/src` at the tags `sdk-js-v<version>` and `sdk-react-v<version>`. The `react_assistant` sample (`examples/voice_agents/react_assistant`, Vite) shows a full app: a list of conversations kept in the URL, voice mode, sign-ins, browser tools and generative UI. Read it for how the parts fit; it runs against a local router with its own auth, so don't copy its `Client` settings or token code.
+
+## Moving an app off the AI components
+
+An app that shows its agent with `stream-chat-react/ai-components` (`AIConversation`, `AIConversationController`, `AIMessageComposer`, `isMessageAIGenerated`, `AIStateIndicator` for AI replies) or with `@stream-io/chat-react-ai`:
+
+1. If the agent is the developer's own backend, move it to Stream Agents first (Step 0).
+2. Replace the conversation, controller and composer with `useAgentSessionState` + `AgentSessionView`, and the approver and tool runner with the `tools` option.
+3. In the same change, remove the ai-components imports and stylesheet, `@stream-io/chat-react-ai`, and `isMessageAIGenerated` on `<Chat>` and the main entry's `AIStateIndicator` where no Chat channel shows AI replies any more. Re-theme with `--str-agents__*` (`ui.md` "Theme").
+4. Tell the developer what changed and which screens to check.
 
 ## Pitfalls
 
-- The greeting is spoken the moment the agent joins, whoever is listening. Set
-  `greeting: { text: "" }` in agent.yaml and `session.say()` it once the user has joined
-  the call.
-- Lines spoken with `session.say()`, the greeting included, reach the channel only on
-  backends that record them; on older ones they are heard but missing from the
-  transcript. The router's idle check-ins ("are you still there?") are written from a
-  different user than the agent's replies. Run the check below on a real call before
-  relying on the channel. For a complete record after the call, read
-  `session.responses.items.all()` (`said`, `answer`).
-- Tools passed to `sessions.create({ tools })` from the browser run in the page, over the
-  session socket, with no worker. Tools on `agent.tools` only run where a `Dispatch`
-  worker hosts them.
-- On a voice agent, every custom tool result triggers another model call before the
-  agent speaks, which can add seconds per turn. Measure first (`turn` events). Only if
-  that latency is too slow, keep the voice agent tool-free and let a text-mode session of
-  a second agent, fed each exchange, call the tools.
-- A session takes one response at a time: `responses.create` while one runs fails with
-  "a response is already running". Queue and retry.
-- Don't test a voice session by typing into it with `responses.create`: the typed turn is
-  not marked finished, so the next `responses.create` is refused. Use `session.say()` for the agent's side and a real
-  microphone, or `getstream agents simulate`, for the user's.
-- Pick model routes by measuring them. The `turn` event's `speech_end_to_audio_ms` is
-  voice in to voice out; route names that sound fast aren't always the fastest.
+- The `agent:<session id>` channel shown with `stream-chat-react`'s `Channel` and `MessageList` has no streaming, steps or cards, and the agent never answers what is sent into it. Show it with `AgentSessionView`; ask with `state.createResponse`.
+- Closing the state doesn't delete the session (in the SDK source, not the docs: `agent-session-live.ts`). Keep a new conversation from opening one with `startsImmediately: false`, or delete an unused one with `session.delete()` (`sessions.md` "Delete or close a session").
 
-## Check the channel
+## Verify before stopping
 
-```bash
-getstream api QueryChannels --request '{"filter_conditions":{"cid":"agent:<session-id>"},"message_limit":20}' \
-  --jq '.channels[0].messages[] | {user: .user.id, text: (.text // "" | .[0:40]), steps: [.attachments[]?.type]} + ([ "ai_generated", "source", "generating", "interrupted" ] as $k | . as $m | reduce $k[] as $f ({}; .[$f] = (if ($m | has($f)) then $m[$f] else $m.custom[$f] end)))'
-```
-
-The channel id is the session id under the `agent` type. Each line shows the custom
-fields the UI depends on, and the reply's steps (`ai_reasoning`, `ai_tool_call`); `null`
-means the backend didn't set it. `fromStreamMessage` treats a message as the agent's only
-when `ai_generated` is true - a reply without it shows as the user's: report it, don't patch
-the adapter.
-
-## Verify
-
-- Text: a question sent from the composer appears at once, the agent shows as thinking, and
-  the reply streams in `AIConversation` with markdown, its reasoning and its tool calls.
-- Stop, pressed while a reply streams, ends it and keeps what was written.
-- A tool that asks first shows an approval card; Allow runs it and Decline doesn't.
-- Leaving a new conversation without asking anything leaves no session behind
-  (`chat.close()`); reopening one by id shows its history.
-- Voice: Talk asks for the microphone, the glow follows `status`, the agent is heard, both
-  sides' turns appear in the transcript as they are said, mute works, and hanging up takes
-  the agent off the call and goes back to the chat.
-- No component renders transcript lines from `session.events()`, and nothing posts to the
-  channel directly.
-- The channel check matches what the UI shows.
-- `getstream agents simulate <name>` passes, and `tsc --noEmit` passes.
+- `package.json` has both Agents packages at 0.9.0 or later, on one minor, and no ai-components import or stylesheet, `@stream-io/chat-react-ai`, or `isMessageAIGenerated` / `AIStateIndicator` left for the agent. The developer was told which packages were added. No Stream secret or model key is in the client bundle (no `NEXT_PUBLIC_*` or `VITE_*` secret).
+- A question streams in with its reasoning and tool calls; Stop ends it and keeps what was written; going offline (DevTools) shows the offline banner, and the conversation carries on when it's back.
+- An approval card allows and declines; a browser tool runs once and its step shows its title; Connect opens the sign-in popup and the same reply goes on.
+- A new conversation left without asking adds nothing to the list; one opened from the list, or from its URL after a reload, shows its history; a new conversation's first reply doesn't restart when its id goes into the URL; in development (Strict Mode), one conversation makes one session.
+- Voice: Talk asks for the microphone, the glow follows who is talking, captions show, mute works, and hang-up returns to the chat with what was said in it.
+- Generative UI: a reply shows its card in place of its text, and a tap asks the agent and gets an answer.
+- The channel check in agents-docs-map.md matches what the screen shows, `getstream agents simulate <name>` passes, and `tsc --noEmit` passes (`next build` too in a Next.js app).
