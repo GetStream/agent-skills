@@ -44,9 +44,21 @@ Alternatively, the user can install the CLI from getstream.io/cli. Ensure the
 CLI is up-to-date with `getstream update`.
 
 `getstream init` and `getstream login` can open a browser for a user to sign in,
-even in non-interactive terminals. Check login with `getstream status`. Use
-`getstream login --guest` (a temporary account an agent can use) only with the
-user's OK.
+even in non-interactive terminals. Check login with `getstream status`.
+
+If the user has no Stream account or credentials yet, you can create a temporary
+guest account with no email required, initialize an app, and write its API key
+(and secret for server targets) directly into the project's env file:
+
+```bash
+getstream login --guest
+getstream init
+getstream env --target web   # writes STREAM_API_KEY + STREAM_API_SECRET to .env (see `getstream env -h` for vite, next, ios, android, flutter)
+```
+
+Tell the user when you use a guest account: they can adopt its apps into their
+own Stream account later with `getstream claim` (or `getstream claim --new`),
+keeping the same credentials and data.
 
 ## Generated code
 

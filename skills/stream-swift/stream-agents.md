@@ -18,7 +18,7 @@ Agents docs URLs (`https://getstream.io/agents/docs/<page>.md`, index `https://g
 
 ## Step 1: Install
 
-Run [`setup.md`](setup.md) first for credentials and, in an empty folder, the project. Then add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
+Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist yet, use `getstream login --guest`, `getstream init`, and `getstream env --target ios` / `getstream env --target web` to get a temporary app's API key and secret that the user can later adopt with `getstream claim`) and, in an empty folder, the project. Then add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
 
 - Package `https://github.com/GetStream/Agents.git`, **Up to Next Major from `0.9.0`** (the docs' rule; the `vX.Y.Z` tags are the Swift releases). Products:
 
@@ -36,7 +36,7 @@ Run [`setup.md`](setup.md) first for credentials and, in an empty folder, the pr
 
 ## Step 2: Build the screen
 
-Start from the quickstart's "Agent Chat UI" step 4: `AgentSessionView(state:)` over an `AgentSessionState`. It already handles connecting, offline, errors and retry, streaming Markdown, reasoning, tool calls, approvals, Stop, photos and dictation. Then add what was asked, each from its row in agents-docs-map.md. The decisions the docs leave to you:
+Follow the two-stage workflow: first get the quickstart working end-to-end with `AgentSessionView(state:)` over an `AgentSessionState` (do **not** bypass `StreamAgentsCore`/`StreamAgentsUI` by building a custom `/chat` HTTP proxy on your backend). It already handles connecting, offline, errors and retry, streaming Markdown, reasoning, tool calls, approvals, Stop, photos and dictation. Once the working quickstart is verified, layer custom designs and features on top using `ui.md` and `state.md` (`AgentSessionState`). The decisions the docs leave to you:
 
 1. **Own the state once.** `AgentSessionState.create` opens a session as soon as it is called. Create it inside `StateObject(wrappedValue:)`, or in an `ObservableObject` that a `@StateObject` owns (the place to keep the generative UI host too). Never in `body`, a computed property, or a view's `init` outside `StateObject`.
 2. **Close it when the screen goes.** On iOS the state has no `deinit`: call `await state.close()` from `.onDisappear` (or from its owner), as `state.md` "Tying the state to a screen's lifecycle" does. Pass `closeOnDispose: false` for a conversation the person comes back to; leave the default for a one-off.

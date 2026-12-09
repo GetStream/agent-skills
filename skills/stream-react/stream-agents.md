@@ -19,7 +19,7 @@ Read one section at a time, as the map's "Reading the docs" shows. On `sessions.
 
 ## Step 1: Install
 
-Run SKILL.md's "Setup" for the project and its "Auth and users" for the token route, then install as the quickstart's "Agent Chat UI" step 1 shows: `npm install @stream-io/stream-agents @stream-io/stream-agents-react stream-chat use-sync-external-store`.
+Run SKILL.md's "Setup" for the project (if no Stream credentials exist yet, use `getstream login --guest`, `getstream init`, and `getstream env` to get a temporary app's API key and secret that the user can later adopt with `getstream claim`) and its "Auth and users" for the token route, then install as the quickstart's "Agent Chat UI" step 1 shows: `npm install @stream-io/stream-agents @stream-io/stream-agents-react stream-chat use-sync-external-store`.
 
 - Both Agents packages at 0.9.0 or later, on the same minor (the views' peer on the core is `~0.9.0`). The views need React 18+.
 - `stream-chat` 9, or 10.0.2 and later. The views don't use `stream-chat-react`, so its major doesn't matter. An app already on `stream-chat` 9 or 10 keeps it (leave it out of the install); an older one is an upgrade, so ask first (chat-versions.md).
@@ -30,7 +30,7 @@ Run SKILL.md's "Setup" for the project and its "Auth and users" for the token ro
 
 ## Step 2: Build the screen
 
-Start from the quickstart's "Agent Chat UI" step 4: `useAgentSessionState(api.agent(name))` and `<AgentSessionView state={state} />`. It already handles connecting, offline, errors and retry, streaming Markdown, reasoning, tool calls, approvals, Stop, photos and dictation. Then add what was asked, each from its row in the map. The decisions the docs leave to you:
+Follow the two-stage workflow: first get the quickstart working end-to-end with `useAgentSessionState(api.agent(name))` and `<AgentSessionView state={state} />` (do **not** bypass `@stream-io/stream-agents` by building a custom `/chat` HTTP proxy on your backend). It already handles connecting, offline, errors and retry, streaming Markdown, reasoning, tool calls, approvals, Stop, photos and dictation. Once the working quickstart is verified, layer custom designs and features on top using `ui.md` and `state.md` (`AgentSessionState` / `state.state`). The decisions the docs leave to you:
 
 1. **One `Client` per app, signed in before any conversation.** Make it once, in a browser module, with `apiKey` and `apiSecret: ""`: without that, a `Client` evaluated where `STREAM_API_SECRET` is set, such as a Next.js server render, holds the app's secret (`auth.md` "Client side"). Call `setUser(id, tokenProvider)` from the sign-in flow with the app's own token route, and render conversations only once it resolves: a session opened before belongs to nobody and is let go. `clearUser()` (in the SDK source, not the docs: `client.ts`) on sign-out only, never in an effect cleanup.
 2. **Hand over the app's own clients.** An app with a connected `StreamChat` or `StreamVideoClient` for that user passes them with `api.use({ chat, video })` before the first conversation opens (`sessions.md` "Voice"), or the SDK opens second connections. Disconnect them on sign-out too: the SDK refuses them until the next `setUser` (`auth.md` "Client side").
