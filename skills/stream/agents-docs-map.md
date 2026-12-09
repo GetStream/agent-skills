@@ -166,7 +166,21 @@ platform runbook says what to do.
   `getstream agents test <name>` and `getstream agents simulate <name>`.
 - **No model key or Stream secret in the app.** The app holds the API key and a user token
   that the developer's backend mints (`auth.md`). One token signs the user in to Agents,
-  Chat and Video. For development, `getstream token <user_id> --ttl 2h`.
+  Chat and Video. For development, `getstream token <user_id> --ttl 2h`. If the project has
+  no credentials yet, `getstream init --guest` provisions a temporary guest organization and
+  app with $5 in Agents credit (no login required), and `getstream env` writes the API key
+  (and secret on server targets); the user can adopt the app later with
+  `getstream login --reclaim`.
+- **Go server SDK (`github.com/GetStream/Vision-Agents/sdks/go`):** packages are
+  `sdks/go/agents`, `sdks/go/client`, `sdks/go/stream`, `sdks/go/tools`, and
+  `sdks/go/acceleration` (generated API types live directly under `sdks/go/acceleration`,
+  not `generated/acceleration`). Every tool registered with `tools.Register` (whether passed
+  in `SessionOptions.Tools` or hosted by a dispatch worker) must also be declared in a
+  `tools:` group in `agent.yaml` (e.g. `tools: [{name: orders, tools: [get_order_status], loading: full}]`)
+  and synced before opening a session. Set `Incognito: true` on `SessionOptions` for
+  stateless server turns that should not persist history. When reading a complete reply from
+  `session.Events()`, prefer `event.Text` on the final `responded` event (`!event.PendingWork`)
+  or `turn.Items.All(ctx)` over concatenating every `response_delta` across tool rounds.
 - **Ask the session, never the channel.** The conversation is kept in an `agent` Chat
   channel, but the agent doesn't answer a message sent to it. The composer, a tap in a
   reply's UI and the app's own code all ask through the session state (`createResponse`).
@@ -195,9 +209,20 @@ platform runbook says what to do.
   (`ui.md` "Describe the UI in agent.yaml"), and the app passes a UI host with the matching
   renderers to the view. Without the first, replies are prose; without the second, they
   fall back to their text.
-- **Build with the SDK's UI first.** Theme it, then override one slot through the component
-  factory, then compose its views, and only then write a UI of your own on the state layer
-  (`ui.md` "Customizing the UI"). Tell the developer which level you used and why.
+- **Connect clients directly to Stream Agents, and use `state.md` for custom designs.**
+  Follow this order:
+  1. Set up and sync the agent folder (`getstream agents init`, `sync`, `test`), host any
+     server tools with `RunDispatch`, and expose a user-token endpoint on your backend
+     (`auth.md`).
+  2. Connect each client app directly to Stream's hosted Agents router with the client SDK
+     (`@stream-io/stream-agents`, `StreamAgentsCore`, etc.), authenticating via your
+     backend's token route (`setUser`). Do **not** bypass the client SDKs by building a
+     custom `/chat` HTTP proxy on your backend.
+  3. Choose the UI layer that fits the design: use `AgentSessionView` / `AgentSessionScreen`
+     (`ui.md`) for a default or lightly themed chat UI, or build custom designs directly on
+     `AgentSessionState` (`state.md` "`AgentSessionState`", "`AIMessage` and `MessagePart`",
+     "`ToolCall`") so you own the layout and styling cleanly without fighting prebuilt styles.
+     Tell the developer which layer you used and why.
 
 ## Check the conversation
 
