@@ -121,13 +121,12 @@ This skill targets **`stream_chat_flutter` / `stream_chat_flutter_core` v10**. v
 
 ## AI and LLM integrations
 
-Runbook: [`ai-integration.md`](ai-integration.md); shared contract: [`../stream/ai-backend-contract.md`](../stream/ai-backend-contract.md). The non-negotiables:
+Runbook: [`stream-agents.md`](stream-agents.md); docs map: stream skill's agents-docs-map.md. The non-negotiables:
 
-- **The model runs on a backend agent or on Stream Agents, never in the app.** No LLM provider key, Stream secret, or admin token in the Flutter app, and no "call the LLM from the device, then post the answer" shortcut.
-- **Always state the backend contract** (`ai_generated`, `generating: true/false`, one partially-updated message, `ai_indicator.*`, honor stop) to the developer when an agent of their own writes to a Chat channel, and run its CLI check before debugging Dart code. On Stream Agents the router writes it.
-- **Packages:** `stream_chat_flutter_ai` `^0.2.0` (+ `stream_chat_flutter_ai_a2ui` for generative UI; Dart 3.12+, Flutter 3.44+), and on Stream Agents `stream_agents` `^0.7.0` (one package for sessions, chat and voice). Next to `stream_chat_flutter`, resolve it at 10.6.0+ and import it with the AI widget names hidden ([`ai-integration.md`](ai-integration.md) Step 0).
-- **Show an AI conversation with `AIConversationView` driven by an `AIConversation`, never a hand-built list.** The alternative is the `stream_chat_flutter` message list with AI rows from `messageBuilder`, for a conversation that needs messenger features or a channel the app already shows with the UI kit. A voice agent's transcript renders with `AIConversationView` too ([`ai-integration.md`](ai-integration.md) shape E).
-- **On Stream Agents, ask the session (`session.responses.create`), never the channel** - the agent doesn't answer `channel.sendMessage`.
+- **Every AI feature is built on Stream Agents** with the Agents SDK's widgets (`stream_agents_ui`, `stream_agents_voice`). Never `stream_chat_flutter_ai`'s `AIConversationView` / `AIConversation` for the conversation, never the old `stream_agents` package, and no hand-built message list for the agent's conversation.
+- **The model runs on Stream, never in the app.** No LLM provider key, Stream secret, or admin token in the Flutter app, and no "call the LLM from the device, then post the answer" shortcut. A developer's own model, code or MCP server plugs into the agent (LLM routes, tools, connectors), not into the app.
+- **Ask the session, never the channel** (`responses.create`): the agent doesn't answer `channel.sendMessage`, and the app never creates the `agent` channel.
+- **One `AgentSessionController` per conversation**, created once in the screen's `State` (a `late final` field or `initState`, never in `build`) and disposed in its `dispose`.
 
 ---
 
