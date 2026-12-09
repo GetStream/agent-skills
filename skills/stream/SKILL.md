@@ -15,134 +15,103 @@ metadata:
 
 # Stream
 
-Stream (getstream.io) provides APIs and SDKs for adding Chat, Video (calls and
-livestreaming), Activity Feeds, and Moderation to apps. A Stream account has
-organizations; an organization has apps; an app has one or more API key + secret
-pairs. All data - users, channels, calls, feeds - is scoped to an app. Client
-SDKs cover React, iOS, Android, React Native, Flutter, Unity, and Unreal;
-server-side SDKs mint user tokens and call the same API. Most client SDKs
-provide UI kits.
+## About Stream
 
-You can build and run AI agents with Stream Agents.
+Stream (getstream.io) provides APIs for:
 
-## The CLI
+- Agents: quickly build fast, sovereign AI agents (open source).
+- In-app chat.
+- Video/audio calling edge network.
+- Activity feeds at high scalability.
+- Moderation: dashboard plus AI models (decision models, LLMs, classifiers, and full moderation agents).
 
-The `getstream` CLI is the base tool for everything account- and data-side:
-authenticating, onboarding a project (org, app, credentials), calling any API
-endpoint, obtaining credentials, minting user tokens, reading the docs, and
-installing the other Stream skills. Don't work from memory of it - run
-`getstream -h` and `getstream <command> -h` and follow what they print.
+All products have SDKs for iOS, Android, Flutter, React Native, and React (plus Unity and Unreal for Chat/Video, and server-side SDKs).
 
-If the `getstream` command is missing, ask the user before installing it:
+## CLI
+
+Install or update the CLI:
 
 ```bash
 curl -fsSL https://getstream.io/cli.sh | bash
-getstream --version
+getstream update
 ```
 
-Alternatively, the user can install the CLI from getstream.io/cli. Ensure the
-CLI is up-to-date with `getstream update`.
-
-`getstream init` and `getstream login` can open a browser for a user to sign in,
-even in non-interactive terminals. Check login with `getstream status`.
-
-If the user has no Stream account or credentials yet, provision a temporary
-guest organization and app with $5 in Agents credit (no login required) and
-write its API key (and secret for server targets) into the project's env file:
+If the user has no Stream account or credentials yet, provision a temporary guest
+organization and app with $5 in Agents credit (no login required), and write its
+API key (and secret for server targets) into the project's env file:
 
 ```bash
-getstream init --guest
+getstream init --guest       # temporary guest org + app with $5 Agents credit; claim later with `getstream login --reclaim`
 getstream env --target web   # writes STREAM_API_KEY + STREAM_API_SECRET to .env (see `getstream env -h` for vite, next, ios, android, flutter)
 ```
 
-`getstream init --guest` prints and saves a one-time claim URL so the user can
-adopt the app into their own Stream account later with `getstream login --reclaim`,
-keeping the same credentials and data. Tell the user when you use a guest app.
+Tell the user when you use a guest app: `getstream init --guest` prints and saves
+a one-time claim URL so they can adopt the app into their own Stream account
+later with `getstream login --reclaim`, keeping the same credentials and data.
 
-## Generated code
+For an existing Stream account:
 
-Don't edit generated source code, not even to fix a bug or get a build to
-pass. The next generator run overwrites the edit, and the real fix is never
-made. Reading it is fine. Recognize it by:
+```bash
+getstream login   # opens dashboard for the user to sign in
+getstream status  # confirm login and linked app
+getstream init    # link this directory to an app
+```
 
-- a header such as `Code generated`, `DO NOT EDIT`, `@generated` or
-  `auto-generated`;
-- a `generated/` or `gen/` folder, or a suffix such as `*.g.dart`,
-  `*.freezed.dart`, `*.pb.*` or `*.generated.h`;
-- OpenAPI models and API clients. Many Stream SDKs generate theirs from the
-  API spec.
+Download all docs locally so you can grep/search them fast:
 
-Change what the code is generated from instead (the spec, a template, the
-generator's config) and rerun the generator the project uses. Or put the
-hand-written code in a separate file: an extension, a wrapper, or a subclass.
-When the generator or its input isn't in this project, as with an installed
-SDK, stop and tell the user which generated file is wrong and why.
+```bash
+getstream docs --all
+```
 
-## Routing
+To update your local docs (at least once a day), run `getstream docs --all` again.
+For a single product or SDK, pass its id from `getstream docs list` (e.g. `d=$(getstream docs agents)`).
 
-First match wins:
+## Platform skills and rules
 
-1. **Build an AI agent** with no app around it (the agent folder, knowledge,
-   tools, a phone line, a server-side integration): refer to
-   `getstream docs agents`. Quickstart and index are good starting points, and
-   agents-docs-map.md maps a request to its page and section. An app that
-   shows the agent is platform work (2).
+For platform-specific apps, use the matching skill (install missing skills with `getstream skills`):
 
-2. **Work on an app for a specific platform** (build, integrate, audit,
-   upgrade): use the platform-specific skill.
-   - stream-react (React / Next.js)
-   - stream-react-native (React Native / Expo)
-   - stream-swift (iOS / SwiftUI / UIKit)
-   - stream-android (Kotlin / Compose)
-   - stream-flutter
-   - stream-unity (Chat and Video)
-   - stream-unreal (Chat only)
+- `stream-react` (React / Next.js), `stream-react-native` (React Native / Expo), `stream-swift` (iOS), `stream-android` (Kotlin / Compose), `stream-flutter`, `stream-unity`, `stream-unreal`
+- `stream-feeds-migration` (Feeds v2 to v3), `stream-backend` (legacy server SDK migration), `stream-security-audit` (SDK/library security audit)
+- `agents-docs-map.md` (maps every Stream Agents task and Go/client SDK detail to the exact docs page)
 
-   For a review or audit of an existing integration ("is this ready for
-   production?", "prepare for the integration review"), read
-   integration-review.md together with the platform skill. A security audit of
-   SDK or library code itself (find vulnerabilities, threat-model it, re-check a
-   security report), for Stream's SDKs or any other, is not integration work:
-   use stream-security-audit skill.
+Don't edit generated source code (`Code generated`, `generated/`, `*.pb.*`, OpenAPI clients): change its source/config and regenerate, or extend it in a separate file.
 
-   Install a missing skill with `getstream skills <name>`, then follow it
-   (`getstream skills` alone installs every skill; an older CLI installs only
-   stream, stream-builder and stream-docs, so `getstream update` first). For a
-   web app, or a generic app, pick stream-react. A framework beats an OS: "an
-   Unreal chat app for iOS" is stream-unreal.
+## Product starter guides
 
-   AI work is the exception to that default. When the request names an AI
-   feature (an AI assistant, a chatbot, a voice agent, generative UI) but no
-   platform, and the working directory doesn't show one (an `.xcodeproj`, a
-   `build.gradle`, a `pubspec.yaml`, a `package.json`), ask which platform
-   before routing. The Agents UI SDKs differ by platform, so a build started on
-   the wrong one is thrown away.
+### Agents / AI chat
 
-   Every AI feature in an app is built on Stream Agents, even when the request
-   only says "chatbot", "assistant", "agent" or "voice agent": the agent runs on
-   Stream, and the app shows it with the Agents SDK's own UI (`AgentSessionView`
-   / `AgentSessionScreen`). Don't build it on the Chat SDK's AI components. The
-   platform skill's stream-agents.md builds the app; agents-docs-map.md maps
-   each request to the Agents docs page and section, for every SDK. Configure
-   the agent from its folder (agents-docs-map.md, "Rules every client
-   follows"). React, iOS, Android and Flutter have voice calls with the agent;
-   React Native has a voice mode on dictation and text-to-speech instead. Unity
-   and Unreal have no Agents client SDK - tell the user before building.
+#### 1. Quickstart
 
-3. **Migrate Feeds v2 to v3:** use stream-feeds-migration skill.
-4. **Migrate a server-side SDK** from a legacy hand-written one
-   (`stream-chat-go`, `stream-chat-python`, `stream-chat-ruby`,
-   `stream-chat-php`, `stream-chat-java`, `stream-chat-net`) to the generated
-   OpenAPI SDK: use stream-backend skill.
-5. **Migrate from Sendbird:** use the platform-specific skill to migrate the
-   code; to move the data itself (users, channels, message history), read
-   sendbird-data-migration.md.
-6. **Docs / "how does X work" questions:** use the `getstream docs` command,
-   with an id from `getstream docs list`. In a command substitution like
-   `$(getstream docs <id>)` don't add `2>&1`. The path you need is on stdout. On
-   a wrong id stdout is empty and the error goes to stderr, so a bare
-   `ls $(getstream docs <id>)` lists the current directory instead. Check the
-   result first: `d=$(getstream docs <id>) && ls "$d"`.
-7. **Query or mutate app data** ("list channels", "any flagged messages?",
-   one-off API calls): use the `getstream api` command.
-8. **Genuinely ambiguous:** ask.
+Start by following the quickstart (`$(getstream docs agents)/quickstart.md` and `agents-docs-map.md`) for your selected client-side SDK and backend language.
+- The backend implementation hosts server tools (`RunDispatch`) and generates user auth tokens.
+- The client-side SDKs connect directly to Stream's edge network for optimal latency (do not build a custom `/chat` HTTP proxy on your backend).
+
+#### 2. Verify agent works
+
+Sync and test the agent folder (`getstream agents sync`, `getstream agents test`), and verify the client connects end-to-end (for a default chat UI, use `AgentSessionView` / `AgentSessionScreen`).
+
+#### 3. Custom UI
+
+If the user asked for a custom UI, read `state.md` and `ui.md` (`$(getstream docs agents)/state.md`). Build custom designs directly on top of the state layer (`AgentSessionState`) rather than fighting prebuilt component styles.
+
+### In-App Chat (human to human)
+
+Start by reading the tutorial for your platform.
+- Client-side SDKs connect straight to Stream.
+- Backend SDKs handle user token generation.
+
+### Moderation
+
+Start from `$(getstream docs moderation)` (and `moderation/<sdk>` for server-side SDKs) to configure policies, classifiers, or moderation agents.
+
+### Realtime Video/Audio
+
+Start by reading the tutorial for your platform.
+- Client-side SDKs connect straight to Stream.
+- Backend SDKs handle user token generation.
+
+### Activity Feeds
+
+Start by reading the tutorial for your platform.
+- Client-side SDKs connect straight to Stream.
+- Backend SDKs handle user token generation.
