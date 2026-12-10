@@ -1,6 +1,6 @@
 # Contributing
 
-This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code and Cursor plugins, so only Stream skills go there. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code and Cursor plugins and the Gemini CLI extension (`gemini-extension.json`), so only Stream skills go there. The three manifests carry the same version: bump them together. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
 
 ## Checking the plugin
 
