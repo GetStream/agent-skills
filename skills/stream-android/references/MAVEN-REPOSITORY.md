@@ -59,7 +59,7 @@ curl -s https://stream-io-repo.com/io/getstream/stream-video-android-ui-compose/
 curl -s https://stream-io-repo.com/io/getstream/stream-feeds-android-client/maven-metadata.xml | grep -o '<release>[^<]*'
 ```
 
-One release ships every module of an SDK at one version. The Chat client, Compose and XML UI components all carry the Chat version, so use one version entry for them. Video's modules share the Video version. Stream Agents (`stream-agents-android-ui`, `-voice`, `-core`, `-a2ui`, `-openui`, 0.9.0 on 2026-12-09) and Feeds have versions of their own.
+One release ships every module of an SDK at one version. The Chat client, Compose and XML UI components all carry the Chat version, so use one version entry for them. Video's modules share the Video version. Stream Agents (`stream-agents-android-ui`, `-voice`, `-core`, `-a2ui`, `-openui`, 0.9.2 on 2026-12-10) and Feeds have versions of their own.
 
 Never take a version from Maven Central (`repo1.maven.org`, `central.sonatype.com`) or `search.maven.org`: they are behind.
 
