@@ -49,6 +49,7 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`integration-review.md`](skills/stream/integration-review.md) - read-only integration review: procedure, cross-platform checks, and the report format
   - [`livestream-review.md`](skills/stream/livestream-review.md) - livestream and audio-room checks for the integration review: viewer join path, host path, call-type settings, audience scale, event readiness
   - [`agents-docs-map.md`](skills/stream/agents-docs-map.md) - Stream Agents for app work on every client: what the user asks -> the Agents docs page and section, reading one SDK's part of a page, and the rules every client follows
+  - [`references/`](skills/stream/references/INDEX.md) - per-product, per-SDK mini quick-reference guides (`stream-<product>-<sdk>.md`) covering Agents, Chat, Video, Activity Feeds v3, and Moderation across all server and client SDKs
   - [`two-person-review.md`](skills/stream/two-person-review.md) - two-person call checks for the integration review (scheduled calls, and calls that ring): access and membership, call-type settings, two-person media behaviour, leave and end handling, devices and audio, plus a group for scheduled calls
 - [`skills/stream-react/`](skills/stream-react/) - **React web sub-skill** (default for web React / Next.js work)
   - [`SKILL.md`](skills/stream-react/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
