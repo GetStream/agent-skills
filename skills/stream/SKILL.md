@@ -83,7 +83,8 @@ Don't edit generated source code (`Code generated`, `generated/`, `*.pb.*`, Open
 #### 1. Quickstart
 
 Start by following the quickstart (`$(getstream docs agents)/quickstart.md` and `agents-docs-map.md`) for your selected client-side SDK and backend language.
-- The backend implementation hosts server tools (`RunDispatch`) and generates user auth tokens.
+- The backend implementation generates user auth tokens and hosts server tools via `RunDispatch` (for shared server tools called by direct client sessions). For single-app setups where the backend opens sessions directly or proxies tool endpoints, prefer session-scoped tools (`SessionOptions.tools`) so tool calls stay bound to the session and cannot collide with stale dispatch workers across restarts.
+- Every custom tool — **both** worker-dispatched (`RunDispatch`) and session-scoped / client-side (`SessionOptions.tools`, `useTool`) — must be listed in a `tools:` group in `agent.yaml` and synced before opening a session.
 - The client-side SDKs connect directly to Stream's edge network for optimal latency (do not build a custom `/chat` HTTP proxy on your backend).
 
 #### 2. Verify agent works
