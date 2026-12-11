@@ -73,6 +73,17 @@ For platform-specific apps, use the matching skill (install missing skills with 
 - `stream-react` (React / Next.js), `stream-react-native` (React Native / Expo), `stream-swift` (iOS), `stream-android` (Kotlin / Compose), `stream-flutter`, `stream-unity`, `stream-unreal`
 - `stream-feeds-migration` (Feeds v2 to v3), `stream-backend` (legacy server SDK migration), `stream-security-audit` (SDK/library security audit)
 - `agents-docs-map.md` (maps every Stream Agents task and Go/client SDK detail to the exact docs page)
+- `references/INDEX.md` (per-product, per-SDK quick references: `references/stream-<product>-<sdk>.md`)
+
+## SDK quick references
+
+Before searching `getstream docs` or reading SDK source code, read the matching cheat sheet in `references/stream-<product>-<sdk>.md` (full list in `references/INDEX.md`):
+
+- **Agents (`stream-agents-*`)**: `go`, `node`, `python`, `dotnet`, `ruby`, `rust`, `php`, `react`, `react-native`, `swift`, `android`, `flutter`, `javascript`
+- **Chat (`stream-chat-*`)**: `go`, `node`, `python`, `dotnet`, `java`, `php`, `ruby`, `react`, `react-native`, `angular`, `javascript`, `swift`, `android`, `flutter`, `unity`, `unreal`
+- **Video (`stream-video-*`)**: `go`, `node`, `python`, `dotnet`, `java`, `php`, `ruby`, `react`, `react-native`, `javascript`, `swift`, `android`, `flutter`, `unity`, `esp32`
+- **Activity Feeds v3 (`stream-feeds-*`)**: `go`, `node`, `python`, `dotnet`, `java`, `php`, `ruby`, `react`, `react-native`, `javascript`, `swift`, `android`, `flutter`
+- **Moderation (`stream-moderation-*`)**: `go`, `node`, `python`, `dotnet`, `java`, `php`, `ruby`
 
 Don't edit generated source code (`Code generated`, `generated/`, `*.pb.*`, OpenAPI clients): change its source/config and regenerate, or extend it in a separate file.
 

@@ -4,6 +4,13 @@ Shared by the platform skills' `stream-agents.md` runbooks (`stream-react`, `str
 
 Every AI feature in an app is built on Stream Agents: the agent, its models, knowledge, tools and guardrail run on Stream, and the app renders the session with the Agents SDK (`AgentSessionView` / `AgentSessionScreen` over `AgentSessionState`; `AgentSessionController` in Flutter). Don't build an AI conversation with the Chat SDK's AI components or a custom `/chat` HTTP proxy on top of a Chat channel.
 
+## Quick references
+
+Before slicing the full multi-SDK docs below, read the matching single-SDK cheat sheet in `references/` (see `references/INDEX.md`):
+
+- **Server SDKs:** `references/stream-agents-go.md`, `stream-agents-node.md`, `stream-agents-python.md`, `stream-agents-dotnet.md`, `stream-agents-ruby.md`, `stream-agents-rust.md`, `stream-agents-php.md`
+- **Client SDKs:** `references/stream-agents-react.md`, `stream-agents-react-native.md`, `stream-agents-swift.md`, `stream-agents-android.md`, `stream-agents-flutter.md`, `stream-agents-javascript.md`
+
 ## Reading the docs
 
 The Agents docs are one multi-SDK doc set. Each page contains code for every language.
@@ -45,7 +52,7 @@ Everything else (guardrails, memory/incognito, evals/simulations, connectors/MCP
   1. Sync the agent folder, host server tools via `RunDispatch`, and expose a user-token route on your backend.
   2. Connect client apps directly to Stream's hosted Agents router with the client SDK (`setUser` with your backend's token) — never bypass the SDK with a custom `/chat` proxy.
   3. Use `AgentSessionView` / `AgentSessionScreen` (`ui.md`) for default or lightly themed UIs, or build custom designs directly on `AgentSessionState` (`state.md`) instead of fighting prebuilt styles.
-- **Go server SDK (`github.com/GetStream/agents-go`):** packages are `agents`, `client`, `stream`, `tools`, and `acceleration`. Every custom tool — whether registered on a dispatch worker (`RunDispatch`) or passed per session (`SessionOptions.Tools` / client-side `tools`) — must be declared in a `tools:` group in `agent.yaml` (e.g. `tools: [{name: orders, tools: [get_order_status], loading: full}]`) and synced before opening a session. Use `Incognito: true` on `SessionOptions` for stateless server turns, and read the final `responded` event (`!event.PendingWork`) or `turn.Items.All(ctx)` rather than concatenating deltas across tool rounds.
+- **Go server SDK (`github.com/GetStream/stream-agents-go`):** packages are `agents`, `client`, `stream`, `tools`, and `acceleration` (see `references/stream-agents-go.md`). Every custom tool - whether registered on a dispatch worker (`RunDispatch`) or passed per session (`SessionOptions.Tools` / client-side `tools`) - must be declared in a `tools:` group in `agent.yaml` (e.g. `tools: [{name: orders, tools: [get_order_status], loading: full}]`) and synced before opening a session. Use `Incognito: true` on `SessionOptions` for stateless server turns, and read the final `responded` event (`!event.PendingWork`) or `turn.Items.All(ctx)` rather than concatenating deltas across tool rounds.
 - **Ask the session, never the channel.** The conversation lives in an `agent` Chat channel, but the agent only answers requests sent through the session (`createResponse`).
 - **Where tools run & executor rule** (`tool-calling-and-dispatch.md`): app tools passed on session open (`SessionOptions.tools`) run over the session socket; `RunDispatch` tools run on a shared dispatch worker; connectors/MCP run on Stream. Prefer session-scoped tools for on-device actions or single-app setups where the backend opens sessions or exposes tool endpoints (avoids stale-worker collisions across restarts); use `RunDispatch` when direct client sessions need private server-side tools. All worker and session-scoped tools must be listed under `tools:` in `agent.yaml`. In typed chat, only device tools ask for approval first. For device tools: no approval -> client executor with `displayTitle`; with approval -> keep the default executor (client executor hides the approval prompt and hits the 30s timeout). Server/connector tools only show a step on the reply if named in `visible_tools` (set via `getstream agents api PatchAgentConfig`) or held for approval/sign-in. Validate all tool arguments.
 - **One session state per conversation**, owned by the screen's state holder and closed/detached with the screen lifecycle (`state.md`). Keep `closeOnDispose` false when users return to the conversation by ID.
