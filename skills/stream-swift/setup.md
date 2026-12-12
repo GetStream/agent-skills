@@ -30,13 +30,13 @@ getstream init --sdk swift-ios --template text    # a text agent: StreamAgentsUI
 getstream init --sdk swift-ios --template voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
 ```
 
-It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app. It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
+It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app; otherwise it links the project first, so step 2's `getstream init` and `getstream env --target ios` are already done (go on with the token). It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
 
 Then, before wiring features:
 
-- In `ios/<Name>/Session.swift`, set `agentName` to the agent's folder name (it is filled in when the project has exactly one agent) and point `Backend.tokenURL` at the backend's token route. For a first run without a backend, `getstream token <user_id> --ttl 2h` prints a token to return from `Backend.token` instead; don't commit it.
+- In `ios/<Name>/Session.swift`, set `agentName` to the agent's folder name (it is filled in when the project has exactly one agent) and point `Backend.tokenURL` at the backend's token route. For a first run without a backend, `getstream token jlahey --ttl 2h` prints a token to return from `Backend.token` instead (the user id must match the one `signIn` connects, `jlahey` by default); don't commit it.
 - Build once with the command `init` prints (`xcodebuild ... -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build` on Apple silicon), so package resolution problems show up first. Add files under `ios/<Name>/`: the project picks them up without edits.
-- The packages are in place: skip [`stream-agents.md`](stream-agents.md) Step 1's package list, and go on with its Step 2 (the screen: `AgentScreen.swift` is the starting point).
+- The packages are in place: skip step 3 here and [`stream-agents.md`](stream-agents.md) Step 1's package list, and go on with its Step 2 (the screen: `AgentScreen.swift` is the starting point).
 
 The signing team is not in the project: set `DEVELOPMENT_TEAM` under the target's settings, or pick the team in Xcode, before running on a device.
 
