@@ -346,7 +346,7 @@ For a specific UI customization or feature the docs do not cover - an exact `Vie
 | Chat SwiftUI | `stream-chat-swiftui` | `Sources/` | `DemoAppSwiftUI` |
 | Video (SwiftUI + UIKit) | `stream-video-swift` | `Sources/` | `DemoApp` (SwiftUI), `DemoAppUIKit` |
 | Feeds | `stream-feeds-swift` | `Sources/` (StreamFeeds) | `DemoApp` |
-| Stream Agents Swift SDK | `Agents` (products `StreamAgentsUI`, `StreamAgentsVoice`, `StreamAgentsA2UI`, `StreamAgentsOpenUI`) | `sdks/swift/core/Sources/StreamAgentsCore`, `sdks/swift/ui/Sources/StreamAgentsUI` (with `StreamAgentsA2UI`, `StreamAgentsOpenUI`), `sdks/swift/voice/Sources/StreamAgentsVoice` | `examples/voice_agents/swift_assistant` (read for patterns; build on the hosted router) |
+| Stream Agents Swift SDK | `stream-agents-swift` (products `StreamAgentsUI`, `StreamAgentsVoice`, `StreamAgentsA2UI`, `StreamAgentsOpenUI`) | `Sources/` (StreamAgentsCore, StreamAgentsUI, StreamAgentsVoice, StreamAgentsA2UI, StreamAgentsOpenUI) | `DemoApp` (`DemoApp/SwiftAssistant`; read for patterns; build on the hosted router) |
 
 How to search (prefer the version-accurate local checkout - no network, matches what the project compiles):
 
