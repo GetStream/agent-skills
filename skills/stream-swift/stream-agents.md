@@ -18,9 +18,9 @@ Agents docs URLs (`https://getstream.io/agents/docs/<page>.md`, index `https://g
 
 ## Step 1: Install
 
-Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist yet, use `getstream init --guest` and `getstream env --target ios` / `getstream env --target web` to provision a temporary app with $5 in Agents credit that the user can later reclaim with `getstream login --reclaim`) and, in an empty folder, the project. Then add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
+Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist yet, use `getstream init --guest` and `getstream env --target ios` / `getstream env --target web` to provision a temporary app with $5 in Agents credit that the user can later reclaim with `getstream login --reclaim`) and, in an empty folder, the project: `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents) writes it with the Agents package and its products already added, so skip the package list below. Otherwise add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
 
-- Package `https://github.com/GetStream/Agents.git`, **Up to Next Major from `0.9.0`** (the docs' rule; the `vX.Y.Z` tags are the Swift releases). Products:
+- Package `https://github.com/GetStream/stream-agents-swift.git`, **Up to Next Major from `0.9.1`** (the docs' rule; its tags are plain `X.Y.Z`). Products:
 
   | Product | Add it for | Needs |
   |---|---|---|
@@ -29,10 +29,11 @@ Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist
   | `StreamAgentsA2UI` | Generative UI in A2UI | iOS 15 |
   | `StreamAgentsOpenUI` | Generative UI in OpenUI | iOS 17 |
 
-- **Xcode 26 or newer.** The package brings `stream-chat-swift` 5.17.0 or later, and `StreamAgentsVoice` brings `stream-video-swift` 1.54.0 or later. In an app that already pins either below that, SPM can't resolve the graph: raise them, and tell the developer which versions changed.
-- The first resolve clones the whole `GetStream/Agents` repository. Tell the developer it takes a while.
+- **The `Voice` trait** for `StreamAgentsVoice`: in `Package.swift`, `.package(url: "https://github.com/GetStream/stream-agents-swift.git", from: "0.9.1", traits: ["Voice"])`; in Xcode, turn on **Voice** in the package's **Traits** column under the project's **Package Dependencies**. Without it `StreamAgentsVoice` doesn't build. A text-only app leaves it off and never downloads Stream Video or WebRTC.
+- **Xcode 26 or newer** (`swift-tools-version:6.1`, package traits). The package brings `stream-core-swift` 0.18.0 or later, not the Chat SDK; the `Voice` trait brings `stream-video-swift` 1.54.0 or later. In an app that already pins `stream-video-swift` below that, SPM can't resolve the graph: raise it, and tell the developer which versions changed.
+- With the `Voice` trait, the first resolve downloads `stream-video-swift` and its WebRTC binary. Tell the developer it takes a while.
 - `Info.plist`: the composer's photos and dictation need `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription`; a call needs `NSMicrophoneUsageDescription`; each device tool needs its own (a location tool `NSLocationWhenInUseUsageDescription`). A missing one crashes the app the first time the feature is used.
-- **An app built on the old guidance** (product `StreamAgents` at `exact: "0.3.0"`, or a `branch:`) moves to `from: "0.9.0"` and the products above; the module is now `StreamAgentsCore` / `StreamAgentsUI`.
+- **An app built on the old guidance** (the package at `https://github.com/GetStream/Agents.git`, product `StreamAgents` at `exact: "0.3.0"`, or a `branch:`) moves to `stream-agents-swift` `from: "0.9.1"` and the products above, with the `Voice` trait for calls; the modules are `StreamAgentsCore` / `StreamAgentsUI` / `StreamAgentsVoice`.
 
 ## Step 2: Build the screen
 
@@ -73,7 +74,7 @@ The Agents docs have Swift code for almost every section. Two exceptions: "Conne
 
 ## When the docs fall short
 
-The source at the resolved tag is the final word: `GetStream/Agents` `sdks/swift/core/Sources/StreamAgentsCore`, `sdks/swift/ui/Sources/StreamAgentsUI` (with `StreamAgentsA2UI`, `StreamAgentsOpenUI`), `sdks/swift/voice/Sources/StreamAgentsVoice`, read from the local SPM checkout as [`docs-map.md`](docs-map.md) "When the docs fall short" shows, or from GitHub at the tag in `Package.resolved`. The `swift_assistant` sample (`examples/voice_agents/swift_assistant`) shows a full app: a list of conversations, photos, voice mode, sign-ins, device tools and generative UI. Read it for how the parts fit, and build on the hosted router.
+The source at the resolved tag is the final word: `GetStream/stream-agents-swift` `Sources/StreamAgentsCore`, `Sources/StreamAgentsUI` (with `Sources/StreamAgentsA2UI`, `Sources/StreamAgentsOpenUI`), `Sources/StreamAgentsVoice`, read from the local SPM checkout as [`docs-map.md`](docs-map.md) "When the docs fall short" shows, or from GitHub at the tag in `Package.resolved`. The repo's demo app (`DemoApp/SwiftAssistant`, with its agent and Go backend in `DemoApp/`) shows a full app: a list of conversations, photos, voice mode, sign-ins, device tools and generative UI. Read it for how the parts fit, and build on the hosted router.
 
 ## Moving an app off StreamChatAI
 
@@ -92,7 +93,7 @@ An app that shows its agent with `StreamChatAI` (`AIConversation`, `AIConversati
 
 ## Verify before stopping
 
-- `Package.resolved` has `GetStream/Agents` at 0.9.0 or later, `stream-chat-swift` at 5.17.0 or later, and no `StreamChatAI` or `stream-chat-swift-ai`. The developer was told which packages and versions were added or raised.
+- `Package.resolved` has `stream-agents-swift` at 0.9.1 or later (and `stream-video-swift` when the app has voice), no `GetStream/Agents`, and no `StreamChatAI` or `stream-chat-swift-ai`. The developer was told which packages and versions were added or raised.
 - A question streams in with its reasoning and tool calls; Stop ends it and keeps what was written; turning the network off shows the offline banner and the conversation carries on when it's back.
 - An approval card allows and declines; a device tool runs once and its step shows its title; a sign-in opens the browser sheet and returns to the same conversation.
 - Leaving a conversation and opening it again from the list shows its history; a new conversation starts empty.
