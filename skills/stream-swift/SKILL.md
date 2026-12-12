@@ -106,7 +106,7 @@ When the mode is integrate or new app, run [`setup.md`](setup.md) once per sessi
 
 Then return here for **Docs lookup** on the specific screens.
 
-If there is **no iOS project at all**, ask the user to create the app in Xcode (File > New > Project > App) and continue in it. When they'd rather you create it, or no one is there to ask, generate it with XcodeGen from the template in [`setup.md`](setup.md) step 1 - never hand-write a `project.pbxproj`.
+If there is **no iOS project at all**: for an AI assistant or agent, run `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents), which writes an Xcode project in `ios/` that builds as written ([`setup.md`](setup.md) step 1). For any other app, ask the user to create it in Xcode (File > New > Project > App) and continue in it. Never hand-write a `project.pbxproj`.
 
 ---
 

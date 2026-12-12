@@ -17,73 +17,28 @@ Interpret and hold in context:
 - `*.xcodeproj` / `*.xcworkspace` -> existing Xcode app; preserve its UI layer and package manager.
 - `Package.swift`, no Xcode project -> ask whether it is an app package, a shared module, or support code.
 - `Podfile` -> keep CocoaPods unless the user wants to migrate.
-- `EMPTY_CWD` / no Xcode project -> ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. If they'd rather you create it, or the run is unattended and no one can, generate it with XcodeGen as below. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
+- `EMPTY_CWD` / no Xcode project -> for an AI assistant or agent app, run `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents), as below. For any other app (Chat, Video, Feeds), ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
 
 State a one-line status (e.g. `SwiftUI app detected - MyApp.xcodeproj - ready for Stream wiring`).
 
-### No project: generate one with XcodeGen
+### No project: `getstream init --sdk swift-ios`
 
-`xcodegen` is not part of Xcode. Use it if `which xcodegen` finds it; otherwise install it with `brew install xcodegen`, saying so first. Write `project.yml` at the project root, create the source folders, and run `xcodegen generate`. This template matches what Xcode 27's App template sets (Swift 5 mode, approachable concurrency, `MainActor` default isolation, member import visibility, a generated `Info.plist`). It was checked with XcodeGen 2.46.0 and Xcode 27.1: it builds, and its test target runs on the simulator. With the Agents package at `from: 0.9.0` (which resolved `stream-chat-swift` 5.18.0), the app builds with `import StreamAgentsUI` and its test target passes. Keep only the packages and products the app needs:
+For an AI assistant or agent on Stream Agents, the CLI writes the app. Run it in the project folder, the one `getstream init` linked (add `--guest` when there are no credentials yet, as in step 2):
 
-```yaml
-name: MyApp
-options:
-  bundleIdPrefix: com.example            # ask for the real one, or keep it as a placeholder
-  deploymentTarget:
-    iOS: "17.0"
-packages:
-  StreamChat:
-    url: https://github.com/GetStream/stream-chat-swift
-    from: 5.16.0
-  StreamAgents:                          # AI assistants and agents only - see stream-agents.md Step 1
-    url: https://github.com/GetStream/Agents
-    from: 0.9.0
-settings:
-  base:
-    SWIFT_VERSION: "5.0"
-    SWIFT_APPROACHABLE_CONCURRENCY: YES
-    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
-    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
-targets:
-  MyApp:
-    type: application
-    platform: iOS
-    sources: [MyApp]                     # MyApp/MyApp.swift holds the @main App
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.myapp
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        # The usage descriptions the features need, e.g. for the agent's composer and voice:
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Talk to the assistant.
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Dictate a message.
-        INFOPLIST_KEY_NSCameraUsageDescription: Send a photo.
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Send a photo.
-    dependencies:
-      - package: StreamChat
-        product: StreamChat
-      - package: StreamAgents
-        product: StreamAgentsUI              # + StreamAgentsVoice for calls with the agent
-  MyAppTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources: [MyAppTests]
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-    dependencies:
-      - target: MyApp
-schemes:
-  MyApp:
-    build:
-      targets:
-        MyApp: all
-    test:
-      targets: [MyAppTests]
+```bash
+getstream init --sdk swift-ios --template text    # a text agent: StreamAgentsUI
+getstream init --sdk swift-ios --template voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
 ```
 
-For SwiftUI Chat, add a `StreamChatSwiftUI` package (`https://github.com/GetStream/stream-chat-swiftui`, `from: 5.16.0`); for Video without Stream Agents, `stream-video-swift` on its own version line (step 3). The signing team is not in the file: set `DEVELOPMENT_TEAM` under the target's settings, or pick the team in Xcode, before running on a device. Commit `project.yml` with the generated project, and run `xcodegen generate` again after adding files or packages. Build once from the command line (`xcodebuild -scheme MyApp -destination 'generic/platform=iOS Simulator' build`) before wiring features, so package resolution problems show up first.
+It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app. It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first.
+
+Then, before wiring features:
+
+- In `ios/<Name>/Session.swift`, set `agentName` to the agent's folder name (it is filled in when the project has exactly one agent) and point `Backend.tokenURL` at the backend's token route. For a first run without a backend, `getstream token <user_id> --ttl 2h` prints a token to return from `Backend.token` instead; don't commit it.
+- Build once with the command `init` prints (`xcodebuild ... -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build` on Apple silicon), so package resolution problems show up first. Add files under `ios/<Name>/`: the project picks them up without edits.
+- The packages are in place: skip [`stream-agents.md`](stream-agents.md) Step 1's package list, and go on with its Step 2 (the screen: `AgentScreen.swift` is the starting point).
+
+The signing team is not in the project: set `DEVELOPMENT_TEAM` under the target's settings, or pick the team in Xcode, before running on a device.
 
 ---
 
