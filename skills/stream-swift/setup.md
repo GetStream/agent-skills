@@ -30,7 +30,7 @@ getstream init --sdk swift-ios --template text    # a text agent: StreamAgentsUI
 getstream init --sdk swift-ios --template voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
 ```
 
-It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app. It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first.
+It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app. It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
 
 Then, before wiring features:
 
