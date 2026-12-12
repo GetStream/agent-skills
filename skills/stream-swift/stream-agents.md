@@ -18,7 +18,7 @@ Agents docs URLs (`https://getstream.io/agents/docs/<page>.md`, index `https://g
 
 ## Step 1: Install
 
-Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist yet, use `getstream init --guest` and `getstream env --target ios` / `getstream env --target web` to provision a temporary app with $5 in Agents credit that the user can later reclaim with `getstream login --reclaim`) and, in an empty folder, the project. Then add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
+Run [`setup.md`](setup.md) first for credentials (if no Stream credentials exist yet, use `getstream init --guest` and `getstream env --target ios` / `getstream env --target web` to provision a temporary app with $5 in Agents credit that the user can later reclaim with `getstream login --reclaim`) and, in an empty folder, the project: `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents) writes it with the Agents package and its products already added, so skip the package list below. Otherwise add the Agents package as the quickstart's "Agent Chat UI" step 1 shows (read its `Swift` blocks):
 
 - Package `https://github.com/GetStream/Agents.git`, **Up to Next Major from `0.9.0`** (the docs' rule; the `vX.Y.Z` tags are the Swift releases). Products:
 

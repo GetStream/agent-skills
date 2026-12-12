@@ -45,6 +45,8 @@ getstream init --guest       # temporary guest org + app with $5 Agents credit; 
 getstream env --target web   # writes STREAM_API_KEY + STREAM_API_SECRET to .env (see `getstream env -h` for vite, next, ios, android, flutter)
 ```
 
+For an iOS app on Stream Agents, `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents), with `--guest` or in a linked project, also writes a starter SwiftUI Xcode project in `ios/` that builds as written. Never hand-write a `project.pbxproj`; see stream-swift skill.
+
 Tell the user when you use a guest app: `getstream init --guest` prints and saves
 a one-time claim URL so they can adopt the app into their own Stream account
 later with `getstream login --reclaim`, keeping the same credentials and data.
