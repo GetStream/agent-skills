@@ -515,11 +515,12 @@ if [ "${#WF[@]}" -gt 0 ]; then
   for f in "${WF[@]}"; do
     if grep -qE 'actions/checkout@' "$f" 2>/dev/null && ! grep -qE 'persist-credentials:[[:space:]]*false' "$f" 2>/dev/null; then echo "$f: checks out without persist-credentials: false"; fi
   done | emit "[SUPPLY-15] checkouts that keep the token (check which jobs hold credentials)"
-  { grep -liE 'cyclonedx|spdx|sbom|actions/attest|attest-build-provenance|cosign|sigstore|slsa' "${WF[@]}" 2>/dev/null; [ -s "$SCRIPTS" ] && while IFS= read -r f; do grep -liE 'cyclonedx|spdx|sbom|attest|cosign|sigstore|slsa' "$f" 2>/dev/null; done < "$SCRIPTS"; } | sort -u > "$WORK/provenance"
-  if [ -s "$WORK/provenance" ]; then emit "[DIST-08, DIST-09] workflows and release scripts that mention an SBOM, signing or attestations (confirm each runs on release)" < "$WORK/provenance"; else echo "#### [DIST-08, DIST-09] no workflow or release script mentions an SBOM, signing or attestations"; echo; fi
   grep -lE 'dependency-review-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no dependency review workflow (check the org's required workflows and rulesets)"; echo; }
   grep -lE 'github/codeql-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no CodeQL workflow (default setup doesn't show in the repository: check the Security tab)"; echo; }
 fi
+# Release scripts can attach SBOMs and attestations without any GitHub workflow (fastlane, CircleCI, Makefiles).
+{ [ "${#WF[@]}" -gt 0 ] && grep -liE 'cyclonedx|spdx|sbom|actions/attest|attest-build-provenance|cosign|sigstore|slsa' "${WF[@]}" 2>/dev/null; [ -s "$SCRIPTS" ] && while IFS= read -r f; do grep -liE 'cyclonedx|spdx|sbom|attest|cosign|sigstore|slsa' "$f" 2>/dev/null; done < "$SCRIPTS"; } | sort -u > "$WORK/provenance"
+if [ -s "$WORK/provenance" ]; then emit "[DIST-08, DIST-09] workflows and release scripts that mention an SBOM, signing or attestations (confirm each runs on release)" < "$WORK/provenance"; else echo "#### [DIST-08, DIST-09] no workflow or release script mentions an SBOM, signing or attestations"; echo; fi
 if [ -s "$SCRIPTS" ]; then
   while IFS= read -r f; do grep -nHE '(^|[^a-z])(npx[[:space:]]+(-y|--yes)|yarn[[:space:]]+dlx|pnpm[[:space:]]+dlx|bunx[[:space:]]|uvx[[:space:]]|pipx[[:space:]]+run|go[[:space:]]+run[[:space:]]+[^ ]+@|gem[[:space:]]+install[[:space:]]|pip3?[[:space:]]+install[[:space:]])' "$f" 2>/dev/null; done < "$SCRIPTS" | grep -v -- '--require-hashes' | emit "[SUPPLY-16] tools resolved from a registry at run time"
   while IFS= read -r f; do grep -nHE 'git[[:space:]]+(tag|push)[^|#]*([[:space:]]-f([[:space:]]|$)|--force|--delete|[[:space:]]-d[[:space:]])|:refs/tags/|git/refs/tags|deleteRef|tag[[:space:]]+-f' "$f" 2>/dev/null; done < "$SCRIPTS" | emit "[SUPPLY-17] tags moved, deleted or force-pushed"
