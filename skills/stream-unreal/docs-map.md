@@ -1,12 +1,13 @@
 # Stream Unreal - docs routing map
 
-Map a request to the exact docs page, then fetch its `.md` twin ([`SKILL.md`](SKILL.md) explains the convention). Live index that lists every page:
+Read official Unreal docs locally via `getstream docs` first (zero web fetches):
 
-```
-https://getstream.io/cli/docs/chat-unreal.md
+```bash
+d=$(getstream docs chat/unreal)         # Chat Unreal docs (browse $d/INDEX.md)
+getstream docs search chat/unreal "<symbol>" --limit 6
 ```
 
-Prefix every path below with `https://getstream.io/chat/docs/unreal` unless stated otherwise. Fetch at most 3 pages per request. Cite what you used. Do not guess paths - if it is not below, use the index.
+Read at most 3 pages per request inside `$d/` (only fall back to `https://getstream.io/chat/docs/unreal/<page>.md` if the `getstream` CLI is unavailable). Cite what you used. Do not guess paths - if it is not below, check `$d/INDEX.md`.
 
 ---
 

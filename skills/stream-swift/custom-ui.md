@@ -15,11 +15,11 @@ This decision is the whole ballgame. Get it wrong toward custom and you throw aw
 | Signal in the screenshot / requirements | Points to |
 |---|---|
 | Message **bubbles** (incoming left / outgoing right), or could be styled into them | **Components** |
-| A **channel list** → tap → conversation, or any 1:1 / small-group DM | **Components** |
+| A **channel list** -> tap -> conversation, or any 1:1 / small-group DM | **Components** |
 | Per-message **avatar + name + timestamp + read receipts**, replies, reactions, attachments | **Components** |
 | The ask is "make our chat look like **WhatsApp / iMessage / Telegram / Slack / Messenger / Discord DMs**" | **Components** (it's a tweak - theming + `ViewFactory` + `Styles`) |
 | Workplace / support / marketplace / social / dating chat | **Components** |
-| A **flat, author-inline, bubble-less** feed (name in bold then text on one wrapping line), à la live chat | **Custom** |
+| A **flat, author-inline, bubble-less** feed (name in bold then text on one wrapping line), a la live chat | **Custom** |
 | **No outgoing/incoming distinction** - every message rendered identically, regardless of sender | **Custom** |
 | Chat is an **overlay / ticker / sidebar** on top of video or a non-chat surface, or shares the screen with bespoke app chrome (odds, product cards, reactions raining up) | **Custom** |
 | **Very high volume + ephemeral** (hundreds of msgs/min, public viewers, nothing persisted) | **Custom** |
@@ -34,7 +34,7 @@ State the decision and the signals that drove it before writing code. If the ans
 
 ---
 
-## Step 1: Link the right products (custom ≠ StreamChatSwiftUI)
+## Step 1: Link the right products (custom != StreamChatSwiftUI)
 
 The custom path uses **`StreamChat`** (the client + State Layer) and, optionally, **`StreamChatCommonUI`** (design tokens, `Appearance`, image loading - see Step 6). It does **not** use `StreamChatSwiftUI`. Add `StreamChat` to the target (and `StreamChatCommonUI` only if you'll use its helpers); do **not** add `StreamChatSwiftUI`, and do not `import StreamChatSwiftUI` anywhere - no `ViewFactory`, no `ChatChannelListView`, none of it applies here. (A `ViewFactory`/`ColorPalette`/`Styles` mention is the tell that you've drifted back onto the components path by mistake.)
 
@@ -63,7 +63,7 @@ try await livestream.loadOlderMessages()
 
 (`Chat` collapses these into `try await chat.get(watch: true)`. `LivestreamChat` splits `get()` and `watch()` - call both.)
 
-> ⚠️ These names are verified in 5.5.x source. `LivestreamChat` is recent - on an older pinned version it may not exist; then use `Chat`, or the delegate-based `ChatChannelController` (`controller.messages` + `ChatChannelControllerDelegate.didUpdateMessages`). Confirm in the pinned source before coding (Grounding, below).
+> WARN: These names are verified in 5.5.x source. `LivestreamChat` is recent - on an older pinned version it may not exist; then use `Chat`, or the delegate-based `ChatChannelController` (`controller.messages` + `ChatChannelControllerDelegate.didUpdateMessages`). Confirm in the pinned source before coding (Grounding, below).
 
 ---
 
@@ -99,7 +99,7 @@ struct LiveChannelView: View {
         self.livestream = livestream
         _state = ObservedObject(wrappedValue: livestream.state)
     }
-    // render state.messages …
+    // render state.messages ...
 }
 ```
 
@@ -108,34 +108,34 @@ struct LiveChannelView: View {
 ```swift
 (Text(authorName + ":").font(.system(size: F, weight: .bold))
  + Text(" " + message.text).font(.system(size: F)))
-    .foregroundStyle(textColor)              // MEASURED — see below; usually NOT pure black
+    .foregroundStyle(textColor)              // MEASURED - see below; usually NOT pure black
     .fixedSize(horizontal: false, vertical: true)
 ```
 
-Pull fields off `ChatMessage`: `.text`, `.author` (`ChatUser` → `.name`, `.imageURL`, `.id`), `.createdAt`, `.id`, `.type` (skip/branch on `.system`/`.deleted` if your design shows them). Resolve the author label as `author.name ?? author.id` (names can be nil).
+Pull fields off `ChatMessage`: `.text`, `.author` (`ChatUser` -> `.name`, `.imageURL`, `.id`), `.createdAt`, `.id`, `.type` (skip/branch on `.system`/`.deleted` if your design shows them). Resolve the author label as `author.name ?? author.id` (names can be nil).
 
 > **A custom feed is still a design match - apply [`design-matching.md`](design-matching.md)'s rigor to it, do NOT eyeball.** "Render a name + text" is not the spec; the reference's exact **font size**, **weight**, **color**, **avatar size**, and **row spacing** are. Building a custom row does not exempt you from measuring - it's the opposite, because here there are no SDK defaults to fall back on, so every number is yours to get right. The recurring miss on this path is shipping `.system(size: 17)` + `.foregroundStyle(.primary)` by reflex. Instead:
 > - **Font size `F`: MEASURE it** off the reference (the cap/line-height method in [`design-matching.md`](design-matching.md) "How to actually get the dimensions right" - `sips` for scale, then measure ink height in points). Live-chat text is typically **~14-15pt**, not the 17 you'll guess.
-> - **Weight: measure the username and the body SEPARATELY - they are usually different weights, and the body is lighter than your reflex.** The single biggest "the font is off" cause on this path is painting the whole row in one weight (or defaulting the body to `.regular` without checking). The author name is the emphasis (often `.bold`/`.semibold`); the **message body is lighter - frequently `.light`, not `.regular`** (a measured reference: name stroke ≈2.0pt vs body stroke ≈1.0pt at 15pt - the body is **half** the name's stroke, i.e. two weight steps down). Measure each per [`design-matching.md`](design-matching.md) "Weight is its own dimension" (horizontal dark-run width = stroke thickness), then map the **stroke-to-font-size ratio** to a SwiftUI `Font.Weight` and set them independently:
+> - **Weight: measure the username and the body SEPARATELY - they are usually different weights, and the body is lighter than your reflex.** The single biggest "the font is off" cause on this path is painting the whole row in one weight (or defaulting the body to `.regular` without checking). The author name is the emphasis (often `.bold`/`.semibold`); the **message body is lighter - frequently `.light`, not `.regular`** (a measured reference: name stroke ~2.0pt vs body stroke ~1.0pt at 15pt - the body is **half** the name's stroke, i.e. two weight steps down). Measure each per [`design-matching.md`](design-matching.md) "Weight is its own dimension" (horizontal dark-run width = stroke thickness), then map the **stroke-to-font-size ratio** to a SwiftUI `Font.Weight` and set them independently:
 >
->   | stroke ÷ font size | SF `Font.Weight` |
+>   | stroke / font size | SF `Font.Weight` |
 >   |---|---|
->   | ≈0.045-0.06 | `.light` |
->   | ≈0.07-0.08 | `.regular` |
->   | ≈0.09-0.10 | `.medium` |
->   | ≈0.11-0.12 | `.semibold` |
->   | ≈0.13+ | `.bold` |
+>   | ~0.045-0.06 | `.light` |
+>   | ~0.07-0.08 | `.regular` |
+>   | ~0.09-0.10 | `.medium` |
+>   | ~0.11-0.12 | `.semibold` |
+>   | ~0.13+ | `.bold` |
 >
->   (e.g. body 1.0pt ÷ 15pt ≈ 0.067 → between light and regular; if it reads lighter than your `.regular` render, use `.light`. Name 2.0 ÷ 15 ≈ 0.13 → `.bold`.) **Re-measure your own render's stroke and iterate** - `.regular` body often renders heavier than the reference, so stepping to `.light` is common. Don't stop at "name bold, body regular" by reflex.
+>   (e.g. body 1.0pt / 15pt ~ 0.067 -> between light and regular; if it reads lighter than your `.regular` render, use `.light`. Name 2.0 / 15 ~ 0.13 -> `.bold`.) **Re-measure your own render's stroke and iterate** - `.regular` body often renders heavier than the reference, so stepping to `.light` is common. Don't stop at "name bold, body regular" by reflex.
 > - **Text color: SAMPLE it** ([`design-matching.md`](design-matching.md) "Follow EVERY color from the reference"). It is very often a **soft near-black** (measured cores ~`#191919`/`#1C1C1C`), **NOT** pure black / `.primary` / `.label` (which paint `#000`). Sample the darkest stroke cores and use that exact value; `.primary` is a guess and usually wrong. Check whether the username and message share one color or differ.
-> - **Avatar size: MEASURE the diameter.** Livestream avatars are **small** (≈20-26pt - about one text line tall), far smaller than the ~32-40pt you'd reach for. Oversized avatars are the most obvious custom-feed tell. Match the measured diameter and the small leading inset (≈4-12pt).
-> - **Avatar vertical alignment + row spacing are part of the spec.** Center the avatar on the **first text line** (the name line), not the whole multi-line block. **Anti-pattern (a real bug to avoid): do NOT nudge the text down with `.padding(.top, n)` to "align" it** - that de-centers the avatar (it shoves the name below the avatar's center and only works for single-line messages). Instead **top-align the row and constrain the avatar to the first line's height so it centers within it**, e.g. `HStack(alignment: .top) { avatar.frame(height: UIFont.systemFont(ofSize: F).lineHeight); nameAndBodyText }` - the avatar centers on the first-line box while the body still wraps beneath the name. Then **verify the centering by measurement** (avatar center-Y vs the name glyphs' center-Y ≈ 0), per [`design-matching.md`](design-matching.md)'s centering rule - don't eyeball it.
+> - **Avatar size: MEASURE the diameter.** Livestream avatars are **small** (~20-26pt - about one text line tall), far smaller than the ~32-40pt you'd reach for. Oversized avatars are the most obvious custom-feed tell. Match the measured diameter and the small leading inset (~4-12pt).
+> - **Avatar vertical alignment + row spacing are part of the spec.** Center the avatar on the **first text line** (the name line), not the whole multi-line block. **Anti-pattern (a real bug to avoid): do NOT nudge the text down with `.padding(.top, n)` to "align" it** - that de-centers the avatar (it shoves the name below the avatar's center and only works for single-line messages). Instead **top-align the row and constrain the avatar to the first line's height so it centers within it**, e.g. `HStack(alignment: .top) { avatar.frame(height: UIFont.systemFont(ofSize: F).lineHeight); nameAndBodyText }` - the avatar centers on the first-line box while the body still wraps beneath the name. Then **verify the centering by measurement** (avatar center-Y vs the name glyphs' center-Y ~ 0), per [`design-matching.md`](design-matching.md)'s centering rule - don't eyeball it.
 >
 > Then verify with the **same-scale side-by-side crop** ([`design-matching.md`](design-matching.md) Step 7): stack your rendered feed against the reference at native @3x and compare size/weight/color/avatar - numbers alone won't catch "it still looks bigger/heavier."
 
-**Ordering + scroll.** `state.messages` follows the object's ordering; for a "newest at the bottom, above the composer" feed render oldest→newest and pin to the bottom. For modest volume, sort by `createdAt` ascending for display; for true high volume, consume the SDK's native order rather than re-sorting each update. Use `ScrollViewReader` + `.defaultScrollAnchor(.bottom)` and scroll to the last id `.onChange(of: messages.count)`. Page older history in when the user reaches the top (`loadOlderMessages()`), guarded by `state.isLoadingOlderMessages` / `state.hasLoadedAllOldestMessages`.
+**Ordering + scroll.** `state.messages` follows the object's ordering; for a "newest at the bottom, above the composer" feed render oldest->newest and pin to the bottom. For modest volume, sort by `createdAt` ascending for display; for true high volume, consume the SDK's native order rather than re-sorting each update. Use `ScrollViewReader` + `.defaultScrollAnchor(.bottom)` and scroll to the last id `.onChange(of: messages.count)`. Page older history in when the user reaches the top (`loadOlderMessages()`), guarded by `state.isLoadingOlderMessages` / `state.hasLoadedAllOldestMessages`.
 
-**High-volume niceties (LivestreamChat):** when the user scrolls up, call `livestream.pause()` so incoming messages stop reflowing the list; show a "▾ N new messages" pill from `state.skippedMessagesAmount`; on tap, `try await livestream.resume()` and scroll to bottom.
+**High-volume niceties (LivestreamChat):** when the user scrolls up, call `livestream.pause()` so incoming messages stop reflowing the list; show a "v N new messages" pill from `state.skippedMessagesAmount`; on tap, `try await livestream.resume()` and scroll to bottom.
 
 ---
 
@@ -170,10 +170,10 @@ If the design shows it, surface slow-mode cooldown from `state.remainingCooldown
 
 ## Step 7: Pitfalls specific to the custom path
 
-- **This is a single immersive screen, not a pushed channel.** There's no channel-list→push and usually no `NavigationStack` - build a **custom header view** (back button, title, live badge, actions) as an ordinary view at the top of your `VStack`. (Contrast the components path, where the header is `makeChannelHeaderViewModifier` on a real nav bar - none of that applies here.) Don't reach for `.toolbar`/nav-bar machinery for a full-bleed overlay surface.
+- **This is a single immersive screen, not a pushed channel.** There's no channel-list->push and usually no `NavigationStack` - build a **custom header view** (back button, title, live badge, actions) as an ordinary view at the top of your `VStack`. (Contrast the components path, where the header is `makeChannelHeaderViewModifier` on a real nav bar - none of that applies here.) Don't reach for `.toolbar`/nav-bar machinery for a full-bleed overlay surface.
 - **A centered title MUST be bounded so it can't overlap the trailing controls.** The trap: a `ZStack` of a centered title plus a leading/trailing `HStack`, with the title given only symmetric `.padding(.horizontal, n)`. A long title (e.g. "Game 5: New York at San Antonio") then extends under the share/action icons - because symmetric padding doesn't reserve the icons' actual width. Fix with a **3-zone layout that reserves equal side widths** = the wider side cluster, so the title centers on screen and physically cannot reach either side:
   ```swift
-  let side: CGFloat = 76   // ≥ the wider of {back button} and {icon cluster / sponsor}
+  let side: CGFloat = 76   // >= the wider of {back button} and {icon cluster / sponsor}
   HStack(alignment: .top, spacing: 8) {
       backButton.frame(width: side, alignment: .leading)
       VStack(spacing: 4) { title.lineLimit(1).minimumScaleFactor(0.7); liveBadge }
@@ -194,9 +194,9 @@ If the design shows it, surface slow-mode cooldown from `state.remainingCooldown
 ## Step 8: Verify against the reference (mandatory, same rigor as the components path)
 
 A custom UI is not done until it builds, runs against **real seeded data**, and matches the reference region by region (see [`design-matching.md`](design-matching.md) Step 5 for the discipline - it applies here too):
-1. **Seed a `livestream` channel** with realistic, varied content (multiple authors, short and long/wrapping messages, emoji) via the CLI - so the feed exercises avatar fallback, name+text wrapping, ordering, and scroll-to-bottom. (CLI shape: `UpdateUsers` to create authors, `GetOrCreateChannel type=livestream …`, `SendMessage … message='{"text":"…","user_id":"…"}'` per line, server-side.)
+1. **Seed a `livestream` channel** with realistic, varied content (multiple authors, short and long/wrapping messages, emoji) via the CLI - so the feed exercises avatar fallback, name+text wrapping, ordering, and scroll-to-bottom. (CLI shape: `UpdateUsers` to create authors, `GetOrCreateChannel type=livestream ...`, `SendMessage ... message='{"text":"...","user_id":"..."}'` per line, server-side.)
 2. **Build once** on a pinned, already-booted simulator reusing the project's DerivedData (so the Stream packages don't re-resolve); install, launch, **wait for connect + the initial fetch to finish** before screenshotting (a too-early shot catches the "connecting" state).
-3. **Measure the reference** (`sips`; iOS shots are @2x/@3x → divide to points) for the repeating elements - avatar diameter, row spacing, composer height, any app-chrome bar - and match them, don't eyeball (see [`design-matching.md`](design-matching.md) "How to actually get the dimensions right").
+3. **Measure the reference** (`sips`; iOS shots are @2x/@3x -> divide to points) for the repeating elements - avatar diameter, row spacing, composer height, any app-chrome bar - and match them, don't eyeball (see [`design-matching.md`](design-matching.md) "How to actually get the dimensions right").
 4. **Compare every region** - header (back/title/badge/actions/sponsor), the feed row layout, the composer, and the app chrome - PASS/FAIL, and iterate until each passes. Implement **every** region, the composer and app chrome included - no "known gaps" ([`RULES.md`](RULES.md) design-match rule applies to custom UIs too).
 5. Delete any throwaway verification scaffolding before delivery.
 

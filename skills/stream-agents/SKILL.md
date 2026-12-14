@@ -26,11 +26,11 @@ Fetch the **single-SDK filtered archive** for the language you are writing (zero
 d=$(getstream docs agents/<sdk>)
 ```
 
-Slugs — **Client:** `react`, `react-native`, `swift`, `kotlin`, `flutter` · **Server:** `typescript`, `python`, `go`, `ruby`, `php`, `dotnet`, `rust`.
+Slugs - **Client:** `react`, `react-native`, `swift`, `kotlin`, `flutter`  |  **Server:** `typescript`, `python`, `go`, `ruby`, `php`, `dotnet`, `rust`.
 
 Read in order (skip `llms-full.txt` when local files exist):
-1. **`$d/<sdk>.md`** — compact SDK hub (`< 7 KB`: install, auth, core snippet).
-2. **`$d/INDEX.md`** — full page list for that SDK.
+1. **`$d/<sdk>.md`** - compact SDK hub (`< 7 KB`: install, auth, core snippet).
+2. **`$d/INDEX.md`** - full page list for that SDK.
 3. Only the specific page(s) your task needs (`$d/<page>.md`).
 
 - **Client UI apps:** Pair with ONLY that platform's `stream-agents.md` (`stream-react`, `stream-react-native`, `stream-swift`, `stream-android`, or `stream-flutter`). **Skip the Chat/Video/Feeds `SKILL.md`** unless the task touches those products.
@@ -81,6 +81,7 @@ getstream agents simulate <name>                   # run simulations/*.yaml eval
 # Tools, connectors, MCP, routers, and raw API
 getstream agents tools                             # inspect tools granted to an agent
 getstream agents connectors list                   # manage built-in & HTTP connectors
+getstream agents connections list                  # manage user/app connector accounts
 getstream agents mcp list                          # manage custom MCP servers
 getstream agents routers init                      # manage model router configs
 getstream agents api ListAgentConfigs              # call any Agents API operation directly
@@ -89,7 +90,7 @@ getstream agents api ListAgentConfigs              # call any Agents API operati
 ## 4. Non-Negotiable Rules & Debug
 
 - **Agent folder:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`.
-- **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`$d/auth.md`). Connect clients directly to Stream's hosted router — never a custom `/chat` proxy.
+- **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`$d/auth.md`). Connect clients directly to Stream's hosted router - never a custom `/chat` proxy.
 - **Custom tools:** Declare every tool (`RunDispatch`, `SessionOptions.tools`, `useTool`) under `tools:` in `agent.yaml` and sync first. Use `RunDispatch` for direct client sessions needing private server tools; prefer session-scoped tools when a backend opens sessions. Client/device tools: no approval -> client executor + `displayTitle`; with `approval` -> keep default executor (client executor hides the prompt and hits the 30s timeout). Server/connector tools render a reply step only when listed in `visible_tools` (`getstream agents api PatchAgentConfig`) or held for approval/sign-in.
 - **Go server SDK:** `github.com/GetStream/stream-agents-go` (`client`, `stream`, `tools`, `acceleration`); set `Incognito: true` on `SessionOptions` for stateless server turns.
 - **Python server SDK:** `stream-agents` (`from stream_agents.plugins import stream`): register async tools via `@client.tools.register()`, mint tokens via `client.create_user_token()`, run dispatch via `await client.run_dispatch()`, and put evals in `agents/<name>/simulations/*.yaml` (check `$d/python.md` + `$d/simulations-and-evals.md` first - skip extra reads when those cover the task).
