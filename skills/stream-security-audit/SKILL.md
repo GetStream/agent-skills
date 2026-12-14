@@ -166,6 +166,10 @@ Output contract for each candidate (yours or a sub-agent's):
 
 Each reviewer also returns a ledger row for every catalog ID it was given: Clean with evidence, N/A with a reason, or Not checked with a reason. Missing rows mean the area wasn't covered.
 
+Collecting the results:
+- Sub-agents may be unable to write files: some harnesses block it. Ask each one to return its candidates and ledger rows as text in its final hand-back, and write the report and ledger yourself from those.
+- Keep a list of lanes: the IDs each one owns and whether it has handed back. A sub-agent that never hands back leaves its whole lane Not checked. Rerun the missing lane, or take it yourself, before writing the report.
+
 ### 6. Verify: establish each part of the claim separately
 
 Sub-agent reports, grep hits and outside reviews come back in the same confident tone whether they are right or wrong. Before anything goes in the report, open the code and walk the chain. Record each of these separately; together they decide the status and the severity:
@@ -257,7 +261,7 @@ Write the report with the template in `references/reporting.md`:
 
 Keep each finding self-contained so it can be pasted into a ticket, and give each finding the catalog IDs it falls under.
 
-Save the coverage ledger next to the report (`<report-name>-coverage.md`), with the same permissions. The report's Method section summarizes it:
+Save the coverage ledger next to the report (`<report-name>-coverage.md`), with the same permissions. Before you do, check that every catalog ID has a row; a whole area missing means a lane never reported back. The report's Method section summarizes it:
 - how many items were checked;
 - results by type;
 - every item that's Not checked, and why.

@@ -71,6 +71,8 @@ Rules:
 
 Use this structure. Keep findings self-contained, so each can become a ticket.
 
+**IDs.** Number findings `F-01`, hardening lines `H-01` and evidence `E-1`. Avoid prefixes that look like catalog IDs (`SEC-01` reads like `SECRET-01`). Issue trackers also auto-link `<KEY>-<number>` when a team key matches: in Linear, `SEC-01` would become a link to an unrelated issue if a team's key is `SEC`. When you post a report or a finding to a tracker, wrap every ID in code formatting (`` `F-01` ``) so it stays plain text.
+
 ```markdown
 # <SDK name> security audit - <date>
 
@@ -87,7 +89,7 @@ Use this structure. Keep findings self-contained, so each can become a ticket.
 
 | ID | Severity | Title | Class | Exposure | Status |
 |---|---|---|---|---|---|
-| SEC-01 | Medium; High if <fact> | ... | Conditional vulnerability | Base default | Conditional |
+| F-01 | Medium; High if <fact> | ... | Conditional vulnerability | Base default | Conditional |
 
 Counts: <n by severity>; <n Verified, n Conditional>.
 
@@ -111,7 +113,7 @@ Catalog coverage: <n> items. <n> findings, <n> hardening, <n> clean, <n> rejecte
 
 ## Findings
 
-### SEC-01 - <Title>
+### F-01 - <Title>
 
 | | |
 |---|---|
@@ -155,7 +157,7 @@ Catalog coverage: <n> items. <n> findings, <n> hardening, <n> clean, <n> rejecte
 
 | ID | Finding | What ran | Target or proxy | Platform / config | Result | Location |
 |---|---|---|---|---|---|---|
-| E-1 | SEC-01 | <real module test / copied code> | Target | iOS 26 Simulator, Release | SIGTRAP in ... | <path> |
+| E-1 | F-01 | <real module test / copied code> | Target | iOS 26 Simulator, Release | SIGTRAP in ... | <path> |
 
 <Platforms supported vs exercised; findings never exercised at runtime.>
 
@@ -177,7 +179,7 @@ Catalog coverage: <n> items. <n> findings, <n> hardening, <n> clean, <n> rejecte
 
 ## Revision history
 
-<Revision, date, what changed and why (e.g. "SEC-15 withdrawn: the image loader caps bytes and pixels").>
+<Revision, date, what changed and why (e.g. "F-15 withdrawn: the image loader caps bytes and pixels").>
 ```
 
 ## 5. Writing tips

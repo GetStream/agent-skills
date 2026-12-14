@@ -155,7 +155,8 @@ Only secrets are findings. Never test a credential you find against a live servi
 - **AUTH-06 Credentials sent to the wrong host.** Look for:
   - a shared HTTP client, interceptor or cookie store that attaches auth to URLs taken from content: attachments, images, previews, avatars, model-provided URLs;
   - redirects across hosts;
-  - configurable base URLs.
+  - configurable base URLs;
+  - integrator hooks that add headers (a CDN or image-headers provider) that the SDK calls for every content URL, so the app's own credentials reach hosts a peer chose. Check whether the hook receives the URL, and whether the docs tell integrators to check the host.
 
   **Check:** trace every request path that takes a URL from content or configuration, and list the headers it sends. Verify redirect behavior with a local redirect server, not from documentation. **Report:** a token sent to a host a peer chose is High-shaped.
 - **AUTH-07 Token storage.**
@@ -241,7 +242,7 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - C casts (undefined behavior);
   - sizes from payloads used in allocations.
 - **INPUT-03 Date and time conversions.** Dates converted to integer nanoseconds or microseconds overflow for far-future or far-past values: 64-bit nanoseconds end in 2262. Look for user-settable timestamps (expiry; pin, mute or ban until; scheduled sends; reminders) flowing into custom date parsers.
-- **INPUT-04 Recursion depth.** Recursive decoders, renderers and evaluators with no depth limit on nested input (JSON, Markdown, expression trees, UI component trees). Secondary threads often have small stacks (512 KiB on Apple GCD threads). A generic "any JSON" type that recurses once per level can overflow at a few hundred levels, below the platform parser's own limit. Free-form custom-data fields are the usual vector.
+- **INPUT-04 Recursion depth.** Recursive decoders, renderers and evaluators with no depth limit on nested input (JSON, Markdown, expression trees, UI component trees). Secondary threads often have small stacks (512 KiB on Apple GCD threads). A generic "any JSON" type that recurses once per level can overflow at a few hundred levels, below the platform parser's own limit. Free-form custom-data fields are the usual vector. A depth or size limit that throws can be a denial of service of its own: when one over-deep field fails the decode of a whole list response (a channel list, query results), one peer's content hides the list from every member. Check that the limit drops the field or the item, not the response.
 - **INPUT-05 Resource budgets.** Huge strings and arrays, quadratic algorithms on attacker-sized input, unbounded caches. Check every axis:
   - total bytes downloaded or buffered;
   - decoded dimensions;
@@ -253,7 +254,7 @@ Data from the server or from other users must never crash, hang or corrupt the c
 
   Read the caps that exist before calling something unbounded. "Each download is capped, but nothing limits how many run at once" is a narrower finding.
 - **INPUT-06 Decompression and archives.** Gzip, zip and image bombs; zip slip (entry names with `..` or absolute paths).
-- **INPUT-07 Regular expressions.** Patterns built from input, and catastrophic backtracking on content: mentions, links, emoji, Markdown.
+- **INPUT-07 Regular expressions.** Patterns built from input, and catastrophic backtracking on content: mentions, links, emoji, Markdown. Inline-syntax regexes tried at every position of the text (a `matchAsPrefix` loop, or a sticky regex with no literal start character to skip ahead to) are quadratic even without nested quantifiers.
 - **INPUT-08 Unsafe deserialization.** Native object formats used on data that crosses a trust boundary:
   - Apple: `NSKeyedUnarchiver` without secure coding;
   - Java: `ObjectInputStream`, Jackson default typing;
@@ -272,7 +273,8 @@ Data from the server or from other users must never crash, hang or corrupt the c
 - **INPUT-11 Type confusion and object pollution.**
   - loosely typed payloads (string vs number vs object) that reach a crash path or a security decision;
   - JavaScript prototype pollution through deep-merge or set-by-path of payload JSON (`__proto__`);
-  - server payload fields that overwrite local-only state (mass assignment).
+  - server payload fields that overwrite local-only state (mass assignment), including free-form custom data (`extraData`, custom fields) flattened into the same map as local-only fields when it is saved to the database and read back, so a peer key named like a local field replaces it;
+  - unchecked generic casts on type-erased values (`as T` on `Any`, `dynamic` or `Map<String, Any>`, Kotlin unchecked casts) that throw, or fail later, when a peer sends another type.
 - **INPUT-12 Unicode.**
   - bidi overrides and zero-width characters in names and file names shown as trusted metadata;
   - normalization or case-folding differences between a check and a use (mention resolution, allowlists, file names);
@@ -300,7 +302,10 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - one very long token or whitespace run in a code block;
   - a few hundred nested quotes;
   - 15 to 20 nested lists;
-  - a table with a wide header and thousands of short rows.
+  - a GFM table with a wide header and many one-cell rows: rows are padded to the header width, so the cell count grows with header width times rows;
+  - the same inputs with `\r` and `\r\n` line separators.
+
+  Send the probes through the SDK's own text pre-processing (newline rewriting, mention or link wrapping) as well as the raw renderer: pre-processing can neutralize a payload or let another one through, and a raw-renderer probe can overstate or miss the real cost.
 
   On the UI thread, these become a persistent crash or freeze of the screen that shows them.
 - **RENDER-07 Media decoding.** Bundled third-party decoders (GIF, WebP, APNG, video); huge dimensions or frame counts that exhaust memory; missing downsampling.
@@ -337,6 +342,8 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - `/tmp` and Downloads on desktop;
   - permissions on created files (umask).
 - **STORE-03 File names and paths from content.** Server or peer names used in paths allow traversal (`../../Library/Preferences/x.plist`), overwriting other files, or writing outside the intended folder. Path APIs may percent-decode names. Check containment after standardizing the path.
+  - Android "Dirty Stream": a `content://` URI's `OpenableColumns.DISPLAY_NAME` comes from the app that provides it; used in `File(dir, name)` it writes wherever the name points (IPC-04).
+  - When testing a payload, `..` only climbs out of directories that already exist: `dir/new/../x` fails if `new` doesn't exist yet. Count the levels from a folder that is really there; a failed payload is not a fix.
 - **STORE-04 Handling downloaded files.**
   - extension or type confusion when the saved file is opened;
   - on desktop, executables or scripts saved without the platform's quarantine mark (macOS `com.apple.quarantine`, Windows Mark-of-the-Web);
@@ -361,12 +368,14 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - push registration;
   - extension containers.
 
+  **Check:** after logout the in-memory token is cleared, and a request through the old client fails instead of going out with A's token. A logout with no connected user (the connection failed, or the app started offline) still deregisters push and clears data.
+
   Cross-user exposure on shared devices (families, kiosks, support staff) is a common, high-impact SDK bug.
 - **SESSION-02 In-flight work across logout.** Token-provider callbacks, request completions, retry and offline queues, and periodic workers can complete after logout and either:
   - write A's data into B's session; or
   - send B's queued actions with A's token, or A's with B's.
 
-  Look for a session generation or user-ID check before they act.
+  Look for a session generation or user-ID check before they act, including in retries after a token-expired error that re-read the current token.
 - **SESSION-03 Push registration.** Is the device registration removed or moved on logout and user switch? Otherwise B's device receives A's notifications.
 - **SESSION-04 Multiple clients and accounts.** Two client instances in one process (multi-account apps, extensions) sharing singletons, caches or database paths keyed by something other than the user.
 - **SESSION-05 Extensions and background processes.** Notification, share and widget extensions still holding a token, or data, for a user who has logged out of the main app.
@@ -379,7 +388,7 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - `PendingIntent` mutability, and implicit intents;
   - `FileProvider` paths and `grantUriPermissions`.
 - **IPC-03 Push payloads.** Notification service extensions and FCM handlers parse untrusted fields, may download URLs from them, and may store data in shared containers.
-- **IPC-04 Files from other apps.** Share extensions, document pickers, drag and drop, `content://` URIs: untrusted names, types and sizes.
+- **IPC-04 Files from other apps.** Share extensions, document pickers, drag and drop, `content://` URIs: untrusted names, types and sizes. The display name another app's provider returns is attacker-chosen; see STORE-03.
 - **IPC-05 Web messaging and isolation.**
   - `postMessage` handlers without origin checks, and `postMessage(data, '*')` with sensitive data;
   - iframes without `sandbox`;
@@ -533,7 +542,10 @@ The server must enforce permissions; the SDK only reflects them. Findings here a
 - **SUPPLY-04 Code that runs at build or install time.** Package-manager lifecycle scripts, build plugins, codegen with network access, Run Script phases.
 - **SUPPLY-05 Privileged CI triggers.**
   - `pull_request_target`, `workflow_run` and comment-triggered jobs that check out or build untrusted code while holding secrets or write tokens;
-  - self-hosted runners on public repos.
+  - self-hosted runners on public repos;
+  - fork PR code running on a runner group that an IP allow list trusts (static-IP or self-hosted runners admitted by a registry, a backend or a firewall).
+
+  Runner labels and groups are readable without admin rights from a recent run: `gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs --jq '.jobs[] | [.name, (.labels | join(",")), .runner_group_name] | @tsv'`.
 - **SUPPLY-06 Script injection.** Event fields (titles, bodies, branch names, commit messages) interpolated into shell. Trace it through shared actions, reusable workflows and plugins (fastlane plugins, composite actions) at the version the lock file pins.
 - **SUPPLY-07 Unpinned third-party actions** in jobs that hold secrets or write tokens.
 - **SUPPLY-08 CI secrets and token scope.**
@@ -546,18 +558,22 @@ The server must enforce permissions; the SDK only reflects them. Findings here a
   - signing, provenance and attestations;
   - tag and branch protection;
   - release jobs triggered by mutable refs.
+
+  Environment protection is readable with `gh api repos/<owner>/<repo>/environments --jq '.environments[] | [.name, (.deployment_branch_policy | tostring)] | @tsv'` and `gh api repos/<owner>/<repo>/environments/<env>/deployment-branch-policies`.
 - **SUPPLY-11 Dependency confusion and typosquatting.** Internal package names that resolve from public registries; registry scoping; look-alike dependency names.
 - **SUPPLY-12 Committed binaries** of unknown origin: `.ipa`, `.apk`, `.jar`, `.so`, `.a`, `.xcframework`.
-- **SUPPLY-13 Waiting before adopting new versions.** A compromised release is usually found and pulled within days, so a short wait keeps it out. **Check:** the dependency update bot waits a few days before proposing a new version (Dependabot `cooldown`, Renovate `minimumReleaseAge`), for every ecosystem it covers, GitHub Actions included. Scripts and lanes that update lock files themselves need the same wait. A pin whose tag has moved, or that has no release at all, counts as new. Security updates may skip the wait. **Report:** Hardening.
+- **SUPPLY-13 Waiting before adopting new versions.** A compromised release is usually found and pulled within days, so a short wait keeps it out. **Check:** the dependency update bot waits a few days before proposing a new version (Dependabot `cooldown`, Renovate `minimumReleaseAge`), for every ecosystem it covers, GitHub Actions included. Scripts and lanes that update lock files themselves need the same wait. A pin whose tag has moved, or that has no release at all, counts as new. Security updates may skip the wait. A cooldown only matters where a lock file or an exact pin decides what builds: where nothing is locked, report the missing lock (SUPPLY-01) instead. **Report:** Hardening.
 - **SUPPLY-14 Shared CI code.** Reusable workflows, composite actions and CI plugins (fastlane plugins, Gradle convention plugins, shared scripts) run with the caller's secrets. **Check:** callers pin them to a commit SHA, like third-party actions (SUPPLY-07). Inside a shared workflow, a reference to its own actions or scripts at a branch (`@main`) makes the caller's pin incomplete: what runs can change without the caller noticing. **Report:** Hardening; with SUPPLY-07 when the job holds signing or publishing secrets.
 - **SUPPLY-15 Credentials limited to the job that publishes.** **Check:**
   - publishing secrets and `id-token: write` (OIDC trusted publishing) are granted only to the job that publishes, not at workflow level;
   - helper tools (SBOM generators, scanners, changelog and notification tools) run in jobs that hold no publishing credential;
-  - checkouts don't keep the token (`persist-credentials: false`), and a token is passed only to the step that needs it.
+  - checkouts don't keep the token (`persist-credentials: false`), and a token is passed only to the step that needs it;
+  - an environment with required reviewers protects only the secrets stored in that environment: an approval on a job that does nothing, while the publishing secrets are repository or organization secrets that other jobs read, protects nothing;
+  - snapshot and nightly workflows that pass release signing or publishing secrets to whatever ref they are dispatched on let anyone with write access publish from an unreviewed branch; limit them with an environment branch policy.
 
   **Report:** Hardening. With SUPPLY-16 or a third-party tool in the publishing job, describe the path from that tool to the credential.
 - **SUPPLY-16 Tools resolved at run time.** `npx -y tool@1.2.3`, `yarn dlx`, `pnpm dlx`, `uvx`, `pipx run`, `go run module@version`, `pip install tool` and `gem install tool` pin at most the top-level version; the tool's own dependencies are resolved from the registry on every run. **Check:** CI and release tooling is installed from a lock file (a manifest and lock file for the tool, `pip install --require-hashes`), or runs only in jobs with no credentials. **Report:** Hardening.
-- **SUPPLY-17 Release tags can't be moved.** SwiftPM, Go modules, Carthage, CocoaPods and git dependencies resolve versions by tag, so a moved tag serves different code under a released version. **Check:** a tag protection rule or ruleset blocks updating and deleting release tags, and no release workflow moves, deletes or re-creates a tag (look for force pushes and tag deletion in workflows and release scripts). **Report:** Hardening.
+- **SUPPLY-17 Release tags can't be moved.** SwiftPM, Go modules, Carthage, CocoaPods and git dependencies resolve versions by tag, so a moved tag serves different code under a released version. **Check:** a tag protection rule or ruleset blocks updating and deleting release tags, and no release workflow moves, deletes or re-creates a tag (look for force pushes and tag deletion in workflows and release scripts). Tag rulesets are readable with `gh api repos/<owner>/<repo>/rulesets --jq '.[] | select(.target == "tag")'`. **Report:** Hardening.
 - **SUPPLY-18 Review before merge.** **Check:**
   - the default and release branches require a pull request with an approving review, and block force pushes and deletion;
   - who can bypass that, and whether a release workflow pushes straight to the branch: a repository rule can't exempt the built-in GitHub Actions token, so such releases either push through a dedicated bot identity or stop pushing (commit nothing back, or open a pull request).
@@ -603,6 +619,7 @@ Report each root cause on its own, with its preconditions. They have different o
 - **DIST-02 Channel differences.** The same SDK can ship differently through each package manager: resources, compiler flags, optional modules, minimum OS. Note which channels each finding applies to.
 - **DIST-03 Exact dependencies.**
   - Record the resolution source (lock file, resolved file) and the revision of every first-party and security-relevant dependency. Audit those revisions, not whatever is cached locally.
+  - For first-party dependencies, also check the revision the released version resolves: the dependency's tag matching the version the published manifest requires. The development branch may pin a newer branch or commit than integrators get.
   - First-party dependencies used only by a debug or optional product still need a disposition, even if it's "excluded: debug-only, not reviewed".
 - **DIST-04 Advisories and applicability.**
   1. Run the ecosystem's advisory tool, and record its name and the database date.
@@ -629,15 +646,15 @@ Keep the ledger next to the report as `<report-name>-coverage.md`, private like 
 ```markdown
 | ID | Result | Evidence |
 |---|---|---|
-| AUTH-01 | Finding SEC-07 | `Sample/Credentials.kt:12`: sample token has no `exp`; README quick start uses it |
+| AUTH-01 | Finding F-07 | `Sample/Credentials.kt:12`: sample token has no `exp`; README quick start uses it |
 | AUTH-12 | N/A | The SDK runs no login flow |
-| LOG-01 | Finding SEC-03 | `HttpLogger.kt:48` logs request headers at info level, on by default |
+| LOG-01 | Finding F-03 | `HttpLogger.kt:48` logs request headers at info level, on by default |
 | TLS-02 | Clean | No custom trust handling: the OkHttp client keeps the platform trust manager (`NetworkModule.kt:30`) |
 | CRYPTO-07 | Not checked | No E2EE claims found; owner to confirm |
 ```
 
 Use one of these results:
-- `Finding SEC-n`, or `Hardening H-n`;
+- `Finding F-n`, or `Hardening H-n` (the report's own IDs; see reporting.md for why they don't look like catalog IDs);
 - `Rejected`, with the reason (also listed under "Reviewed and rejected" in the report);
 - `Clean`;
 - `N/A`, with why;

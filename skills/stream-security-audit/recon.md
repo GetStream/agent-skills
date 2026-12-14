@@ -23,14 +23,17 @@ What it does:
   executables and binaries, build plugins and install scripts, distribution
   channels, CI files and sensitive file names.
 - Section 2 lists pattern leads labelled with catalog IDs from
-  references/checklist.md. It includes a table of every JWT in the repository,
+  references/checklist.md. Committed package-manager bundles (`.yarn/`,
+  `.pnp.cjs`) are left out of the leads and listed once in the focused checks. It includes a table of every JWT in the repository,
   with the algorithm, the claim names and the expiry, but never the signature.
 - Section 2 also lists internal details in docs, scripts and agent files:
   database schema, internal hosts, private repository layout and credential
   variable names (SECRET-09).
 - Section 3 covers CI and supply chain, including release integrity: update
-  cooldowns, shared CI code, kept checkout tokens, tools resolved at run time,
-  tag moves, SBOM and attestation steps, scanning and the disclosure policy.
+  cooldowns, manifests without a committed lock file, shared CI code, kept
+  checkout tokens, tools resolved at run time, unchecked downloads in scripts
+  and fastlane files, tag moves, SBOM and attestation steps, scanning and the
+  disclosure policy.
   Section 4 lists resolved dependency
   versions, and the advisory commands to run for each ecosystem. It doesn't run
   them, because they send package names to public databases.
@@ -113,6 +116,9 @@ NOISE_DIRS="node_modules Pods Carthage .build build DerivedData derived_data .gr
 TEST_GLOBS="**/Tests/** **/tests/** **/test/** **/__tests__/** **/*Tests/** **/*Tests*/** **/*Test/** **/TestTools/** **/*TestTools*/** **/*Mock*/** **/Mocks/** **/mocks/** **/androidTest/** **/testFixtures/** **/fixtures/** **/Fixtures/** **/__Snapshots__/** **/__snapshots__/** **/*.snap **/spec/** **/*_test.go **/*.test.* **/*.spec.*"
 # Excluded from general leads only; each gets a focused check below.
 FOCUSED_GLOBS="**/*.min.js **/*.map **/*.lock **/package-lock.json **/*.pbxproj **/*.svg"
+# Committed package-manager bundles (Yarn releases, plugins and PnP loaders): minified noise in
+# every lead section. The focused check lists them; verify them against the registry (SUPPLY-12).
+BUNDLE_GLOBS="**/.yarn/** **/.pnp.cjs **/.pnp.loader.mjs"
 
 NOISE_EXCLUDES=()
 for d in $NOISE_DIRS; do NOISE_EXCLUDES+=(":(exclude,glob)**/$d/**"); done
@@ -120,7 +126,7 @@ LEAD_EXCLUDES=("${NOISE_EXCLUDES[@]}")
 if [ "$INCLUDE_TESTS" -eq 0 ]; then
   for g in $TEST_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
 fi
-for g in $FOCUSED_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
+for g in $FOCUSED_GLOBS $BUNDLE_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
 
 GREP_NOISE=()
 for d in $NOISE_DIRS .git; do GREP_NOISE+=("--exclude-dir=$(basename "$d")"); done
@@ -129,6 +135,7 @@ if [ "$INCLUDE_TESTS" -eq 0 ]; then
   for d in Tests tests test __tests__ androidTest testFixtures fixtures Fixtures __Snapshots__ __snapshots__ spec TestTools Mocks mocks; do GREP_LEAD+=("--exclude-dir=$d"); done
 fi
 GREP_LEAD+=("--exclude=*.min.js" "--exclude=*.map" "--exclude=*.lock" "--exclude=package-lock.json" "--exclude=*.pbxproj" "--exclude=*.svg")
+GREP_LEAD+=("--exclude-dir=.yarn" "--exclude=.pnp.cjs" "--exclude=.pnp.loader.mjs")
 
 GIT_GREP_FLAGS=()
 [ "$UNTRACKED" -eq 1 ] && GIT_GREP_FLAGS+=("--untracked")
@@ -415,7 +422,10 @@ echo "### Storage"
 s "[STORE-01, AUTH-07] preferences / web storage / game prefs" 'UserDefaults|NSUserDefaults|SharedPreferences|localStorage\.|sessionStorage\.|AsyncStorage|PlayerPrefs|document\.cookie|MMKV'
 s "[STORE-01, STORE-07, AUTH-07] secure storage, protection classes, backup exclusion" 'kSecAttrAccessible[A-Za-z]*|kSecAttrSynchronizable|FileProtectionType|NSFileProtection[A-Za-z]*|NSPersistentStoreFileProtectionKey|completeFileProtection|isExcludedFromBackup|EncryptedSharedPreferences|AndroidKeyStore|MasterKey|flutter_secure_storage|Keychain|SecItemAdd'
 s "[STORE-02, STORE-07] shared containers / external storage / backup flags" 'containerURL\(forSecurityApplicationGroupIdentifier|suiteName:|getExternalStorage|getExternalFilesDir|Environment\.getExternalStorageDirectory|MODE_WORLD_(READ|WRIT)ABLE|allowBackup|fullBackupContent|dataExtractionRules'
-s "[STORE-03, INPUT-06] file write sinks and archive extraction" 'write\(to:|createFile\(atPath|moveItem\(|copyItem\(|removeItem\(|FileOutputStream|Files\.write|fs\.writeFile|writeFileSync|os\.WriteFile|ZipInputStream|ZipFile|extractall|SSZipArchive|ZIPFoundation|unzipItem|Archive\('
+s "[STORE-03, INPUT-06] file write sinks and archive extraction" 'write\(to:|createFile\(atPath|moveItem\(|copyItem\(|removeItem\(|FileOutputStream|Files\.write|fs\.writeFile|writeFileSync|os\.WriteFile|ZipInputStream|ZipFile|extractall|SSZipArchive|ZIPFoundation|unzipItem|Archive\(|saveTo\(|writeAsBytes|writeAsString'
+# Path resolution and copies: Dart File.copy and Uri.resolve, Java/Kotlin nio Path.resolve, Node path.resolve.
+# Kotlin data-class .copy( and Promise.resolve( are dropped as noise.
+s "[STORE-03] file copies and path resolution (check what the name or relative part comes from)" '\.copy\(|copyTo\(|\.resolve\(' '' '^[^:]*\.kts?:[0-9]+:.*\.copy\(|Promise\.resolve\('
 s "[STORE-03] file names derived from content (check containment)" 'lastPathComponent|standardizedFileURL|appendingPathComponent\([a-z]|fileURLWithPath:[^)]*relativeTo|path\.join\([^)]*(name|title|filename)|File\([a-zA-Z]+, *[a-z]+\.(name|title|fileName)|os\.path\.join\([^)]*(name|filename)|filepath\.Join\([^)]*(name|Name)'
 s "[STORE-04, STORE-08] temp, cache and download locations; quarantine" 'temporaryDirectory|NSTemporaryDirectory|cachesDirectory|getCacheDir|createTempFile|mkstemp|mktemp|tmpfile|os\.tmpdir|tempfile\.|downloadsDirectory|quarantine|LSQuarantine|Zone\.Identifier'
 s "[STORE-05] HTTP and media caches" 'URLCache|urlCache|requestCachePolicy|okhttp3\.Cache|HttpResponseCache|Cache-Control|diskCache|DiskCache|caches\.open|ImageCache|imageCache'
@@ -423,7 +433,7 @@ s "[STORE-06] clipboard" 'UIPasteboard|NSPasteboard|ClipboardManager|setPrimaryC
 s "[STORE-11, IPC-08] screen capture and overlays" 'FLAG_SECURE|filterTouchesWhenObscured|isCaptured|capturedDidChange|userDidTakeScreenshotNotification|privacySensitive'
 
 echo "### Session lifecycle"
-s "[SESSION-01, SESSION-02, AUTH-10] logout, user switch and cleanup paths" 'logout|logOut|signOut|disconnectUser|clearCache|clearAll|deleteAll|removeAll\(|resetState|revoke|invalidateToken|wipe' -i
+s "[SESSION-01, SESSION-02, AUTH-10] logout, user switch and cleanup paths" 'logout|logOut|signOut|disconnectUser|clearCache|clearAll|deleteAll|removeAll\(|resetState|revoke|invalidateToken|(^|[^a-z])wipe' -i
 s "[SESSION-03, IPC-03] push registration and push payloads" 'registerForRemoteNotifications|didRegisterForRemoteNotifications|deviceToken|addDevice|removeDevice|FirebaseMessaging|onNewToken|UNNotificationServiceExtension|onMessageReceived|PushProvider'
 
 echo "### Links, navigation, deep links"
@@ -467,6 +477,8 @@ echo "### Permissions and device capabilities"
 s "[IPC-07] capability requests" 'NS[A-Za-z]+UsageDescription|requestAuthorization|requestAccess\(|AVCaptureDevice|CLLocationManager|PHPhotoLibrary|CNContactStore|SFSpeechRecognizer|uses-permission|requestPermissions|navigator\.(geolocation|mediaDevices)'
 
 echo "### AI / LLM surfaces"
+# AI features often use the product's own names, not LLM API names: list files and folders named for them too.
+grep -iE '(^|/|_|-)ai(_|-|/)|assistant|typewriter|streaming|(^|[^a-z])llm' "$FILES" | emit "[AI-01..AI-10] files and folders named for AI or streamed-response features (read them even when the API-name leads are empty)"
 s "[AI-01, AI-02, AI-05] tool calls, approvals, actions" 'autoApprove|auto_approve|requiresApproval|requires_approval|needsApproval|approvalPolicy|toolChoice|tool_choice|function_call|userInitiated|dangerously' -i
 s "[AI-07, AI-08] prompts and message roles" 'systemPrompt|system_prompt|role[[:space:]]*[:=][[:space:]]*["'"'"']?(system|developer)|\.system\(|instructions[[:space:]]*[:=]'
 
@@ -488,6 +500,8 @@ grep -E '\.pbxproj$' "$FILES" | while IFS= read -r f; do
 done
 echo "# minified bundles and source maps (shipped if inside a published folder):"
 grep -E '\.min\.js$|\.map$' "$FILES" | head -15
+echo "# committed package-manager bundles (compare each with the registry copy of the same version, SUPPLY-12):"
+grep -E '(^|/)\.yarn/(releases|plugins)/|(^|/)\.pnp\.(cjs|loader\.mjs)$' "$FILES" | head -10
 echo "# active content in SVG files:"
 grep -E '\.svg$' "$FILES" | while IFS= read -r f; do grep -lE '<script|[[:space:]]on[a-z]+=|javascript:' "$f" 2>/dev/null; done | head -10
 echo '```'
@@ -508,7 +522,7 @@ if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'permissions:|contents:[[:space:]]*write|id-token:[[:space:]]*write|runs-on:[[:space:]]*\[?[[:space:]]*self-hosted|secrets\.[A-Z_]+' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-08, SECRET-06] token permissions, secrets used, self-hosted runners"
 fi
 SCRIPTS="$WORK/scripts"
-grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' "$FILES" | grep -E '(^|/)(\.github|scripts?|Scripts|tools?|fastlane|ci|\.circleci|\.buildkite)/|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' > "$SCRIPTS"
+grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dockerfile|Justfile)$' "$FILES" | grep -E '(^|/)(\.github|scripts?|Scripts|tools?|fastlane|ci|\.circleci|\.buildkite)/|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dockerfile|Justfile)$' > "$SCRIPTS"
 if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/(workflows|actions)/' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-14] shared workflows and actions from other repositories (pin by SHA; check what they reference themselves)"
   grep -nE 'uses:[[:space:]]*[^ #]+@(main|master|develop|trunk|dev)([[:space:]#]|$)' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-07, SUPPLY-14] actions or workflows referenced at a branch"
@@ -557,10 +571,34 @@ echo '```'
 grep -E '(^|/)(Package\.swift|[^/]+\.podspec|pubspec\.yaml|package\.json|build\.gradle(\.kts)?|libs\.versions\.toml|go\.mod|Cargo\.toml|pyproject\.toml|[^/]+\.gemspec|[^/]+\.csproj)$' "$FILES" | grep -vE '(^|/)(Tests?|Examples?|Samples?|Integration)/' | head -5 | while IFS= read -r m; do echo "# $m"; grep -nE '\.package\(|dependency|implementation|api\(|"[@a-z0-9/_.-]+": *"[~^<>=*0-9]|require |^[[:space:]]*[a-z0-9_-]+ *= *"|PackageReference' "$m" 2>/dev/null | head -15; done
 echo '```'
 echo
+# A manifest is covered by a lock file next to it or at the repository root (workspaces).
+lock_for() {
+  case "$1" in
+    package.json) echo "package-lock.json yarn.lock pnpm-lock.yaml bun.lock bun.lockb npm-shrinkwrap.json" ;;
+    pubspec.yaml) echo "pubspec.lock" ;;
+    Gemfile) echo "Gemfile.lock" ;;
+    Podfile) echo "Podfile.lock" ;;
+    Cargo.toml) echo "Cargo.lock" ;;
+    go.mod) echo "go.sum" ;;
+    pyproject.toml) echo "poetry.lock uv.lock pdm.lock Pipfile.lock" ;;
+  esac
+}
+grep -E '(^|/)(package\.json|pubspec\.yaml|Gemfile|Podfile|Cargo\.toml|go\.mod|pyproject\.toml)$' "$FILES" | while IFS= read -r m; do
+  d=$(dirname "$m"); b=$(basename "$m"); found=0; ignored=""
+  for l in $(lock_for "$b"); do
+    for c in "$d/$l" "$l"; do
+      c=${c#./}
+      grep -qxF "$c" "$FILES" && found=1
+      [ "$USE_GIT" -eq 1 ] && [ -z "$ignored" ] && git check-ignore -q "$c" 2>/dev/null && ignored="$c"
+    done
+  done
+  [ "$found" -eq 1 ] && continue
+  if [ -n "$ignored" ]; then echo "$m: lock file gitignored ($ignored)"; else echo "$m: no committed lock file"; fi
+done | emit "[SUPPLY-01, SUPPLY-13] manifests without a committed lock file (normal for a library's own manifest; a finding for apps, samples and CI tooling the repository builds and distributes)"
 echo "#### [SUPPLY-09] tool downloads without an adjacent checksum check (scripts)"
 echo '```'
-grep -E '\.(sh|bash|zsh|rb|py|ya?ml)$|(^|/)(Makefile|Fastfile|Dockerfile|Githubfile)$' "$FILES" | while IFS= read -r f; do
-  grep -nE '(curl|wget)[[:space:]]|gh release download|Invoke-WebRequest' "$f" 2>/dev/null | while IFS=: read -r ln rest; do
+grep -E '\.(sh|bash|zsh|rb|py|ya?ml)$|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dangerfile|Dockerfile|Githubfile)$' "$FILES" | while IFS= read -r f; do
+  grep -nE '(curl|wget)[[:space:]]|gh release download|Invoke-WebRequest|URI\.open|Net::HTTP\.(get|start)|open-uri' "$f" 2>/dev/null | while IFS=: read -r ln rest; do
     start=$((ln>3?ln-3:1))
     if ! sed -n "${start},$((ln+6))p" "$f" | grep -qiE 'sha(1|256|512)?sum|shasum|checksum|gpg --verify|cosign|minisign|--hash|integrity'; then echo "$f:$ln:$(echo "$rest" | cut -c1-180)"; fi
   done
