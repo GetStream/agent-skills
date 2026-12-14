@@ -1,6 +1,6 @@
 ---
 name: stream-flutter
-description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Flutter / Dart apps. Supports stream_chat_flutter (pre-built Chat UI), stream_chat_flutter_core (custom Chat UI), stream_video_flutter (calls, ringing, audio rooms, livestreaming), and stream_feeds (Activity Feeds v3, no pre-built UI). Routes each request to the exact official Flutter docs page, fetches it live, and applies it - with a curated setup flow, a push / ringing runbook, design-matching and custom-UI runbooks, a Sendbird -> Stream Chat migration runbook, a read-only integration review before going live (including livestream launches), a Stream Agents runbook (AI assistants, support bots and voice agents built on Stream Agents with its Flutter widgets, stream_agents_ui and stream_agents_voice: ChatGPT-style apps, streaming responses, thinking indicators, reasoning and tool-call steps, tool approvals, device-side tools, connector sign-ins, conversation history, generative UI with A2UI / OpenUI), and Flutter-specific pitfalls."
+description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Flutter / Dart apps. Supports stream_chat_flutter (pre-built Chat UI), stream_chat_flutter_core (custom Chat UI), stream_video_flutter (calls, ringing, audio rooms, livestreaming), and stream_feeds (Activity Feeds v3, no pre-built UI). Routes each request to the exact official Flutter docs page via getstream docs and applies it - with a curated setup flow, a push / ringing runbook, design-matching and custom-UI runbooks, a Sendbird -> Stream Chat migration runbook, a read-only integration review before going live (including livestream launches), and Flutter-specific pitfalls. For AI assistants and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md)."
 license: See LICENSE in repository root
 compatibility: Requires a Flutter project for build/integrate work (or scaffolds one when asked to create a new app). Credentials and seeding use the getstream CLI. Docs lookups need only network access.
 metadata:
@@ -17,27 +17,26 @@ Your job is to **orchestrate**: classify the request, point to the *exact* docs 
 
 ---
 
-## The docs convention (the core mechanism)
+## The docs convention (CLI first, web fallback)
 
-Every Stream docs page has a Markdown twin: **take the page URL, drop the trailing `/`, add `.md`.**
+Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches, and already filtered to Flutter/Dart:
 
+```bash
+d=$(getstream docs agents/flutter)     # Stream Agents (Flutter/Dart-only; start with $d/flutter.md + $d/INDEX.md)
+d=$(getstream docs chat-sdk/flutter)   # Chat Flutter (also: video/flutter, activity-feeds/flutter)
 ```
-https://getstream.io/chat/docs/sdk/flutter/basics/installation/   ->   https://getstream.io/chat/docs/sdk/flutter/basics/installation.md
-```
 
-Always fetch the `.md` variant - clean Markdown with verbatim code, no page chrome.
+When `getstream` is unavailable, every Stream docs page has a Markdown twin (**drop the trailing `/`, add `.md`**):
 
-Per-product **index** pages list every page with its `.md` URL:
-
-| Product | Live index (always current) | Page URL shape |
+| Product | CLI doc id (preferred) | Web index fallback |
 |---|---|---|
-| Chat (Flutter SDK: `stream_chat_flutter` + `_core`) | `https://getstream.io/cli/docs/chat-sdk-flutter.md` | `https://getstream.io/chat/docs/sdk/flutter/...md` |
-| Chat (low-level client API reference) | `https://getstream.io/cli/docs/chat-flutter-dart.md` | `https://getstream.io/chat/docs/flutter-dart/...md` |
-| Video | `https://getstream.io/cli/docs/video-flutter.md` | `https://getstream.io/video/docs/flutter/...md` |
-| Feeds | `https://getstream.io/cli/docs/activity-feeds-flutter.md` | `https://getstream.io/activity-feeds/docs/flutter/...md` |
-| Stream Agents (AI assistants and agents; one doc set for every SDK) | `https://getstream.io/agents/docs/llms.txt` | `https://getstream.io/agents/docs/...md` |
+| Stream Agents (Flutter/Dart-only slice) | `getstream docs agents/flutter` | `https://getstream.io/agents/docs/flutter/llms.txt` |
+| Chat (Flutter SDK: `stream_chat_flutter` + `_core`) | `getstream docs chat-sdk/flutter` | `https://getstream.io/cli/docs/chat-sdk-flutter.md` |
+| Chat (low-level client API reference) | `getstream docs chat/flutter` | `https://getstream.io/cli/docs/chat-flutter-dart.md` |
+| Video | `getstream docs video/flutter` | `https://getstream.io/cli/docs/video-flutter.md` |
+| Feeds | `getstream docs activity-feeds/flutter` | `https://getstream.io/cli/docs/activity-feeds-flutter.md` |
 
-**URL grounding:** only fetch a page URL you got from [`docs-map.md`](docs-map.md), from stream skill's agents-docs-map.md (Agents pages), or from a live index fetch in this conversation. Do not invent doc paths from memory - many look guessable but are wrong. If a page is not in the map, fetch the live index and pick from it.
+**URL grounding (web fallback):** only fetch a page URL you got from [`docs-map.md`](docs-map.md), from stream skill's `agents-docs-map.md`, or from a live index fetch in this conversation. Do not invent doc paths from memory.
 
 ---
 
@@ -92,10 +91,9 @@ The strategy also picks the **channel type and permission model** (`messaging` m
 
 ## Step 1: Docs lookup (every request ends here)
 
-1. Open [`docs-map.md`](docs-map.md). Find the row matching product + layer + feature -> it gives the exact `.md` URL(s).
-2. If the feature is not in the map, fetch the live index for the product (table above) and pick the best-matching page.
-3. **Fetch the `.md` page(s)** with WebFetch. Fetch at most 3 pages per request (a runbook's own page budget, such as [`stream-agents.md`](stream-agents.md)'s, takes precedence); if more are needed, hand the user the index URL.
-4. Apply the page's guidance to the user's project: use its code where possible, adapting only to the existing app shape (navigation, state management, DI).
+1. Prefer local CLI docs: run `d=$(getstream docs <id>)` (for Stream Agents: `d=$(getstream docs agents/flutter)`, start with `$d/flutter.md` and `$d/INDEX.md`; for Chat/Video/Feeds: see the CLI doc id table above).
+2. If `getstream` is unavailable, open [`docs-map.md`](docs-map.md) (or the live web index) as a web fallback (at most 3 pages per request; a runbook's own page budget takes precedence).
+3. Apply the page's guidance to the user's project: use its code where possible, adapting only to fit the existing app shape (navigation, state management, DI).
 5. **Cite the page** you used: `Source: [Title](https://getstream.io/...)`. Never answer SDK specifics from training data - if you did not fetch it this conversation, fetch it now or say you could not find it.
 6. **If the docs do not fully cover it** - an exact component-builder slot, a theme property, a default widget's sub-features, an undocumented option, real wiring - escalate to the **SDK source + example apps** at the version `pubspec.lock` pins (see "When the docs fall short" in [`docs-map.md`](docs-map.md)). Say where you found it rather than presenting it as documented. For **matching a reference design** this escalation is the norm: when you override a composite slot, read the default widget's `build()` and enumerate every sub-feature it renders so you reproduce them instead of silently dropping them.
 7. **Apply best practices** - no query spam, no clients or controllers in `build`, authenticate once ([`RULES.md`](RULES.md) "Mindful API usage"), and read the vertical's best-practices page (e.g. livestream chat) before scaling.

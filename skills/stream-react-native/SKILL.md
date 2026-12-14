@@ -1,6 +1,6 @@
 ---
 name: stream-react-native
-description: "Build, integrate, audit, or upgrade Stream Chat, Video, and Feeds in React Native CLI and Expo / Expo Router apps, and answer RN / Expo how-to questions about them. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, migrate from Sendbird (@sendbird/chat, @sendbird/uikit-react-native), or build an AI assistant, ChatGPT-style app or support bot on Stream Agents with its React Native views (@stream-io/stream-agents-react-native: streaming replies, reasoning and tool calls, approvals, device tools, sign-ins, generative UI, conversation history, a voice mode). Covers channel lists, messages, MessageComposer, threads, the attachment picker, audio messages, offline support, push notifications, video calls, CallContent and ParticipantView, ringing, livestreams, audio rooms, StreamFeeds activity / timeline / notification feeds, comments, reactions, follows, and theming or matching a design, with stream-chat-react-native, stream-chat-expo, @stream-io/video-react-native-sdk, and @stream-io/feeds-react-native-sdk. React Native and Expo only - web React uses stream-react."
+description: "Build, integrate, audit, or upgrade Stream Chat, Video, and Feeds in React Native CLI and Expo / Expo Router apps, and answer RN / Expo how-to questions about them. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird (@sendbird/chat, @sendbird/uikit-react-native). Covers channel lists, messages, MessageComposer, threads, the attachment picker, audio messages, offline support, push notifications, video calls, CallContent and ParticipantView, ringing, livestreams, audio rooms, StreamFeeds activity / timeline / notification feeds, comments, reactions, follows, and theming or matching a design, with stream-chat-react-native, stream-chat-expo, @stream-io/video-react-native-sdk, and @stream-io/feeds-react-native-sdk. For AI assistants and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md). React Native and Expo only - web React uses stream-react."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -18,11 +18,13 @@ cat $(getstream docs chat-sdk/react-native)/INDEX.md
 ```
 
 Client and UI: chat-sdk/react-native, video/react-native,
-activity-feeds/react-native; the low-level Chat client (permissions, query
-filters, channel types) is chat/react-native. Node.js backend (token route,
-webhooks): chat/node, activity-feeds/node, moderation/node. Stream Agents (AI
-assistants, every SDK in one doc set): agents. Previous Chat majors are
-available too (chat-sdk/react-native/v<major>).
+activity-feeds/react-native, agents/react-native; the low-level Chat client
+(permissions, query filters, channel types) is chat/react-native. Node.js
+backend (token route, webhooks): chat/node, activity-feeds/node,
+moderation/node, agents/typescript. Previous Chat majors are available too
+(chat-sdk/react-native/v<major>). For Stream Agents, jump straight to
+stream-agents.md and stream skill's agents-docs-map.md
+(`d=$(getstream docs agents/react-native)`).
 
 Chat SDK majors can differ deeply (state, channel lists, threads,
 configuration). Before any Chat code, pin the installed major, read only that

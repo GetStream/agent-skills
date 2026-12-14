@@ -1,6 +1,6 @@
 ---
 name: stream-react
-description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, social feeds, AI assistants, support bots and voice agents built on Stream Agents with its React views (@stream-io/stream-agents, @stream-io/stream-agents-react: ChatGPT-style apps, streaming replies, thinking indicators, stop generating, reasoning and tool-call steps, tool approvals, browser tools, connector sign-ins, conversation history, generative UI with A2UI / OpenUI). Web React only - React Native uses stream-react-native."
+description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web Chat, Video, and Feeds work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, and social feeds. For AI assistants, support bots, and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md). Web React only - React Native uses stream-react-native."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -17,10 +17,11 @@ memory is stale. Read the docs first, via the `getstream docs` command:
 cat $(getstream docs chat-sdk/react)/INDEX.md
 ```
 
-Client and UI: chat-sdk/react, video/react, activity-feeds/react. Node.js
-backend (e.g. Next.js routes): chat/node, activity-feeds/node, moderation/node.
-Stream Agents (AI assistants and voice agents, every SDK in one doc set): agents.
-Previous majors are available too (chat-sdk/react/v<major>).
+Client and UI: chat-sdk/react, video/react, activity-feeds/react, agents/react.
+Node.js backend (e.g. Next.js routes): chat/node, activity-feeds/node,
+moderation/node, agents/typescript. Previous majors are available too
+(chat-sdk/react/v<major>). For Stream Agents, jump straight to stream-agents.md
+and stream skill's agents-docs-map.md (`d=$(getstream docs agents/react)`).
 
 Chat SDK majors can differ deeply (state, layout, configuration). Before any Chat
 code, pin the installed major, read only that major's docs (never the unversioned

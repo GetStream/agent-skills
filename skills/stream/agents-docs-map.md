@@ -1,64 +1,104 @@
-# Stream Agents - docs map and shared rules
+# Stream Agents - Docs Map, CLI Workflow, and Shared Rules
 
-Shared by the platform skills' `stream-agents.md` runbooks (`stream-react`, `stream-react-native`, `stream-swift`, `stream-android`, `stream-flutter`).
+> Prefer invoking `stream-agents` skill directly for Stream Agents work; this file stays synced as a shared reference for platform skills.
 
-Every AI feature in an app is built on Stream Agents: the agent, its models, knowledge, tools and guardrail run on Stream, and the app renders the session with the Agents SDK (`AgentSessionView` / `AgentSessionScreen` over `AgentSessionState`; `AgentSessionController` in Flutter). Don't build an AI conversation with the Chat SDK's AI components or a custom `/chat` HTTP proxy on top of a Chat channel.
+Shared by all Stream Agents tasks (server SDKs and client `stream-agents.md` runbooks). **Official documentation is the source of truth** - do not write Stream Agents code from memory.
 
-## Reading the docs
+Every AI feature in an app is built on **Stream Agents**: the agent, its models, knowledge, tools, and guardrail run on Stream, and the app renders the session with the Agents SDK (`AgentSessionView` / `AgentSessionScreen` over `AgentSessionState`; `AgentSessionController` in Flutter). Never build an AI conversation on Chat SDK AI components or a custom `/chat` HTTP proxy.
 
-The Agents docs are one multi-SDK doc set. Each page contains code for every language.
+## 1. Reading the Docs (Per-SDK CLI First)
 
-- **Local CLI copy (preferred):** `d=$(getstream docs agents)` -> pages are `$d/<page>.md`, index is `$d/_index.md`. There are no per-SDK doc IDs (`agents/swift` does not exist).
-- **Web:** `https://getstream.io/agents/docs/<page>.md`, index `https://getstream.io/agents/docs/llms.txt`.
-- **SDK labels:** code sits under bold labels (`**Swift (client)**`, `**React (client) and Node.js (server)**`, `**Kotlin**`, `**Dart**`, etc.) and code fences with `label="..."`. React Native shares `@stream-io/stream-agents` with React.
-- **Read only the section you need, not whole pages.** `quickstart.md`, `ui.md`, and `sessions.md` are large — list headings and slice the section you need:
+Always fetch the **single-SDK filtered archive** for the language you are writing. Never pull all 12 SDKs or read `llms-full.txt` when local Markdown files exist.
 
 ```bash
-d=$(getstream docs agents)
-grep -n '^#' "$d/state.md"
-sed -n '18,137p' "$d/state.md"
+d=$(getstream docs agents/<sdk>)   # or: getstream docs agents --sdk <sdk>
 ```
 
-- **Don't read optional pages up front.** Start from the core pages below. Only open specialized pages (`guardrails.md`, `memory-and-persistence.md`, `simulations-and-evals.md`, `connectors.md`, `video.md`, `telephony/`, `spend-limits.md`, `hipaa.md`, etc. — listed in `$d/_index.md`) when the task actually asks for them.
-- **When docs and the installed SDK disagree, the installed SDK wins** (its source in the package cache, or the SDK's own repo at the installed tag, e.g. `GetStream/stream-agents-swift`, `GetStream/stream-agents-go`). Report doc gaps with `getstream docs --feedback "<what was wrong>"`.
+Valid `<sdk>` values:
+- **Client SDKs:** `react`, `react-native`, `swift`, `kotlin`, `flutter`
+- **Server SDKs:** `typescript`, `python`, `go`, `ruby`, `php`, `dotnet`, `rust`
 
-## Core pages
+Start with two small files inside `$d`:
+1. **`$d/<sdk>.md`** - the compact single-SDK hub (`< 7 KB`) with install, auth, core snippet, and links.
+2. **`$d/INDEX.md`** - the full list of filtered pages for that SDK.
 
-| Task | Page |
+Read only the specific page(s) your task needs (`$d/quickstart.md`, `$d/tool-calling-and-dispatch.md`, `$d/auth.md`, `$d/ui.md`, `$d/state.md`, etc.). Every page in `$d` is already filtered to your SDK and sized for single-shot reading.
+
+- **Web fallback** (only when `getstream` CLI is unavailable): `https://getstream.io/agents/docs/<sdk>.md` and `https://getstream.io/agents/docs/<sdk>/llms.txt`.
+- **Unfiltered fallback** (rare, e.g. comparing two SDKs): `getstream docs agents`.
+- **Report doc gaps:** `getstream docs --feedback "<what was wrong or missing>"`.
+
+## 2. Core Pages (Inside `$d`)
+
+| Task | Page in `$d` |
 |---|---|
+| SDK install, auth, and primary snippet | `<sdk>.md` |
 | End-to-end setup (agent folder, tools, chat & voice UI) | `quickstart.md` |
 | `agent.yaml` keys, instructions, models, text/voice setup | `creating-an-agent.md` |
 | Knowledge base (RAG, URLs, files) and progressive skills | `knowledge-and-skills.md` |
 | Server tool dispatch (`RunDispatch`), client tools, approvals, `visible_tools` | `tool-calling-and-dispatch.md` |
 | Backend user tokens (`CreateUserToken`), client sign-in, guest auth | `auth.md` |
-| Custom UIs, `AgentSessionState`, `AIMessage`/`MessagePart`, lifecycle, session lists | `state.md` |
-| Drop-in UI (`AgentSessionView` / `AgentSessionScreen`), theming, voice UI, generative UI | `ui.md` |
-| Session ops (interrupt, resume, fork, history, voice transcript/captions) | `sessions.md` |
+| Drop-in chat UI (`AgentSessionView` / `AgentSessionScreen`) | `ui.md` |
+| Drop-in voice UI (`VoiceView` / `VoiceScreen`) and voice-only screens | `voice-ui.md` |
+| Theming, localization, `AgentSessionComponentFactory` overrides | `theming-and-customization.md` |
+| Generative UI (A2UI / OpenUI) | `generative-ui.md` |
+| Custom UIs, `AgentSessionState`, `AIMessage`, `ToolCall`, `VoiceState` | `state.md`, `state-models.md`, `state-integration.md` |
+| Session ops (create, voice, history, search, fork, interrupt) | `sessions.md`, `voice-sessions.md`, `session-history-and-forking.md` |
+| Responses API (multimodal input, history, regenerate, edit, rewind) | `responses-create.md`, `responses-history-and-editing.md` |
+| Guardrails, evals/simulations, connectors/MCP, telephony, spend limits, self-hosting | `guardrails.md`, `simulations-and-evals.md`, `self-hosting.md`, `self-hosting-local-models.md`, or see `$d/INDEX.md` |
 
-Everything else (guardrails, memory/incognito, evals/simulations, connectors/MCP, image generation, video, telephony, spend limits, monitoring, compliance, error codes) is in `$d/_index.md` / `https://getstream.io/agents/docs/llms.txt`.
+## 3. Stream Agents CLI Workflow
 
-## Rules every client follows
+Use the `getstream` CLI for every lifecycle step (run `getstream <cmd> -h` for flags):
 
-- **The agent folder is the agent.** `getstream agents init <name> --template text` (or `voice`) writes an Acme template — replace its `agent.yaml`, `instructions.md`, `guardrail.md`, `knowledge/`, `skills/`, and `simulations/` before syncing. Use `getstream status` to verify the linked app, `getstream agents sync <name>` to sync, and `getstream agents test <name>` / `getstream agents simulate <name>` to verify.
-- **No model key or Stream secret in client apps.** Mint user JWTs on your backend (`auth.md`); one token works for Agents, Chat, and Video. For local dev, `getstream token <user_id> --ttl 2h`. With no credentials yet, run `getstream init --guest` ($5 Agents credit, no login) + `getstream env`; reclaim later with `getstream login --reclaim`.
-- **Connect clients directly to Stream Agents; pick the right UI layer:**
-  1. Sync the agent folder, host server tools via `RunDispatch`, and expose a user-token route on your backend.
-  2. Connect client apps directly to Stream's hosted Agents router with the client SDK (`setUser` with your backend's token) — never bypass the SDK with a custom `/chat` proxy.
-  3. Use `AgentSessionView` / `AgentSessionScreen` (`ui.md`) for default or lightly themed UIs, or build custom designs directly on `AgentSessionState` (`state.md`) instead of fighting prebuilt styles.
-- **Go server SDK (`github.com/GetStream/stream-agents-go`, one module):** packages are `agents`, `client`, `stream`, `tools`, and `acceleration` (`go get github.com/GetStream/stream-agents-go@latest`). Every custom tool — whether registered on a dispatch worker (`RunDispatch`) or passed per session (`SessionOptions.Tools` / client-side `tools`) — must be declared in a `tools:` group in `agent.yaml` (e.g. `tools: [{name: orders, tools: [get_order_status], loading: full}]`) and synced before opening a session. Use `Incognito: true` on `SessionOptions` for stateless server turns, and read the final `responded` event (`!event.PendingWork`) or `turn.Items.All(ctx)` rather than concatenating deltas across tool rounds.
-- **Ask the session, never the channel.** The conversation lives in an `agent` Chat channel, but the agent only answers requests sent through the session (`createResponse`).
-- **Where tools run & executor rule** (`tool-calling-and-dispatch.md`): app tools passed on session open (`SessionOptions.tools`) run over the session socket; `RunDispatch` tools run on a shared dispatch worker; connectors/MCP run on Stream. Prefer session-scoped tools for on-device actions or single-app setups where the backend opens sessions or exposes tool endpoints (avoids stale-worker collisions across restarts); use `RunDispatch` when direct client sessions need private server-side tools. All worker and session-scoped tools must be listed under `tools:` in `agent.yaml`. In typed chat, only device tools ask for approval first. For device tools: no approval -> client executor with `displayTitle`; with approval -> keep the default executor (client executor hides the approval prompt and hits the 30s timeout). Server/connector tools only show a step on the reply if named in `visible_tools` (set via `getstream agents api PatchAgentConfig`) or held for approval/sign-in. Validate all tool arguments.
-- **One session state per conversation**, owned by the screen's state holder and closed/detached with the screen lifecycle (`state.md`). Keep `closeOnDispose` false when users return to the conversation by ID.
-- **No composer while voice is on.** Typed turns during a voice call are not marked finished and block the next turn; switch between chat and call screens.
-- **Generative UI needs both sides:** declare allowed components in `agent.yaml` and pass matching renderers on the client (`ui.md`).
+```bash
+# Auth, app link, credentials, and trial credit
+getstream status                                   # check linked org/app
+getstream init --guest                             # temporary guest app with $5 Agents credit (no login)
+getstream login --reclaim                          # adopt a guest app into a full Stream account later
+getstream init                                     # link directory to an existing/new Stream app
+getstream env --target <web|vite|next|expo|ios|android|flutter>
+getstream token <user_id> --ttl 2h                 # short-lived dev user JWT
+getstream agents credit                            # check organization balance / claim trial credit
 
-## Check the conversation
+# Agent folder lifecycle (agents/<name>/)
+getstream agents init <name> --template text       # or --template voice (replace Acme template before sync)
+getstream agents sync <name>                       # push local agent folder to Stream
+getstream agents import <name>                     # pull remote dashboard edits back to local files
+getstream agents test <name>                       # interactive or scripted live test
+getstream agents simulate <name>                   # run simulations/*.yaml evals
 
-The session's conversation is stored in the Chat channel `agent:<session-id>`. Inspect it before debugging UI code when replies or attachments look wrong:
+# Connectors, MCP, routers, tools, and raw API
+getstream agents tools                             # inspect tools granted to an agent
+getstream agents connectors list                   # manage connectors and bindings (see `getstream agents connectors -h`)
+getstream agents mcp list                          # manage custom MCP servers (see `getstream agents mcp -h`)
+getstream agents routers init                      # manage router configs (see `getstream agents routers -h`)
+getstream agents api ListAgentConfigs              # call any Agents API operation directly
+```
+
+## 4. Shared Rules Across All SDKs
+
+- **The agent folder is the agent.** `getstream agents init` scaffolds an Acme template (`agent.yaml`, `instructions.md`, `guardrail.md`, `knowledge/`, `skills/`, `simulations/`). Replace the template content before running `getstream agents sync`.
+- **No model keys or `STREAM_API_SECRET` in client apps.** Mint user JWTs on your server (`$d/auth.md`); one token works for Agents, Chat, and Video.
+- **Connect clients directly to Stream's hosted router.** Never build a custom `/chat` HTTP proxy on your backend.
+- **Declare every custom tool in `agent.yaml`.** Both `RunDispatch` worker tools and session-scoped / client tools (`SessionOptions.tools`, `useTool`) must be listed in a `tools:` group in `agent.yaml` and synced before opening a session.
+- **Tool executor rule (`tool-calling-and-dispatch.md`):**
+  - Use `RunDispatch` when direct client sessions need private server tools; prefer session-scoped tools when a backend opens sessions directly.
+  - For client/device tools: no approval -> client executor with `displayTitle`; with `approval` -> keep default executor (client executor hides the approval card and hits the 30s timeout).
+  - Server/connector tools show a step on the reply only when listed in `visible_tools` (via `getstream agents api PatchAgentConfig`) or held for approval/sign-in.
+- **Go server SDK module:** `github.com/GetStream/stream-agents-go` (packages `client`, `stream`, `tools`, `acceleration`). Use `Incognito: true` on `SessionOptions` for stateless server turns.
+- **Ask the session, never the channel.** Messages sent directly into the `agent:<session-id>` Chat channel are never answered; always send via the session (`createResponse`).
+- **One session state per conversation**, tied to the screen lifecycle. Set `closeOnDispose: false` when users return to a conversation by ID.
+- **No composer during a voice call.** Typed turns during voice are not finished and block the next turn; switch between chat and call screens.
+- **Generative UI needs both sides:** declare allowed components in `agent.yaml` (`ui:`) and register matching renderers in the client app.
+
+## 5. Debug a Conversation via CLI
+
+Conversations live in Chat channel `agent:<session-id>`. Inspect it before debugging UI code:
 
 ```bash
 getstream api QueryChannels --request '{"filter_conditions":{"cid":"agent:<session-id>"},"message_limit":20}' \
   --jq '.channels[0].messages[] | {user: .user.id, text: (.text // "" | .[0:60]), attachments: [.attachments[]?.type], ui: ((.custom.ai_ui // .ai_ui) | if . then {format, status} else null end)}'
 ```
 
-Tool steps appear as `ai_tool_call` attachments and generative UI as `ai_ui`. If the reply is missing here, debug the agent (`getstream agents test`) rather than client UI code.
+Tool steps appear as `ai_tool_call` attachments and generative UI as `ai_ui`. If the reply is missing here, debug the agent with `getstream agents test`.

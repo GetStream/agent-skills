@@ -8,6 +8,7 @@ This repository contains the Stream skill pack. Skill source lives under `skills
 
 | Sub-skill | Use for |
 |---|---|
+| [`skills/stream-agents/SKILL.md`](skills/stream-agents/SKILL.md) | **Default for Stream Agents.** Build, configure, debug, test, evaluate, and deploy text, voice, and video AI agents across all 12 client and server SDKs, `agent.yaml` folders, `RunDispatch` tool workers, MCP/HTTP connectors, telephony, guardrails, routers, self-hosting, and `getstream agents` CLI |
 | [`skills/stream-react/SKILL.md`](skills/stream-react/SKILL.md) | **Default for web React/Next.js.** Scaffold, enhance, audit, or migrate a React/Next.js app with Chat/Video/Feeds/Moderation, including AI assistants and voice agents built on Stream Agents (`@stream-io/stream-agents-react`, generative UI with A2UI / OpenUI) |
 | [`skills/stream-react-native/SKILL.md`](skills/stream-react-native/SKILL.md) | Build, integrate, audit, or upgrade Stream Chat/Video/Feeds in React Native or Expo apps, including AI assistants built on Stream Agents (`@stream-io/stream-agents-react-native`), design matching, and Sendbird migration |
 | [`skills/stream-swift/SKILL.md`](skills/stream-swift/SKILL.md) | Build or integrate Stream Chat/Video/Feeds in Swift/SwiftUI/UIKit/iOS apps, including AI assistants and voice agents built on Stream Agents (`StreamAgentsUI`, `StreamAgentsVoice`) |
