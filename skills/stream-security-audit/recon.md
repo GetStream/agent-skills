@@ -25,7 +25,13 @@ What it does:
 - Section 2 lists pattern leads labelled with catalog IDs from
   references/checklist.md. It includes a table of every JWT in the repository,
   with the algorithm, the claim names and the expiry, but never the signature.
-- Section 3 covers CI and supply chain. Section 4 lists resolved dependency
+- Section 2 also lists internal details in docs, scripts and agent files:
+  database schema, internal hosts, private repository layout and credential
+  variable names (SECRET-09).
+- Section 3 covers CI and supply chain, including release integrity: update
+  cooldowns, shared CI code, kept checkout tokens, tools resolved at run time,
+  tag moves, SBOM and attestation steps, scanning and the disclosure policy.
+  Section 4 lists resolved dependency
   versions, and the advisory commands to run for each ecosystem. It doesn't run
   them, because they send package names to public databases.
 - `--history` also searches git history for secrets, secret-looking assignments,
@@ -327,6 +333,7 @@ echo '```'
 echo
 echo "### Sensitive or binary files committed"
 grep -iE '\.(p12|p8|pem|key|jks|keystore|pfx|cer|der|mobileprovision|provisionprofile|env|ipa|apk|aab|xcarchive|jar|aar|so|dylib|a|dll|exe|zip|tgz|tar\.gz|7z)$|(^|/)(google-services\.json|GoogleService-Info\.plist|credentials\.json|service[-_]account[^/]*\.json|\.env(\.[a-z]+)?|\.npmrc|\.pypirc|id_rsa|id_ed25519)$' "$FILES" | emit "[SECRET-01..06, SUPPLY-12] sensitive/binary file names"
+grep -E '(^|/)(AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md|SKILL\.md)$|(^|/)\.(claude|cursor|windsurf|codex)/|\.mdc$|(^|/)(docker-compose[^/]*|compose)\.ya?ml$|(^|/)\.devcontainer/' "$FILES" | emit "[SECRET-09] agent instructions, skills and local-environment files (in a public repository, read them in full)"
 
 echo "## 2. Pattern leads"
 echo
@@ -463,6 +470,14 @@ echo "### AI / LLM surfaces"
 s "[AI-01, AI-02, AI-05] tool calls, approvals, actions" 'autoApprove|auto_approve|requiresApproval|requires_approval|needsApproval|approvalPolicy|toolChoice|tool_choice|function_call|userInitiated|dangerously' -i
 s "[AI-07, AI-08] prompts and message roles" 'systemPrompt|system_prompt|role[[:space:]]*[:=][[:space:]]*["'"'"']?(system|developer)|\.system\(|instructions[[:space:]]*[:=]'
 
+echo "### [SECRET-09] Internal details in docs, scripts and agent files"
+DOCS_RE='^[^:]*(\.(md|mdc|txt|rst|sh|bash|zsh|ya?ml|sql|env[A-Za-z.]*)|(^|/)(Makefile|Dockerfile|Justfile)):'
+search lead "-i" '(create|alter|drop)[[:space:]]+table|insert[[:space:]]+into|select[[:space:]]+[a-z_*, ]+[[:space:]]+from[[:space:]]+[a-z_.]+|psql[[:space:]]|pg_dump|mysqldump|goose[[:space:]]|redis-cli|valkey-cli' | grep -E "$DOCS_RE" | emit "[SECRET-09] database names, schema and queries"
+search lead "" '[A-Za-z0-9-]\.(internal|corp|intra|lan)([:/"'"'"'[:space:]]|$)|\.svc\.cluster\.local|(^|[^0-9.])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}' | grep -vE '10\.0\.2\.2' | emit "[SECRET-09] internal hostnames and private IP addresses"
+search lead "" '\.\./[A-Za-z0-9_.-]+/(projects|lib|cmd|internal|services|server|backend|deploy|infra)/|gh repo clone|go install [a-z0-9.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' | grep -E "$DOCS_RE" | emit "[SECRET-09] other repositories and their layout (check which are private)"
+search lead "" '(^|[^A-Za-z0-9_])[A-Z][A-Z0-9]*(_[A-Z0-9]+)*_(SECRET|SECRET_KEY|API_SECRET|PASSWORD|PASSWD|TOKEN|PRIVATE_KEY|ACCESS_KEY)([^A-Za-z0-9_]|$)' | grep -E "$DOCS_RE" | grep -vE '^\.github/(workflows|actions)/|secrets\.|(GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN)([^A-Z_]|$)' | emit "[SECRET-09] credential-holding environment variables named in docs, scripts and agent files"
+echo
+
 echo "### Focused checks for files excluded from the general leads"
 echo '```'
 echo "# Xcode build phases running scripts (project.pbxproj):"
@@ -492,6 +507,45 @@ if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'uses:[[:space:]]*[^ .][^@[:space:]]*@' "${WF[@]}" 2>/dev/null | grep -vE '@[0-9a-f]{40}' | emit "[SUPPLY-07] actions not pinned to a commit SHA"
   grep -nE 'permissions:|contents:[[:space:]]*write|id-token:[[:space:]]*write|runs-on:[[:space:]]*\[?[[:space:]]*self-hosted|secrets\.[A-Z_]+' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-08, SECRET-06] token permissions, secrets used, self-hosted runners"
 fi
+SCRIPTS="$WORK/scripts"
+grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' "$FILES" | grep -E '(^|/)(\.github|scripts?|Scripts|tools?|fastlane|ci|\.circleci|\.buildkite)/|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' > "$SCRIPTS"
+if [ "${#WF[@]}" -gt 0 ]; then
+  grep -nE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/(workflows|actions)/' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-14] shared workflows and actions from other repositories (pin by SHA; check what they reference themselves)"
+  grep -nE 'uses:[[:space:]]*[^ #]+@(main|master|develop|trunk|dev)([[:space:]#]|$)' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-07, SUPPLY-14] actions or workflows referenced at a branch"
+  for f in "${WF[@]}"; do
+    if grep -qE 'actions/checkout@' "$f" 2>/dev/null && ! grep -qE 'persist-credentials:[[:space:]]*false' "$f" 2>/dev/null; then echo "$f: checks out without persist-credentials: false"; fi
+  done | emit "[SUPPLY-15] checkouts that keep the token (check which jobs hold credentials)"
+  { grep -liE 'cyclonedx|spdx|sbom|actions/attest|attest-build-provenance|cosign|sigstore|slsa' "${WF[@]}" 2>/dev/null; [ -s "$SCRIPTS" ] && while IFS= read -r f; do grep -liE 'cyclonedx|spdx|sbom|attest|cosign|sigstore|slsa' "$f" 2>/dev/null; done < "$SCRIPTS"; } | sort -u > "$WORK/provenance"
+  if [ -s "$WORK/provenance" ]; then emit "[DIST-08, DIST-09] workflows and release scripts that mention an SBOM, signing or attestations (confirm each runs on release)" < "$WORK/provenance"; else echo "#### [DIST-08, DIST-09] no workflow or release script mentions an SBOM, signing or attestations"; echo; fi
+  grep -lE 'dependency-review-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no dependency review workflow (check the org's required workflows and rulesets)"; echo; }
+  grep -lE 'github/codeql-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no CodeQL workflow (default setup doesn't show in the repository: check the Security tab)"; echo; }
+fi
+if [ -s "$SCRIPTS" ]; then
+  while IFS= read -r f; do grep -nHE '(^|[^a-z])(npx[[:space:]]+(-y|--yes)|yarn[[:space:]]+dlx|pnpm[[:space:]]+dlx|bunx[[:space:]]|uvx[[:space:]]|pipx[[:space:]]+run|go[[:space:]]+run[[:space:]]+[^ ]+@|gem[[:space:]]+install[[:space:]]|pip3?[[:space:]]+install[[:space:]])' "$f" 2>/dev/null; done < "$SCRIPTS" | grep -v -- '--require-hashes' | emit "[SUPPLY-16] tools resolved from a registry at run time"
+  while IFS= read -r f; do grep -nHE 'git[[:space:]]+(tag|push)[^|#]*([[:space:]]-f([[:space:]]|$)|--force|--delete|[[:space:]]-d[[:space:]])|:refs/tags/|git/refs/tags|deleteRef|tag[[:space:]]+-f' "$f" 2>/dev/null; done < "$SCRIPTS" | emit "[SUPPLY-17] tags moved, deleted or force-pushed"
+fi
+if [ -f .github/dependabot.yml ] || [ -f .github/dependabot.yaml ]; then
+  DB=$(ls .github/dependabot.y*ml | head -1)
+  echo "#### [SUPPLY-13, SUPPLY-20] $DB"
+  echo '```'
+  echo "ecosystems: $(grep -E 'package-ecosystem:' "$DB" | sed -E 's/.*package-ecosystem:[[:space:]]*//' | tr -d "\"'" | tr '\n' ' ')"
+  echo "update entries: $(grep -cE 'package-ecosystem:' "$DB"); with cooldown: $(grep -cE '^[[:space:]]*cooldown:' "$DB")"
+  echo '```'
+  echo
+elif grep -qE '(^|/)renovate\.json5?$|(^|/)\.renovaterc' "$FILES"; then
+  grep -nE 'minimumReleaseAge|stabilityDays' $(grep -E '(^|/)renovate\.json5?$|(^|/)\.renovaterc' "$FILES") 2>/dev/null | emit "[SUPPLY-13] Renovate release-age settings"
+else
+  echo "#### [SUPPLY-13, SUPPLY-20] no Dependabot or Renovate configuration"
+  echo
+fi
+SEC=$(grep -E '^(\.github/|docs/)?SECURITY\.md$' "$FILES" | head -1)
+if [ -z "$SEC" ]; then
+  echo "#### [DIST-10] no SECURITY.md"; echo
+else
+  grep -niE 'open (an|a new) issue|github issue|issue tracker|create an issue|security tag' "$SEC" 2>/dev/null | grep -viE "do not|don't|never|not (report|use|open)" | sed "s|^|$SEC:|" | emit "[DIST-10] $SEC invites public reports"
+fi
+echo "Repository settings are not in the files: check branch rules and required reviews (SUPPLY-18), tag rules (SUPPLY-17) and private vulnerability reporting (DIST-10) with \`gh api repos/<owner>/<repo>/rules/branches/<branch>\`, \`gh api repos/<owner>/<repo>/rulesets\` and the repository's Security tab."
+echo
 s "[SUPPLY-09] pipe-to-shell installs" '(curl|wget)[^|#]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh'
 s "[SUPPLY-06] branch / PR names reaching shell (CI scripts, fastlane, plugins)" 'headRefName|head_ref|HEAD_REF|BRANCH_NAME|GITHUB_HEAD_REF|sh\("[^"]*#\{|system\("[^"]*#\{|`[^`]*#\{'
 search all "" '\.branch\(|branch:[[:space:]]*["'"'"']|:branch[[:space:]]*=>|branch[[:space:]]*=[[:space:]]*["'"'"']|"git\+|github:[A-Za-z0-9_-]+/|revision:|:git[[:space:]]*=>|git[[:space:]]*=[[:space:]]*["'"'"']https?:' | grep -E '^[^:]*(Package\.swift|Podfile|\.podspec|Cartfile|pubspec\.yaml|package\.json|Gemfile|build\.gradle(\.kts)?|libs\.versions\.toml|go\.mod|Cargo\.toml|requirements[^/:]*\.txt|pyproject\.toml|composer\.json|\.csproj):' | emit "[SUPPLY-01] dependencies on branches / git refs (manifests only)"

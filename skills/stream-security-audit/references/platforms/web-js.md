@@ -41,6 +41,10 @@ Read with `../checklist.md`. For server-side Node SDKs also read `server.md`.
 - `files`/`.npmignore`: does the published tarball include tests, `.env`, source maps with secrets?
 - Lock files committed for the repo's own builds; `npm ci` in CI; provenance (`npm publish --provenance`).
 - Bundled third-party code (minified vendor files) with known CVEs.
+- Release integrity (SUPPLY-15, SUPPLY-16, SUPPLY-18):
+  - with npm trusted publishing, `id-token: write` belongs only to the publishing job; tools run with `npx -y` or `yarn dlx` in that job resolve their own dependencies at run time;
+  - semantic-release with `@semantic-release/git` pushes to the default branch with the workflow token, which keeps that branch from requiring a review;
+  - SBOM: the CycloneDX Yarn plugin for Yarn 2+, `cyclonedx-npm` for npm and Yarn 1 lock files (DIST-08).
 
 ## Electron
 See `cross-platform.md`.

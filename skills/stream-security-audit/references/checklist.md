@@ -93,6 +93,18 @@ Only secrets are findings. Never test a credential you find against a live servi
   - magic user IDs or headers that bypass checks;
   - debug endpoints that also work in release builds.
 - **SECRET-08 Obfuscation used as protection.** XOR'd, base64'd, split or "encrypted" keys whose decryption key ships alongside. Treat them as plaintext and report them under SECRET-01 or SECRET-02.
+- **SECRET-09 Internal details in a public repository.** Descriptions of the vendor's private systems that a public repository doesn't need. They are no credential, but they hand an attacker a map, and once pushed they are hard to take back. Look in:
+  - agent instruction files and skills: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.cursor/` rules, `.github/copilot-instructions.md`, `skills/` folders, prompt files;
+  - scripts, Compose files and docs that set up or troubleshoot a local backend or internal tooling;
+  - logs, configs and command output pasted into docs, issue templates or code comments.
+
+  What to look for:
+  - database, table and column names, especially where credentials or auth switches live (a `secret` column, a "disable auth" flag);
+  - internal service names, ports and topology, internal hostnames and IP ranges;
+  - names and paths of private repositories, internal binaries and their flags;
+  - internal environment variables, feature flags and test profiles.
+
+  **Check:** is the fact already public (the public API, published docs, an open-source server)? Then it isn't a finding. Is it in the published package as well (DIST-06)? **Report:** Hardening, as information disclosure. It is a vulnerability when it includes a credential (SECRET-01, SECRET-04) or describes a way in that doesn't need one. To remove it: delete it in a new commit, and tell the owner's security team. Rewriting history is not enough: closed pull requests keep their diffs, and forks and caches keep copies, so GitHub Support has to purge them. Keep such files in a private repository.
 
 ## 2. AUTH: tokens, credentials and authentication
 
@@ -536,6 +548,23 @@ The server must enforce permissions; the SDK only reflects them. Findings here a
   - release jobs triggered by mutable refs.
 - **SUPPLY-11 Dependency confusion and typosquatting.** Internal package names that resolve from public registries; registry scoping; look-alike dependency names.
 - **SUPPLY-12 Committed binaries** of unknown origin: `.ipa`, `.apk`, `.jar`, `.so`, `.a`, `.xcframework`.
+- **SUPPLY-13 Waiting before adopting new versions.** A compromised release is usually found and pulled within days, so a short wait keeps it out. **Check:** the dependency update bot waits a few days before proposing a new version (Dependabot `cooldown`, Renovate `minimumReleaseAge`), for every ecosystem it covers, GitHub Actions included. Scripts and lanes that update lock files themselves need the same wait. A pin whose tag has moved, or that has no release at all, counts as new. Security updates may skip the wait. **Report:** Hardening.
+- **SUPPLY-14 Shared CI code.** Reusable workflows, composite actions and CI plugins (fastlane plugins, Gradle convention plugins, shared scripts) run with the caller's secrets. **Check:** callers pin them to a commit SHA, like third-party actions (SUPPLY-07). Inside a shared workflow, a reference to its own actions or scripts at a branch (`@main`) makes the caller's pin incomplete: what runs can change without the caller noticing. **Report:** Hardening; with SUPPLY-07 when the job holds signing or publishing secrets.
+- **SUPPLY-15 Credentials limited to the job that publishes.** **Check:**
+  - publishing secrets and `id-token: write` (OIDC trusted publishing) are granted only to the job that publishes, not at workflow level;
+  - helper tools (SBOM generators, scanners, changelog and notification tools) run in jobs that hold no publishing credential;
+  - checkouts don't keep the token (`persist-credentials: false`), and a token is passed only to the step that needs it.
+
+  **Report:** Hardening. With SUPPLY-16 or a third-party tool in the publishing job, describe the path from that tool to the credential.
+- **SUPPLY-16 Tools resolved at run time.** `npx -y tool@1.2.3`, `yarn dlx`, `pnpm dlx`, `uvx`, `pipx run`, `go run module@version`, `pip install tool` and `gem install tool` pin at most the top-level version; the tool's own dependencies are resolved from the registry on every run. **Check:** CI and release tooling is installed from a lock file (a manifest and lock file for the tool, `pip install --require-hashes`), or runs only in jobs with no credentials. **Report:** Hardening.
+- **SUPPLY-17 Release tags can't be moved.** SwiftPM, Go modules, Carthage, CocoaPods and git dependencies resolve versions by tag, so a moved tag serves different code under a released version. **Check:** a tag protection rule or ruleset blocks updating and deleting release tags, and no release workflow moves, deletes or re-creates a tag (look for force pushes and tag deletion in workflows and release scripts). **Report:** Hardening.
+- **SUPPLY-18 Review before merge.** **Check:**
+  - the default and release branches require a pull request with an approving review, and block force pushes and deletion;
+  - who can bypass that, and whether a release workflow pushes straight to the branch: a repository rule can't exempt the built-in GitHub Actions token, so such releases either push through a dedicated bot identity or stop pushing (commit nothing back, or open a pull request).
+
+  **Report:** Hardening; part of the path in any finding where a single account could merge malicious code.
+- **SUPPLY-19 Stale and unowned publishing credentials.** **Check:** CI secrets for registries the project no longer publishes to (a registry that became read-only, an abandoned channel), personal access tokens used by workflows, and long-lived keys (bot app keys, registry tokens, signing keys) with no named owner or rotation date. **Report:** Hardening. Recommend revoking what nothing reads.
+- **SUPPLY-20 Dependency and code scanning.** **Check:** a dependency update bot covers every ecosystem in the repository (GitHub Actions included); dependency review runs on pull requests; code scanning covers the main languages and the workflows. **Report:** Hardening, one line for whatever is missing.
 
 Report each root cause on its own, with its preconditions. They have different owners and severities:
 - "an admin must comment `/merge` on the attacker's PR" (injection);
@@ -582,8 +611,16 @@ Report each root cause on its own, with its preconditions. They have different o
   4. Check vendored copies by hand against the upstream changelog and advisories; scanners don't see them.
   5. For memory-safety advisories in vendored native code, close the question explicitly, one way or the other.
 - **DIST-05 Test-support and sample code in packages.** Test helpers, mock servers and samples published as products or included in packages: what they contain (secrets, insecure defaults) and whether they can end up in release builds.
-- **DIST-06 Debug information.** Source maps, debug symbols, internal paths and hostnames in what ships. That's information disclosure, usually hardening.
+- **DIST-06 Debug information.** Source maps, debug symbols, internal paths and hostnames in what ships. That's information disclosure, usually hardening For the same details in the repository itself, see SECRET-09.
 - **DIST-07 Support-policy impact.** Which released versions contain each finding, and the first version that will contain the fix. Integrators pinned to older versions stay exposed.
+- **DIST-08 SBOM with each release.** **Check:** each release carries a machine-readable SBOM (CycloneDX or SPDX), generated by the release, that lists what ships:
+  - runtime dependencies at their resolved versions, without build and test tooling;
+  - vendored and prebuilt components, with hashes for binaries;
+  - for a prebuilt native binary, the third-party libraries compiled into it (for WebRTC: BoringSSL, libvpx, Opus and so on), with versions or commits and, where available, CPEs, not just the binary's own name.
+
+  **Report:** Hardening.
+- **DIST-09 Provenance, and checks by whoever repackages it.** **Check:** release files carry build provenance (signed attestations, or signatures). A repository that repackages another one's binary (a binary wrapper package, a mirror) verifies the provenance before it repackages (for example `gh attestation verify`), and the checksum the package manager pins (a SwiftPM `binaryTarget` checksum, a lock file hash) matches the verified file. **Report:** Hardening.
+- **DIST-10 Disclosure channel.** **Check:** a `SECURITY.md` asks for private reports and names the channels (private vulnerability reporting, a security email), and does not suggest public issues; private vulnerability reporting is turned on; published advisories exist for past fixes. **Report:** Hardening; note the channel in the report either way.
 
 ## Coverage ledger
 
