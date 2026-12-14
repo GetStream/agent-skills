@@ -18,6 +18,7 @@ The `/stream` router directs app work to platform skills and uses the `getstream
 
 | Intent | Skill |
 |---|---|
+| Build, configure, debug, or evaluate a Stream Agent (any SDK or CLI) | `stream-agents` (+ platform `stream-agents.md` for client UI) |
 | Build a new web app | `stream-react` |
 | Add a product to an existing web app | `stream-react` |
 | Audit an existing web integration | `stream-react` |
@@ -50,6 +51,8 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`livestream-review.md`](skills/stream/livestream-review.md) - livestream and audio-room checks for the integration review: viewer join path, host path, call-type settings, audience scale, event readiness
   - [`agents-docs-map.md`](skills/stream/agents-docs-map.md) - Stream Agents for app work on every client: what the user asks -> the Agents docs page and section, reading one SDK's part of a page, and the rules every client follows
   - [`two-person-review.md`](skills/stream/two-person-review.md) - two-person call checks for the integration review (scheduled calls, and calls that ring): access and membership, call-type settings, two-person media behaviour, leave and end handling, devices and audio, plus a group for scheduled calls
+- [`skills/stream-agents/`](skills/stream-agents/) - **Stream Agents sub-skill** (all 12 client + server SDKs and `getstream agents` CLI)
+  - [`SKILL.md`](skills/stream-agents/SKILL.md) - fast-path single-SDK CLI docs (`getstream docs agents/<sdk>`), topic map, 23-command CLI workflow, shared rules, and direct handoff to platform `stream-agents.md` runbooks
 - [`skills/stream-react/`](skills/stream-react/) - **React web sub-skill** (default for web React / Next.js work)
   - [`SKILL.md`](skills/stream-react/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
   - [`integration-review.md`](skills/stream-react/integration-review.md) - React checks for an integration review: Video client, calls, the livestream checks, and the two-person call checks

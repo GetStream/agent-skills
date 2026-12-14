@@ -1,6 +1,6 @@
 ---
 name: stream-swift
-description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Swift / SwiftUI / UIKit / iOS apps - including AI assistants and agents built on Stream Agents (ChatGPT-style apps, support bots, copilots, streaming responses, thinking indicators, reasoning and tool-call steps, tool approvals, device-side tools, connector sign-ins, generative UI, conversation history, voice agents) with the Agents SDK's SwiftUI views (StreamAgentsUI, StreamAgentsVoice). Routes each request to the exact official iOS docs page, fetches it live, and applies it - with a curated setup flow, a Stream Agents runbook, a Sendbird -> Stream Chat migration runbook, a read-only integration review (two-person calls that ring so far), and iOS-specific pitfalls."
+description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Swift / SwiftUI / UIKit / iOS apps. Routes each request to the exact official iOS docs page via getstream docs and applies it - with a curated setup flow, a Sendbird -> Stream Chat migration runbook, a read-only integration review (two-person calls that ring so far), and iOS-specific pitfalls. For AI assistants and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md)."
 license: See LICENSE in repository root
 compatibility: Requires an Xcode or Swift/iOS project for build/integrate work. Docs lookups need only network access.
 metadata:
@@ -17,27 +17,26 @@ Your job is to **orchestrate**: classify the request, point to the *exact* docs 
 
 ---
 
-## The docs convention (the core mechanism)
+## The docs convention (CLI first, web fallback)
 
-Every Stream docs page has a Markdown twin that coding agents can read directly: **take the page URL, drop the trailing `/`, add `.md`.**
+Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches, and already filtered to Swift/iOS:
 
+```bash
+d=$(getstream docs agents/swift)   # Stream Agents (Swift-only; start with $d/swift.md + $d/INDEX.md)
+d=$(getstream docs chat-sdk/ios)   # Chat iOS UI + State Layer (also: video/ios, activity-feeds/ios)
 ```
-https://getstream.io/chat/docs/sdk/ios/basics/integration/   ->   https://getstream.io/chat/docs/sdk/ios/basics/integration.md
-```
 
-Always fetch the `.md` variant - it is clean Markdown with verbatim code, no page chrome.
+When `getstream` is unavailable, every Stream docs page has a Markdown twin (**drop the trailing `/`, add `.md`**):
 
-Per-product **index** pages list every doc page with its `.md` URL. Fetch these to discover or confirm a page:
-
-| Product | Live index (always current) | Page URL shape |
+| Product | CLI doc id (preferred) | Web index fallback |
 |---|---|---|
-| Chat (iOS SDK: UI + State Layer) | `https://getstream.io/cli/docs/chat-sdk-ios.md` | `https://getstream.io/chat/docs/sdk/ios/...md` |
-| Chat (low-level client API reference) | `https://getstream.io/cli/docs/chat-ios-swift.md` | `https://getstream.io/chat/docs/ios-swift/...md` |
-| Video | `https://getstream.io/cli/docs/video-ios.md` | `https://getstream.io/video/docs/ios/...md` |
-| Feeds | `https://getstream.io/cli/docs/activity-feeds-ios.md` | `https://getstream.io/activity-feeds/docs/ios/...md` |
-| Stream Agents (AI assistants and agents; one doc set for every SDK) | `https://getstream.io/agents/docs/llms.txt` | `https://getstream.io/agents/docs/...md` |
+| Stream Agents (Swift-only slice) | `getstream docs agents/swift` | `https://getstream.io/agents/docs/swift/llms.txt` |
+| Chat (iOS SDK: UI + State Layer) | `getstream docs chat-sdk/ios` | `https://getstream.io/cli/docs/chat-sdk-ios.md` |
+| Chat (low-level client API reference) | `getstream docs chat/ios` | `https://getstream.io/cli/docs/chat-ios-swift.md` |
+| Video | `getstream docs video/ios` | `https://getstream.io/cli/docs/video-ios.md` |
+| Feeds | `getstream docs activity-feeds/ios` | `https://getstream.io/cli/docs/activity-feeds-ios.md` |
 
-**URL grounding:** only fetch a page URL that you got from [`docs-map.md`](docs-map.md), from stream skill's agents-docs-map.md (Agents pages), or from a live index fetch in this conversation. Do not invent doc paths from memory - many look guessable but are wrong. If a page is not in the map, fetch the live index and pick from it.
+**URL grounding (web fallback):** only fetch a page URL that you got from [`docs-map.md`](docs-map.md), from stream skill's `agents-docs-map.md`, or from a live index fetch in this conversation. Do not invent doc paths from memory.
 
 ---
 
@@ -85,10 +84,9 @@ If it's genuinely unclear, ask one question:
 
 ## Step 1: Docs lookup (every request ends here)
 
-1. Open [`docs-map.md`](docs-map.md). Find the row matching product + framework + feature -> it gives the exact `.md` URL(s).
-2. If the feature is not in the map, fetch the live index for the product (table above) and pick the best-matching page.
-3. **Fetch the `.md` page(s)** with WebFetch. Fetch at most 3 pages per request; if more are needed, hand the user the index URL.
-4. Apply the page's guidance to the user's project: use its code verbatim where possible, adapt only to fit the existing app shape (lifecycle, navigation, package manager).
+1. Prefer local CLI docs: run `d=$(getstream docs <id>)` (for Stream Agents: `d=$(getstream docs agents/swift)`, start with `$d/swift.md` and `$d/INDEX.md`; for Chat/Video/Feeds: see the CLI doc id table above).
+2. If `getstream` is unavailable, open [`docs-map.md`](docs-map.md) (or the live web index) as a web fallback (at most 3 pages per request).
+3. Apply the page's guidance to the user's project: use its code verbatim where possible, adapt only to fit the existing app shape (lifecycle, navigation, package manager).
 5. **Cite the page** you used: `Source: [Title](https://getstream.io/...)`. Never answer SDK specifics from training data - if you did not fetch it this conversation, fetch it now or say you could not find it.
 6. **If the docs do not fully cover it** - a specific UI customization, an exact `ViewFactory` signature, an undocumented option, real wiring - escalate to the **SDK source code + example apps** (see "When the docs fall short" in [`docs-map.md`](docs-map.md)). The source is the final source of truth; read the version the project actually pins, and say where you found it rather than presenting it as documented. For **matching a reference design**, this escalation is the norm, not the exception: most of the ~100 `ViewFactory` slots are undocumented, so read `ViewFactory.swift` (every slot) + `DefaultViewFactory.swift` (what each renders) + the relevant `Options/*.swift` - [`design-matching.md`](design-matching.md) routes each region to its slot and shows the grep commands. When you override a **composite** slot, also read the default *view* it returns (e.g. `MessageContainerView` for `makeMessageItemView`) and enumerate every sub-feature it renders, so you reproduce them instead of silently dropping them.
 7. **Apply best practices.** Use the API mindfully - no `queryChannels` spam, no rendering loops, authenticate once - per [`RULES.md`](RULES.md) "Mindful API usage", and read the vertical's best-practices page (e.g. livestream) before scaling.

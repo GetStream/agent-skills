@@ -1,6 +1,6 @@
 # Stream for AI coding agents
 
-Build with [Stream](https://getstream.io) Chat, Video, Feeds, and Moderation from your AI coding agent. The skills scaffold new apps and add Stream to existing React / Next.js, React Native, Swift/iOS, Android, Flutter, Unity, and Unreal projects. The Stream MCP server signs in with your Stream account and lets the agent list your apps and call the Stream API on them.
+Build with [Stream](https://getstream.io) Agents (text, voice, and video AI agents), Chat, Video, Feeds, and Moderation from your AI coding agent. The skills scaffold new apps, build and deploy AI agents across 12 client and server SDKs, and add Stream to existing React / Next.js, React Native, Swift/iOS, Android, Flutter, Unity, and Unreal projects. The Stream MCP server signs in with your Stream account and lets the agent list your apps and call the Stream API on them.
 
 Full documentation lives at [getstream.io/agent-skills](https://getstream.io/agent-skills/) - start with the [Quickstart](https://getstream.io/agent-skills/docs/quickstart/), or read up on [how the skills compare to MCP](https://getstream.io/agent-skills/docs/concepts/skills-vs-mcp/).
 
@@ -38,6 +38,7 @@ Use `/stream` for generic routing, or invoke a skill directly by name. Each skil
 | Skill | Use for |
 |---|---|
 | [`/stream`](https://getstream.io/agent-skills/docs/skills/stream/) | Start here: routes requests to the right skill, and runs `getstream` CLI commands for data queries, app config, and onboarding |
+| `/stream-agents` | Stream Agents: build, configure, test, evaluate, and deploy text, voice, and video AI agents across all 12 SDKs (React, RN, Swift, Kotlin, Flutter, TypeScript, Python, Go, Ruby, PHP, .NET, Rust), `RunDispatch` tool workers, MCP/HTTP connectors, telephony, guardrails, and the `getstream agents` CLI |
 | [`/stream-react`](https://getstream.io/agent-skills/docs/skills/stream-react/) | React / Next.js web apps, the default for web work: build, add Stream, audit, upgrade SDKs, migrate from Sendbird, and build AI assistants and voice agents on Stream Agents |
 | [`/stream-swift`](https://getstream.io/agent-skills/docs/skills/stream-swift/) | Swift, SwiftUI, UIKit, and iOS apps, plus AI assistants and voice agents on Stream Agents |
 | [`/stream-android`](https://getstream.io/agent-skills/docs/skills/stream-android/) | Android and Jetpack Compose apps, plus AI assistants and voice agents on Stream Agents |
