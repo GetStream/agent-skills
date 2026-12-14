@@ -512,8 +512,10 @@ grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Dockerfi
 if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/(workflows|actions)/' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-14] shared workflows and actions from other repositories (pin by SHA; check what they reference themselves)"
   grep -nE 'uses:[[:space:]]*[^ #]+@(main|master|develop|trunk|dev)([[:space:]#]|$)' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-07, SUPPLY-14] actions or workflows referenced at a branch"
+  # Counted per checkout: one hardened job must not hide another in the same file.
   for f in "${WF[@]}"; do
-    if grep -qE 'actions/checkout@' "$f" 2>/dev/null && ! grep -qE 'persist-credentials:[[:space:]]*false' "$f" 2>/dev/null; then echo "$f: checks out without persist-credentials: false"; fi
+    co=$(grep -cE 'uses:[[:space:]]*actions/checkout@' "$f" 2>/dev/null); pc=$(grep -cE 'persist-credentials:[[:space:]]*false' "$f" 2>/dev/null)
+    [ "${co:-0}" -gt "${pc:-0}" ] && echo "$f: ${co} checkout(s), ${pc:-0} with persist-credentials: false"
   done | emit "[SUPPLY-15] checkouts that keep the token (check which jobs hold credentials)"
   grep -lE 'dependency-review-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no dependency review workflow (check the org's required workflows and rulesets)"; echo; }
   grep -lE 'github/codeql-action' "${WF[@]}" 2>/dev/null | head -1 | grep -q . || { echo "#### [SUPPLY-20] no CodeQL workflow (default setup doesn't show in the repository: check the Security tab)"; echo; }
