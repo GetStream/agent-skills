@@ -2,7 +2,7 @@
 
 Use this for any Flutter AI assistant, support bot, copilot, RAG chat, generative UI, or voice agent. Build on **Stream Agents** (`stream_agents_ui`, `stream_agents_voice`) - never `stream_chat_flutter_ai`'s `AIConversationView`, the legacy `stream_agents` package, or a custom `/chat` proxy.
 
-**Docs are the source of truth.** Read stream skill's `agents-docs-map.md`, then fetch the Flutter-only docs via CLI:
+**Docs are the source of truth.** Shared rules, topic map, and CLI commands live in `stream-agents` skill (`SKILL.md`). Fetch the Flutter-only docs via CLI:
 
 ```bash
 d=$(getstream docs agents/flutter)
@@ -12,7 +12,7 @@ Start with `$d/flutter.md` and `$d/INDEX.md`, then read only the page you need (
 
 ## 1. Agent & Credentials
 
-1. Set up credentials if missing (`getstream init --guest` + `getstream env --target flutter`; see `agents-docs-map.md`). Never embed `STREAM_API_SECRET` or model keys in the Flutter app.
+1. Set up credentials if missing (`getstream init --guest` + `getstream env --target flutter`; see `stream-agents` skill). Never embed `STREAM_API_SECRET` or model keys in the Flutter app.
 2. Create/sync the agent: `getstream agents init <name> --template text` (or `voice`), replace template files, then `getstream agents sync <name>` and `getstream agents test <name>`. List existing agents with `getstream agents api ListAgentConfigs`.
 
 ## 2. Packages & Startup (Read `$d/flutter.md`)
@@ -42,4 +42,4 @@ Start with `$d/flutter.md` and `$d/INDEX.md`, then read only the page you need (
 
 - `pubspec.lock` has `stream_agents_ui` `>= 0.9.0` (and `stream_agents_voice` if voice), `stream_chat >= 10.4.0`, no legacy `stream_agents`, `flutter analyze` is clean, and no secrets exist in the app.
 - Streaming replies, Stop, offline banner, approvals/device tools, voice toggle (if requested), and Generative UI (if requested) work on simulator/device.
-- `getstream agents simulate <name>` passes and the channel check in `agents-docs-map.md` matches the screen.
+- `getstream agents simulate <name>` passes and the channel check in `stream-agents` skill matches the screen.

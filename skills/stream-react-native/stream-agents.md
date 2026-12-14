@@ -2,7 +2,7 @@
 
 Use this for any React Native / Expo AI assistant, support bot, copilot, generative UI, or voice agent. Build on **Stream Agents** (`@stream-io/stream-agents`, `@stream-io/stream-agents-react-native`) - never `stream-chat-react-native/ai-components`, `stream-chat-expo/ai-components`, `@stream-io/chat-react-native-ai`, or a custom `/chat` proxy.
 
-**Docs are the source of truth.** Read stream skill's `agents-docs-map.md`, then fetch the React Native docs via CLI:
+**Docs are the source of truth.** Shared rules, topic map, and CLI commands live in `stream-agents` skill (`SKILL.md`). Fetch the React Native docs via CLI:
 
 ```bash
 d=$(getstream docs agents/react-native)
@@ -38,4 +38,4 @@ Start with `$d/react-native.md` and `$d/INDEX.md`, then read only the page you n
 
 - `package.json` has `@stream-io/stream-agents` and `@stream-io/stream-agents-react-native` (same minor, 0.9.0+), no legacy `ai-components` imports, and no secrets in bundle or `app.json`.
 - Streaming replies, Stop, tool calls/approvals, real-time `VoiceView` (if requested), and A2UI (if requested) work on simulator/device.
-- `getstream agents simulate <name>` and `tsc --noEmit` pass; inspect channel with the CLI check in `agents-docs-map.md`.
+- `getstream agents simulate <name>` and `tsc --noEmit` pass; inspect channel with the CLI check in `stream-agents` skill.

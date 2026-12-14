@@ -2,7 +2,7 @@
 
 Use this for any Android AI assistant, support bot, copilot, RAG chat, generative UI, or voice agent. Build on **Stream Agents** (`io.getstream:stream-agents-android-ui`, `-voice`, `-a2ui`, `-openui`) - never `stream-chat-android-ai-compose`, `stream-chat-android-ai-*`, `ai_indicator.*` wiring, or a custom `/chat` proxy.
 
-**Docs are the source of truth.** Read stream skill's `agents-docs-map.md`, then fetch the Kotlin-only docs via CLI:
+**Docs are the source of truth.** Shared rules, topic map, and CLI commands live in `stream-agents` skill (`SKILL.md`). Fetch the Kotlin-only docs via CLI:
 
 ```bash
 d=$(getstream docs agents/kotlin)
@@ -40,4 +40,4 @@ Start with `$d/kotlin.md` and `$d/INDEX.md`, then read only the page you need (`
 
 - Gradle resolves one aligned version per Stream SDK, zero `stream-chat-android-ai-*` artifacts remain, project builds, and no secrets exist in the app module.
 - Streaming replies, Stop, rotation persistence, approvals/device tools, voice toggle (if requested), and Generative UI (if requested) work on emulator/device.
-- `getstream agents simulate <name>` passes and the channel check in `agents-docs-map.md` matches the screen.
+- `getstream agents simulate <name>` passes and the channel check in `stream-agents` skill matches the screen.

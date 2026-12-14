@@ -2,7 +2,7 @@
 
 Use this for any React / Next.js AI assistant, support bot, copilot, RAG chat, generative UI, or voice agent. Build on **Stream Agents** (`@stream-io/stream-agents`, `@stream-io/stream-agents-react`) - never `stream-chat-react/ai-components`, `@stream-io/chat-react-ai`, or a custom `/chat` proxy.
 
-**Docs are the source of truth.** Read stream skill's `agents-docs-map.md`, then fetch the React-only docs via CLI:
+**Docs are the source of truth.** Shared rules, topic map, and CLI commands live in `stream-agents` skill (`SKILL.md`). Fetch the React-only docs via CLI:
 
 ```bash
 d=$(getstream docs agents/react)
@@ -12,7 +12,7 @@ Start with `$d/react.md` and `$d/INDEX.md`, then read only the page you need (`$
 
 ## 1. Agent & Credentials
 
-1. Set up credentials if missing (`getstream init --guest` + `getstream env --target vite` or `--target next`; see `agents-docs-map.md`). Never expose `STREAM_API_SECRET` in `VITE_*` or `NEXT_PUBLIC_*`.
+1. Set up credentials if missing (`getstream init --guest` + `getstream env --target vite` or `--target next`; see `stream-agents` skill). Never expose `STREAM_API_SECRET` in `VITE_*` or `NEXT_PUBLIC_*`.
 2. Create or list the agent: `getstream agents init <name> --template text` (or `voice`), replace template files, then `getstream agents sync <name>` and `getstream agents test <name>`. List existing agents with `getstream agents api ListAgentConfigs`.
 
 ## 2. Packages (Read `$d/react.md` for Current Versions)
@@ -37,4 +37,4 @@ Start with `$d/react.md` and `$d/INDEX.md`, then read only the page you need (`$
 
 - `package.json` includes `@stream-io/stream-agents` and `@stream-io/stream-agents-react` (no unnecessary `stream-chat` or legacy AI packages), and no secrets in client env/code.
 - Streaming reply, Stop, tool calls/approvals, voice toggle (if requested), and Generative UI (if requested) work cleanly.
-- `getstream agents simulate <name>` and `tsc --noEmit` pass; inspect channel with the CLI check in `agents-docs-map.md`.
+- `getstream agents simulate <name>` and `tsc --noEmit` pass; inspect channel with the CLI check in `stream-agents` skill.

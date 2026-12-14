@@ -2,7 +2,7 @@
 
 Use this for any iOS AI assistant, support bot, copilot, RAG chat, generative UI, or voice agent. Build on **Stream Agents** (`StreamAgentsUI`, `StreamAgentsVoice`) - never `StreamChatAI`, `StreamChatA2UI`, `StreamChatOpenUI`, `stream-chat-swift-ai`, or a custom `/chat` proxy.
 
-**Docs are the source of truth.** Read stream skill's `agents-docs-map.md`, then fetch the Swift-only docs via CLI:
+**Docs are the source of truth.** Shared rules, topic map, and CLI commands live in `stream-agents` skill (`SKILL.md`). Fetch the Swift-only docs via CLI:
 
 ```bash
 d=$(getstream docs agents/swift)
@@ -38,4 +38,4 @@ Start with `$d/swift.md` and `$d/INDEX.md`, then read only the page you need (`$
 
 - `Package.resolved` pins `stream-agents-swift` `>= 0.9.1` (no `StreamChatAI` or legacy packages), the project builds, and no secrets exist in the app target.
 - Streaming replies, Stop, offline banner, approvals/device tools, voice toggle (if requested), and Generative UI (if requested) work cleanly.
-- `getstream agents simulate <name>` passes and the channel check in `agents-docs-map.md` matches the screen.
+- `getstream agents simulate <name>` passes and the channel check in `stream-agents` skill matches the screen.
