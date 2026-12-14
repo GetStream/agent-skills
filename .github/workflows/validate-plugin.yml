@@ -19,3 +19,5 @@ jobs:
           node-version: 22
       - name: Validate plugin for the Claude plugin directory
         run: npx -y @anthropic-ai/claude-code@2.1.318 plugin validate . --profile directory --strict
+      - name: Check Stream Agents skill contracts & CLI coverage
+        run: node scripts/check-skills.mjs
