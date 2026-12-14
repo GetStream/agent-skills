@@ -55,6 +55,7 @@ Read with `../checklist.md`. Cross-platform SDKs usually wrap native SDKs: audit
 - Electron: unpack `app.asar` (`npx asar list`) and compare it with the source. Check `asarUnpack`, preload scripts and native modules.
 - Rust: `cargo package --list`; `cargo audit` (RustSec, record the date); `cargo tree -e features` to see whether a vulnerable feature is enabled.
 - C/C++: check which sources the build actually compiles (CMake targets, `SOURCES` lists). Vendored files that are present but not compiled aren't exposure.
+- **Release integrity** (DIST-08, DIST-09): Unity and other engine SDKs often vendor DLLs and prebuilt native libraries with no package manager to read: an SBOM needs a maintained list of them, with versions and hashes, and a CI check that keeps the list in step with the files. For a prebuilt native library such as WebRTC, the SBOM should list what is compiled in (from the build's dependency graph and the libraries' metadata), not only the library.
 
 ## Useful greps
 ```

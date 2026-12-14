@@ -64,6 +64,11 @@ Read with `../checklist.md`. These are the platform APIs where the checklist's i
 - **The Xcode project is evidence**: `project.pbxproj` holds Run Script build phases (`shellScript = `), resource membership, entitlements files (`CODE_SIGN_ENTITLEMENTS`), extension targets, and per-target build settings such as `ENABLE_TESTABILITY` or `SWIFT_OPTIMIZATION_LEVEL`. Don't exclude it from review.
 - **Products for tests**: SwiftPM products such as `*TestTools` or `*MockServer` are installable by integrators. Note them as distribution scope; they become findings only if they ship secrets or get linked into release builds.
 - **Advisories**: `osv-scanner --lockfile=Package.resolved` (or `osv-scanner scan source -r .`) covers SwiftPM and CocoaPods lock files; record the run date. Vendored copies need a manual check against upstream changelogs.
+- **Release integrity** (SUPPLY-13, SUPPLY-17, DIST-08, DIST-09):
+  - SwiftPM and CocoaPods resolve versions by git tag, so a tag that can be moved changes what integrators get under a released version: check for tag protection.
+  - A script or lane that updates `Package.resolved` should wait a few days before taking a new version, like the dependency bot.
+  - A `binaryTarget` needs its checksum to match a file whose provenance was verified, when another repository builds the binary.
+  - No maintained CycloneDX generator reads SwiftPM; an SBOM is usually built from `swift package show-dependencies --format json`, `Package.resolved` and a list of vendored code.
 
 ## Simulator, device and macOS differences
 - The iOS Simulator runs on the Mac's kernel: its main thread has an 8 MB stack (a device's has 1 MiB), and memory limits aren't the device's (no jetsam at device limits). A crash or pass on the simulator's main thread isn't a device result. To approximate the device main thread in recursion tests, run the code on a `Thread` with `stackSize = 1 << 20`. GCD and `Thread` secondary threads are 512 KiB on both, so thresholds measured on the queue the SDK really uses carry over.

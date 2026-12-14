@@ -45,6 +45,7 @@ Server SDKs hold the product's **secret** (API secret, signing key) and run in t
 - .NET: `dotnet pack`, then `unzip -l *.nupkg`; `dotnet list package --vulnerable --include-transitive`.
 - PHP: `composer archive --dry-run` (or check `.gitattributes export-ignore`); `composer audit`.
 - Note when examples or test helpers ship in the package and contain credentials or insecure defaults.
+- **Release integrity** (SUPPLY-10, SUPPLY-19, DIST-08, DIST-09): registry 2FA for publishing accounts (RubyGems `rubygems_mfa_required` metadata, PyPI and npm organisation settings), trusted publishing (OIDC) instead of long-lived tokens, PEP 740 attestations for PyPI uploads, and an SBOM from each ecosystem's official CycloneDX tool.
 
 ## Useful greps
 ```
