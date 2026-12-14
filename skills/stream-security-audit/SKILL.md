@@ -1,6 +1,6 @@
 ---
 name: stream-security-audit
-description: "Security audit of an SDK, client library or package, on any platform and for any product: Stream's SDKs or any other (iOS/Swift, Android/Kotlin, web/JS/TS, React Native, Flutter, Unity, Electron, .NET, or server SDKs in Go/Python/Ruby/Node/Java/PHP/Rust). Walks a catalog of 148 explicit checks - secrets in code, samples, git history and packages; non-expiring tokens; tokens in logs, URLs and errors; weak transport; untrusted content from other users or from LLM output; unsafe links; data left after logout; remote crashes; vendored native code; CI and supply chain - verifies each finding, separates what is proven from what depends on the server or integration, and writes a calibrated report with a coverage ledger. Use when asked to audit, pentest, threat-model, harden or find vulnerabilities or security issues in an SDK, library, framework or package, or to re-check an existing SDK security report. For a single diff or PR, use a diff-focused review instead."
+description: "Security audit of an SDK, client library or package, on any platform and for any product: Stream's SDKs or any other (iOS/Swift, Android/Kotlin, web/JS/TS, React Native, Flutter, Unity, Electron, .NET, or server SDKs in Go/Python/Ruby/Node/Java/PHP/Rust). Walks a catalog of 160 explicit checks - secrets in code, samples, git history and packages; internal details in public repos; non-expiring tokens; tokens in logs, URLs and errors; weak transport; untrusted content from other users or from LLM output; unsafe links; data left after logout; remote crashes; vendored native code; CI, supply chain and release integrity - verifies each finding, separates what is proven from what depends on the server or integration, and writes a calibrated report with a coverage ledger. Use when asked to audit, pentest, threat-model, harden or find vulnerabilities or security issues in an SDK, library, framework or package, or to re-check an existing SDK security report. For a single PR, run its short pre-merge check; for a general code review of a diff, use a diff-focused review."
 license: See LICENSE in repository root
 compatibility: "Read-only on the audited repository. Needs bash, git and perl for the recon script, which is written from recon.md into a scratch directory, run, then deleted. Network is used only for advisory checks of public dependencies, and for runtime proofs the user's toolchain supports (simulators, local harnesses). Never sends exploit traffic to live services."
 metadata:
@@ -118,8 +118,9 @@ Go through **every item** in `references/checklist.md`, and record its result in
 
 Order the work by the threat model. These items most often turn into real SDK findings, so do them first and deeply:
 
-1. **Secrets and token hygiene** (SECRET-01 to SECRET-08, AUTH-01, AUTH-05, AUTH-07, AUTH-08, LOG-01, LOG-05):
+1. **Secrets and token hygiene** (SECRET-01 to SECRET-09, AUTH-01, AUTH-05, AUTH-07, AUTH-08, LOG-01, LOG-05):
    - server secrets or provider keys shipped in code, resources, samples, history or packages;
+   - internal details of private systems in agent files, scripts and docs (SECRET-09);
    - non-expiring tokens in samples and docs, or as the easy API path;
    - tokens in URLs, in logs at default levels, in error descriptions, in `description`/`toString`, in backups;
    - decode every JWT recon finds.
@@ -135,7 +136,9 @@ Order the work by the threat model. These items most often turn into real SDK fi
     - unpinned actions in workflows that hold signing secrets;
     - unverified tool downloads;
     - injection from event fields;
-    - vendored code with known advisories.
+    - vendored code with known advisories;
+    - release integrity: publishing credentials outside the publishing job, tools resolved at run time, movable tags, no review before merge (SUPPLY-13 to SUPPLY-20);
+    - SBOM, provenance and the disclosure channel (DIST-08 to DIST-10).
 
 Then finish the rest of the catalog. A "Clean" result needs evidence: the code you read or the test you ran, in one line. "No grep hits" isn't evidence on its own, because grep finds names, not data flow.
 
@@ -266,6 +269,17 @@ Then give the user a brief summary in chat:
 - suggested next steps: fix order, and what to confirm with the backend team.
 
 Offer to fix specific findings, add regression tests, or turn the report into tickets. Don't start without being asked.
+
+### Pre-merge check of one pull request
+
+When asked to check a single pull request or diff before it merges, don't run the whole audit. Read the diff and its files at the PR's head commit, then:
+
+1. **Secrets** (SECRET-01 to SECRET-08) in every added line, including docs, samples and fixtures.
+2. **Internal details** (SECRET-09). Read every added or changed agent instruction file and skill in full (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.cursor/`, `skills/`), and every script or doc about a backend or internal tooling. In a public repository, flag any fact about private systems that the repository doesn't need.
+3. **CI and release changes** (SUPPLY-05 to SUPPLY-08, SUPPLY-13 to SUPPLY-18): new triggers, permissions, secrets, actions and their pins, tools fetched at run time, tag and branch handling.
+4. **Dependency changes** (SUPPLY-01, SUPPLY-11, SUPPLY-13, DIST-04): new or bumped dependencies, how new each version is, and known advisories.
+
+Report what you found in chat, one line each with `file:line`, and say which of the four steps found nothing. The pull request is the time to fix it: once merged, or once a public PR shows it, removing it is much harder (SECRET-09). Don't comment on the pull request unless the user asks.
 
 ### Re-checking an existing report
 
