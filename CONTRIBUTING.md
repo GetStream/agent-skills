@@ -46,6 +46,8 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
 
 - [`skills/stream/`](skills/stream/) - **Router + CLI**
   - [`SKILL.md`](skills/stream/SKILL.md) - Stream overview, CLI discovery, and skill routing
+  - [`moderation.md`](skills/stream/moderation.md) - server-side Moderation guide (flagging, review actions, blocklists, automod, HMAC webhook verification, CLI ops)
+  - [`cli-shared-rules.md`](skills/stream/cli-shared-rules.md) - shared app-wide CLI write safety, Video call-type/permission rules, and client UI guardrails
   - [`sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md) - shared Sendbird data export, import, and cutover workflow
   - [`integration-review.md`](skills/stream/integration-review.md) - read-only integration review: procedure, cross-platform checks, and the report format
   - [`livestream-review.md`](skills/stream/livestream-review.md) - livestream and audio-room checks for the integration review: viewer join path, host path, call-type settings, audience scale, event readiness

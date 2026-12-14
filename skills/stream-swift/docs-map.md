@@ -5,7 +5,7 @@ Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches,
 | Product | CLI doc id (preferred) | Web fallback prefix (append `<path>`) |
 |---|---|---|
 | Chat - iOS SDK (UI components + State Layer) | `getstream docs chat-sdk/ios` | `https://getstream.io/chat/docs/sdk/ios/` |
-| Chat - low-level client API reference | `getstream docs chat/ios` | `https://getstream.io/chat/docs/ios-swift/` |
+| Chat - low-level client API reference | `getstream docs chat/ios-swift` | `https://getstream.io/chat/docs/ios-swift/` |
 | Video | `getstream docs video/ios` | `https://getstream.io/video/docs/ios/` |
 | Feeds | `getstream docs activity-feeds/ios` | `https://getstream.io/activity-feeds/docs/ios/` |
 | Stream Agents (Swift-only slice) | `getstream docs agents/swift` | `https://getstream.io/agents/docs/swift/` |
@@ -16,20 +16,20 @@ Chat has **two doc trees**: the iOS SDK (`chat-sdk/ios` - pre-built UI plus the 
 
 ---
 
-## Chat (`d=$(getstream docs chat-sdk/ios)` / `c=$(getstream docs chat/ios)`)
+## Chat (`d=$(getstream docs chat-sdk/ios)` / `c=$(getstream docs chat/ios-swift)`)
 
 **First decide the layer** (see "pick the UI strategy" in [`SKILL.md`](SKILL.md)):
 
 - Standard-messenger vertical (social, marketplace, workplace, support, DMs) -> **Pre-built UI** (sections below); reference design -> [`design-matching.md`](design-matching.md).
 - Livestream / live-shopping / overlay chat -> **Custom UI on the low-level client + State Layer** (its own section below) - do not use the pre-built components; run [`custom-ui.md`](custom-ui.md).
 
-**Matching a reference design (screenshot / Figma / "make it look like <app>")?** Do not pick rows à la carte and stop at theming. First run [`design-matching.md`](design-matching.md): it decomposes the design into every region (header, composer button set, timestamp + read-receipt placement, bubble shape/tail, date separators, attachments, ...) and maps each to its `ViewFactory` slot or theming token. The rows below are where it sends you per region; the full ~100-slot surface lives in `ViewFactory.swift` (read it - most slots are undocumented).
+**Matching a reference design (screenshot / Figma / "make it look like <app>")?** Do not pick rows a la carte and stop at theming. First run [`design-matching.md`](design-matching.md): it decomposes the design into every region (header, composer button set, timestamp + read-receipt placement, bubble shape/tail, date separators, attachments, ...) and maps each to its `ViewFactory` slot or theming token. The rows below are where it sends you per region; the full ~100-slot surface lives in `ViewFactory.swift` (read it - most slots are undocumented).
 
 Install is shared by both layers: `$d/basics/integration.md`.
 
 ### Chat - v4 docs (legacy fallback - ONLY when the customer explicitly pins v4)
 
-Every path in this Chat map targets **v5** - the skill's default and minimum ([`setup.md`](setup.md) §3). Use v4 **only when the customer explicitly asks** (a locked older app). When they do, fetch `d4=$(getstream docs chat-sdk/ios/v4)` - it uses the identical relative paths (`$d4/basics/integration.md`, `$d4/swiftui/getting-started.md`, `$d4/uikit/getting-started.md`, `$d4/INDEX.md`).
+Every path in this Chat map targets **v5** - the skill's default and minimum ([`setup.md`](setup.md) Sec. 3). Use v4 **only when the customer explicitly asks** (a locked older app). When they do, fetch `d4=$(getstream docs chat-sdk/ios/v4)` - it uses the identical relative paths (`$d4/basics/integration.md`, `$d4/swiftui/getting-started.md`, `$d4/uikit/getting-started.md`, `$d4/INDEX.md`).
 
 Two cautions on v4:
 - **The API differs - read the v4 page, never carry a v5 signature onto v4.** The v4 tree predates the `Styles` protocol, the `StreamChatCommonUI` `Appearance`, `LiquidGlassStyles`, and much of the modern State Layer, so [`design-matching.md`](design-matching.md) / [`custom-ui.md`](custom-ui.md) (both v5-shaped) do **not** apply verbatim. Confirm every symbol against the v4 page and the pinned v4 source.
@@ -117,7 +117,7 @@ Use this layer for livestream / live-shopping / overlay chat and any bespoke sur
 | Offline support | `client/offline-support.md` |
 | Extra data | `client/extra-data.md` |
 
-**(b) Low-level API reference (`c=$(getstream docs chat/ios)`):**
+**(b) Low-level API reference (`c=$(getstream docs chat/ios-swift)`):**
 
 | Want to ... | Page in `$c` (`chat/ios`) |
 |---|---|
@@ -169,7 +169,7 @@ Every AI feature is built on Stream Agents with the Agents SDK's SwiftUI views (
 | Client-side tools on the phone (`AgentTool`) & approvals | `$a/tool-calling-and-dispatch.md` |
 | Generative UI (`AIUIHost`, `StreamAgentsA2UI`, `StreamAgentsOpenUI`) | `$a/generative-ui.md` |
 
-### Chat - best practices and limits (`c=$(getstream docs chat/ios)`)
+### Chat - best practices and limits (`c=$(getstream docs chat/ios-swift)`)
 
 Read before building or scaling a vertical (see [`RULES.md`](RULES.md) "Mindful API usage"):
 
@@ -182,7 +182,7 @@ Read before building or scaling a vertical (see [`RULES.md`](RULES.md) "Mindful 
 | Rate limits / fair usage | `rate-limits.md`, `fair-usage-limits.md` |
 | Slow mode and throttling | `slow-mode.md` |
 
-### Chat - permissions and roles (`c=$(getstream docs chat/ios)`)
+### Chat - permissions and roles (`c=$(getstream docs chat/ios-swift)`)
 
 Pick the channel type per vertical, then tune policies (see [`RULES.md`](RULES.md) "Permissions"):
 
@@ -330,7 +330,7 @@ How to search (prefer the version-accurate local checkout - no network, matches 
 1. **Local SwiftPM checkout** - the exact source for the project's pinned version:
 
    ```bash
-   # List candidates WITH their actual tag — a sibling project's DerivedData can
+   # List candidates WITH their actual tag - a sibling project's DerivedData can
    # hold a DIFFERENT version of the same package, so never blindly take head -1.
    for d in $(find ~/Library/Developer/Xcode/DerivedData /tmp -type d -path "*checkouts/stream-*-sw*" 2>/dev/null); do
      echo "$(git -C "$d" describe --tags 2>/dev/null)  ->  $d"
@@ -339,7 +339,7 @@ How to search (prefer the version-accurate local checkout - no network, matches 
    grep -rn "func makeMessageListModifier" <matching-checkout>/Sources
    ```
 
-   (For `swift build` projects the checkout is under `.build/checkouts/`.) **Cross-check the tag against `Package.resolved` before reading — the API differs across majors/minors (Options-based slots, the `Styles` protocol, `chatBackground*` tokens, and the `StreamChatCommonUI` Appearance only exist on recent versions). The checkout the build actually compiles (this project's own DerivedData or your `-derivedDataPath`) is authoritative; if source you read contradicts the live docs about a symbol's existence, you are probably on the wrong version.**
+   (For `swift build` projects the checkout is under `.build/checkouts/`.) **Cross-check the tag against `Package.resolved` before reading - the API differs across majors/minors (Options-based slots, the `Styles` protocol, `chatBackground*` tokens, and the `StreamChatCommonUI` Appearance only exist on recent versions). The checkout the build actually compiles (this project's own DerivedData or your `-derivedDataPath`) is authoritative; if source you read contradicts the live docs about a symbol's existence, you are probably on the wrong version.**
 
 2. **GitHub** - for the demo/example apps (not included in the SPM checkout) and when no local checkout exists. Browse `Sources/` for the API and the demo folder for real usage; read raw files from `raw.githubusercontent.com/GetStream/<repo>/<tag>/...`.
 
