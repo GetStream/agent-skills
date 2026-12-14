@@ -25,7 +25,7 @@ Every AI assistant, support bot, copilot, or voice agent in an app is built on *
 Fetch the **single-SDK filtered archive** for the language you are writing (zero web fetches, no cross-SDK noise, every page <= 25 KB):
 
 ```bash
-d=$(getstream docs agents/<sdk>)   # or: getstream docs agents --sdk <sdk>
+d=$(getstream docs agents/<sdk>)
 ```
 
 Valid `<sdk>` slugs:
@@ -35,7 +35,7 @@ Valid `<sdk>` slugs:
 Read in this exact order (never read `llms-full.txt` when local files exist):
 1. **`$d/<sdk>.md`** - compact SDK hub (`< 7 KB`: install, auth, core snippet, links).
 2. **`$d/INDEX.md`** - full page list for that SDK.
-3. Only the specific page(s) your task needs (or jump straight to one page with `getstream docs agents/<sdk> --page <slug>`).
+3. Only the specific page(s) your task needs (`$d/<page>.md`).
 
 - **Client UI apps:** Also read ONLY that platform's slim Agents runbook (`stream-react skill's stream-agents.md`, `stream-react-native skill's stream-agents.md`, `stream-swift skill's stream-agents.md`, `stream-android skill's stream-agents.md`, or `stream-flutter skill's stream-agents.md`). **Skip the Chat/Video/Feeds `SKILL.md`** unless the task also touches Chat/Video/Feeds.
 - **CLI-only / agent-folder tasks (no SDK code):** Run `d=$(getstream docs agents/typescript)` (or `agents/go`) and read `$d/creating-an-agent.md`, `$d/guardrails.md`, `$d/simulations-and-evals.md`, etc. Avoid dumping unfiltered `getstream docs agents`.

@@ -11,7 +11,7 @@ Every AI feature in an app is built on **Stream Agents**: the agent, its models,
 Always fetch the **single-SDK filtered archive** for the language you are writing. Never pull all 12 SDKs or read `llms-full.txt` when local Markdown files exist.
 
 ```bash
-d=$(getstream docs agents/<sdk>)   # or: getstream docs agents --sdk <sdk>
+d=$(getstream docs agents/<sdk>)
 ```
 
 Valid `<sdk>` values:
