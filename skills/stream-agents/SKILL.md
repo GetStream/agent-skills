@@ -1,14 +1,6 @@
 ---
 name: stream-agents
-description:
-  "Build, configure, debug, test, and deploy text, voice, and video AI agents
-  with Stream Agents across all 12 SDKs (React, React Native, Swift/iOS,
-  Kotlin/Android, Flutter, TypeScript/Node.js, Python, Go, Ruby, PHP, .NET,
-  Rust) and the getstream CLI. Covers agent folders (agent.yaml, instructions,
-  guardrails, knowledge, skills, simulations/evals), tool calling and
-  RunDispatch workers, generative UI (A2UI/OpenUI), voice calls, telephony and
-  SIP trunks, MCP and HTTP connectors, Slack/WhatsApp/SMS/iMessage channels,
-  model routers, spend limits, HIPAA, and self-hosting."
+description: "Build, configure, debug, test, and deploy text, voice, and video AI agents with Stream Agents across all 12 SDKs (React, React Native, Swift/iOS, Kotlin/Android, Flutter, TypeScript/Node.js, Python, Go, Ruby, PHP, .NET, Rust) and the getstream CLI. Covers agent folders (agent.yaml, instructions, guardrails, knowledge, skills, simulations/evals), tool calling and RunDispatch workers, generative UI (A2UI/OpenUI), voice calls, telephony and SIP trunks, MCP and HTTP connectors, Slack/WhatsApp/SMS/iMessage channels, model routers, spend limits, HIPAA, and self-hosting."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
