@@ -59,7 +59,7 @@ Read in order (skip `llms-full.txt` when local files exist):
 # Auth, app link, credentials, and trial credit
 getstream status                                   # linked org/app
 getstream init --guest                             # temporary guest app ($5 Agents credit, no login)
-getstream login --reclaim                          # adopt guest app into a Stream account later
+getstream claim                                    # adopt guest app into a Stream account later
 getstream init                                     # link directory to an existing/new Stream app
 getstream env --target <web|vite|next|expo|ios|android|flutter>
 getstream token <user_id> --ttl 2h                 # short-lived dev user JWT
