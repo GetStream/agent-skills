@@ -5,7 +5,7 @@ Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches,
 | Product | CLI doc id (preferred) | Web fallback prefix (append `<path>`) |
 |---|---|---|
 | Chat - Flutter SDK (`stream_chat_flutter` UI + `stream_chat_flutter_core`) | `getstream docs chat-sdk/flutter` | `https://getstream.io/chat/docs/sdk/flutter/` |
-| Chat - low-level client API reference (`stream_chat`) | `getstream docs chat/flutter` | `https://getstream.io/chat/docs/flutter-dart/` |
+| Chat - low-level client API reference (`stream_chat`) | `getstream docs chat/flutter-dart` | `https://getstream.io/chat/docs/flutter-dart/` |
 | Video (`stream_video_flutter`) | `getstream docs video/flutter` | `https://getstream.io/video/docs/flutter/` |
 | Feeds (`stream_feeds`) | `getstream docs activity-feeds/flutter` | `https://getstream.io/activity-feeds/docs/flutter/` |
 | Stream Agents (`stream_agents_ui`, `stream_agents_voice`) | `getstream docs agents/flutter` | `https://getstream.io/agents/docs/flutter/` |
@@ -25,7 +25,7 @@ Chat has **two doc trees**: the Flutter SDK (`chat-sdk/flutter` - widgets, core 
 
 **Version:** these docs (and this skill) target **v10**. If the project pins 9.x or earlier, see [`setup.md`](setup.md) "Version prerequisite" and route the upgrade through `guides/migration-guide-10-0.md` in `chat-sdk/flutter`.
 
-### Setup and app shell (`d=$(getstream docs chat-sdk/flutter)` / `c=$(getstream docs chat/flutter)`)
+### Setup and app shell (`d=$(getstream docs chat-sdk/flutter)` / `c=$(getstream docs chat/flutter-dart)`)
 
 | Want to ... | Page in `$d` (`chat-sdk/flutter`) or `$c` (`chat/flutter`) |
 |---|---|

@@ -50,7 +50,7 @@ the title of the unversioned site manifest first,
 (for example "React Native v10 (Latest)"), use it: the site serves its Latest major only at
 the unversioned URL, and `.../v<major>/llms.txt` returns a 404 for it. Otherwise (a
 prerelease, an older major), use `https://getstream.io/chat/docs/sdk/react-native/v<major>/llms.txt`
-and check its title the same way. Fetch the `.md` pages the manifest lists, and don't mix
+and check its title the same way. Read the `.md` pages the manifest lists, and don't mix
 pages from two majors.
 
 If no docs exist for the pinned major, stop and tell the user. Don't write the code from
@@ -96,8 +96,4 @@ instead of reading them whole.
 
 ## 4. Names in this skill
 
-Treat every SDK symbol in this skill as a lead, not a fact: confirm it in the pinned
-major's docs before writing it. Files that were compiled against specific versions say so
-in their first lines (sendbird-mapping.md, the cheat-sheet appendix of design-matching.md);
-when those versions differ from the pinned major, translate through the guide for the
-pair, then confirm in the docs.
+Verify every React Native symbol against the pinned major docs before using it (same version-discipline rule as `../stream-react/chat-versions.md`).

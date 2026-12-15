@@ -55,33 +55,9 @@ Install the SDKs:
 
 Don't bump an already-installed Stream major.
 
-Writes through `getstream api` (product configuration: channel types, feed
-groups, moderation policies, and the Video label below) are app-wide. Before the
-first one, run `getstream status` and tell the user which app it will change, so
-a stale CLI binding doesn't write to the wrong (possibly production) app. Ask
-before each app-wide write, and run it only once the user agrees.
-
-Exception: a new call type changes no existing traffic. When `getstream status`
-shows a Development environment, create it without asking, under a name unique
-to this app, and name it in your summary. Elsewhere, ship a one-command
-`scripts/setup-call-type` and leave running it to the user. Never change an
-existing call type without asking.
-
-For Video apps, offer to label the use case once (metadata, no runtime effect),
-and set it once the user agrees:
-
-```sh
-getstream api UpdateApp --request '{"video_primary_use_case":"livestreaming"}'
-```
-
-Allowed values: `video-calling`, `voice-calling`, `livestreaming`,
-`audio-rooms`, `ai-agents`, `live-shopping`, `other`. Derive it from what the
-app is, not from the call type in use (Whatnot runs on the `livestream` call
-type but is `live-shopping`). Any commerce signal means `live-shopping`. Unsure
-means `other`.
-
-Product configuration (channel types, feed groups, moderation policies) goes
-through `getstream api`, with the user's go-ahead as above.
+For app-wide `getstream api` writes, Development call-type creation, and the
+Video `UpdateApp` `video_primary_use_case` label, follow stream skill's
+`cli-shared-rules.md`.
 
 ## Auth and users
 
@@ -94,19 +70,9 @@ don't seed demo users or content on app load. The token route upserts only the
 requesting user. Keep credentials in React state, not localStorage, so two tabs
 can be two users.
 
-Video access is call membership plus role grants on the call type:
-
-- A members-only call type grants `join-call` to `call_member`, and not to
-  `user`, `guest`, or `anonymous`. Add people with `updateCallMembers`.
-- The built-in types are open. On `default`, `user` and `guest` hold
-  `join-call`; on `livestream`, `user` and `anonymous` do, and a guest joins
-  only as a call member. Read a type before relying on it:
-  `getstream api GetCallType --name <type>`.
-- Prefer user tokens. A call token (`call_cids` claim) joins its calls without
-  membership. Removing the member doesn't stop it; blocking the user on the
-  call, or revoking the user's tokens (`revoke_tokens_issued_before`), does.
-- Grants use the server's permission names (`getstream api ListPermissions`),
-  not the client's `OwnCapability` values.
+For Video call membership, role grants (`default`/`livestream`), user vs call
+tokens, and server permission names (`ListPermissions`), follow stream skill's
+`cli-shared-rules.md`.
 
 ## Building
 
@@ -190,41 +156,24 @@ Video:
 
 Moderation:
 
-- Don't build moderation UIs (review queue and the like): Stream Dashboard
-  already provides them. End-user actions (report, block, mute) are fine.
+- Follow stream skill's `cli-shared-rules.md` (no client review-queue UIs) and
+  `moderation.md` for server-side flagging, blocklists, and webhook verification.
 - `CreateBlockList` 400s if the list already exists - check `ListBlockLists`
-  first. Fill blocklists with real words, not `badword1` placeholders.
-- Custom moderation rules return 403 on free plans - use blocklist + config
-  instead.
+  first. Custom moderation rules return 403 on free plans - use blocklist + config.
 
 ## Defaults to keep
 
-The prebuilt components ship features users expect. Keep each one on unless the
-user turns it off by name. A design reference that doesn't show a feature, or
-"keep it minimal", is not turning it off: keep the feature and style it to
-match, or ask.
+Keep prebuilt component defaults on unless the user turns one off by name (see
+stream skill's `cli-shared-rules.md`). Override the smallest slot and merge into
+existing `WithComponents` overrides rather than replacing whole regions:
 
-Override the smallest slot that does the job, and add to existing
-`WithComponents` overrides instead of replacing them. Replacing a whole region
-drops everything it rendered by default:
-
-- A custom `MessageUI` / `VirtualMessage` (`Message` before v15) must put back
-  what the default renders: text, attachments, quoted message, polls, reactions,
-  replies count, actions, timestamp, read status. The full composition is in the docs.
-- A custom `MessageComposerUI` must put back the attachment picker and
-  previews, drag-and-drop upload, link previews, the quoted-message preview,
-  voice recording, and the send button - see the docs.
-
-The defaults, and what usually turns them off:
-
-- Markdown in message text. The default `renderText` renders markdown,
-  mentions, and emoji. Printing `message.text` as a plain string, or a custom
-  `renderText` that doesn't build on the SDK's, turns it off. Check: send
-  `**bold**`, a list, and a code block.
-- Reactions. A custom message without `MessageReactions`, or custom reaction
-  types missing from `reactionOptions`. Check: react, and see the pill.
-- Threads. A layout without `<Thread />`, or a custom message without the
-  replies count button. Check: reply in a thread, and open it from the parent.
+- A custom `MessageUI` / `VirtualMessage` (`Message` before v15) must preserve
+  text/markdown (`renderText`), attachments, quoted message, polls, reactions
+  (`MessageReactions` + `reactionOptions`), replies count (`<Thread />`),
+  actions, timestamp, and read status.
+- A custom `MessageComposerUI` must preserve attachment picker/previews,
+  drag-and-drop upload, link previews, quoted-message preview, voice recording,
+  and the send button.
 
 ## Verify
 
@@ -250,12 +199,9 @@ of majors (chat-versions.md), one major per pass.
 
 ## Matching a reference design
 
-When the request carries a target appearance - a screenshot, a Figma frame,
-"make it look like WhatsApp" - follow design-matching.md.
-
-A named app without a reference ("a Slack-like team chat", "a WhatsApp-style DM
-app") is guidance on structure - the shape, built from prebuilt components - not
-a look to match. Only explicit design reference warrants design-matching.md.
+When the request carries an explicit target appearance (screenshot, Figma frame,
+"make it look like WhatsApp"), follow design-matching.md. See stream skill's
+`cli-shared-rules.md` for named-app cues without a reference.
 
 ## Migrating from Sendbird
 

@@ -1,13 +1,15 @@
 # Stream Unity - docs routing map
 
-Map a request to the exact docs page, then fetch its `.md` twin ([`SKILL.md`](SKILL.md) explains the convention). Live indexes that list every page:
+Read official Unity docs locally via `getstream docs` first (zero web fetches):
 
-```
-https://getstream.io/cli/docs/chat-unity.md
-https://getstream.io/cli/docs/video-unity.md
+```bash
+d=$(getstream docs chat/unity)          # Chat Unity C# docs (browse $d/INDEX.md)
+v=$(getstream docs video/unity)         # Video Unity C# docs (browse $v/INDEX.md)
+getstream docs search chat/unity "<symbol>" --limit 6
+getstream docs search video/unity "<symbol>" --limit 6
 ```
 
-Fetch at most 3 pages per request. Cite what you used. Do not guess paths - if it is not below, use the index.
+Read at most 3 pages per request inside `$d/` or `$v/` (only fall back to `https://getstream.io/...md` if the `getstream` CLI is unavailable). Cite what you used. Do not guess paths - if it is not below, check `$d/INDEX.md`.
 
 ---
 
@@ -32,7 +34,7 @@ The **Video** table needs no such column: all 22 Video Unity pages are Unity-fir
 
 # Chat
 
-Prefix every path with `https://getstream.io/chat/docs/unity` unless stated otherwise.
+Paths below map to files inside `$d` (`d=$(getstream docs chat/unity)`).
 
 ## Start here
 
@@ -166,7 +168,7 @@ Read before scaling a vertical ([`RULES.md`](RULES.md) "Mindful API usage").
 
 # Video
 
-Prefix every path with `https://getstream.io/video/docs/unity` unless stated otherwise. All 22 pages are Unity C#.
+Paths below map to files inside `$v` (`v=$(getstream docs video/unity)`). All 22 pages are Unity C#.
 
 ## Start here
 

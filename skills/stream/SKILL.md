@@ -1,6 +1,6 @@
 ---
 name: stream
-description: "Stream overview, CLI, and router for Chat, Video, Feeds, Moderation, and Agents. Use for any Stream task: building or integrating Stream into web, iOS, Android, React Native, Flutter, Unity, or Unreal apps, building voice or text AI agents with Stream Agents, querying Stream data, running getstream CLI commands, looking up Stream SDK docs, migrating (from Sendbird, Feeds v2 to v3, or a legacy server-side SDK to the generated one), or security-auditing an SDK or library. Routes to the right skill."
+description: "Stream overview, CLI, and router for Chat, Video, Feeds, Moderation, and Agents. Use for any Stream task: building or integrating Stream into web, iOS, Android, React Native, Flutter, Unity, or Unreal apps, building voice or text AI agents with Stream Agents, building server backends, querying Stream data, running getstream CLI commands, looking up Stream SDK docs, migrating (from Sendbird, Feeds v2 to v3, or a legacy server-side SDK to the generated one), or security-auditing an SDK or library. Routes to the right skill."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -12,88 +12,95 @@ metadata:
 
 Stream (getstream.io) provides APIs for:
 
-- Agents: fast, sovereign voice, video, and text AI agents (open source).
-- In-app chat.
-- Video/audio calling edge network.
-- Activity feeds at high scalability.
-- Moderation: dashboard plus AI models (decision models, LLMs, classifiers, and moderation agents).
+- **Agents:** fast, sovereign voice, video, and text AI agents (open source).
+- **Chat:** in-app messaging across mobile, web, and game engines.
+- **Video:** realtime video/audio calling, ringing, audio rooms, and livestreaming.
+- **Activity Feeds:** high-scale v3 timelines, comments, reactions, and follow graphs.
+- **Moderation:** dashboard plus AI classifiers, blocklists, decision models, and moderation agents.
 
-All products have SDKs for React, React Native, iOS (Swift), Android (Kotlin), Flutter, and server languages (plus Unity and Unreal for Chat/Video).
+## CLI Workflow (`getstream <cmd> -h` for flags)
 
-## CLI
-
-Install or update the CLI:
+Install or update:
 
 ```bash
 curl -fsSL https://getstream.io/cli.sh | bash
 getstream update
 ```
 
-If the user has no Stream account or credentials yet, provision a temporary guest organization and app with $5 in Agents credit (no login required), and write its API key (and secret for server targets) into the project's env file:
+### Auth, Guest Provisioning & Project Setup
 
 ```bash
-getstream init --guest       # temporary guest org + app with $5 Agents credit; claim later with `getstream login --reclaim`
-getstream env --target web   # writes STREAM_API_KEY + STREAM_API_SECRET to .env (see `getstream env -h` for vite, next, expo, ios, android, flutter)
+# No Stream account yet (temporary guest org + app with $5 Agents credit):
+getstream init --guest         # creates throw-away guest app; reclaim later with `getstream login --reclaim`
+getstream login --guest        # guest account session; adopt apps later with `getstream claim`
+getstream claim                # move guest account apps into a full Stream account (--new or --org <id>)
+getstream login --reclaim      # adopt guest apps created by `getstream init --guest`
+
+# Existing Stream account & project lifecycle:
+getstream login                # browser sign-in
+getstream logout               # clear credentials on this device
+getstream status               # confirm logged-in user, org, and linked app
+getstream init                 # link this directory to a Stream app (--app-id <id>)
+getstream open                 # open the linked app in the Stream Dashboard
+getstream env --target web     # write API key (and secret for server targets: web, next, vite, expo, ios, android, flutter)
+getstream token <user_id> --ttl 2h   # mint a short-lived dev user JWT
+getstream skills               # install/update Stream agent skills
 ```
 
-For an iOS app on Stream Agents, `getstream init --sdk swift-ios --template text` (or `--template voice`), with `--guest` or in a linked project, writes a starter SwiftUI Xcode project in `ios/` that builds as written. Never hand-write a `project.pbxproj`; see stream-swift skill.
+For an iOS Stream Agents app, `getstream init --sdk swift-ios --template text` (or `--template voice`) writes a working SwiftUI Xcode project in `ios/`. Never hand-write a `project.pbxproj`; see `stream-swift` skill.
 
-Tell the user when you use a guest app: `getstream init --guest` saves a one-time claim URL so they can adopt the app into their own Stream account later with `getstream login --reclaim`, keeping the same credentials and data.
+Tell the user whenever you provision a guest app so they know they can adopt it later with `getstream claim` or `getstream login --reclaim` without losing credentials or data.
 
-For an existing Stream account:
+### Data Queries, Live Dev & Agents Ops
 
 ```bash
-getstream login   # opens dashboard for the user to sign in
-getstream status  # confirm login and linked app
-getstream init    # link this directory to an app
+getstream api <Method> --request '<json>' --jq '<expr>'   # call any Stream API (e.g. QueryChannels, GetActiveCallsStatus, QueryMessageFlags)
+getstream import chat|feeds|status|list                   # upload and monitor Chat/Feeds data imports
+getstream ingress rtmp|srt|whip --cid <type:id> --user <id> --ttl 1h   # signed livestream publish URL (--obs for OBS)
+getstream webhook --port 3000 --path /webhooks/stream --event message.new   # tunnel live webhooks to localhost
+getstream agents init|sync|import|test|simulate|credit|tools|connectors|connections|mcp|routers|api
 ```
 
-### Local docs (preferred over web fetches)
+## Local Docs (CLI First - Zero Web Fetches)
 
-Always fetch docs through `getstream docs` first. Pass a **single-SDK id** so you only read the SDK you need:
+Always read docs through `getstream docs` first. Use a **single-SDK id** (or `getstream docs search`) so you only read the exact page you need:
 
 ```bash
-getstream docs list                    # list available doc ids
-d=$(getstream docs agents/react)       # single-SDK Stream Agents docs (also: react-native, swift, kotlin, flutter, typescript, python, go, ruby, php, dotnet, rust)
-cat "$d/react.md"                      # start with the compact SDK hub (< 7 KB), then check "$d/INDEX.md"
+getstream docs list                                       # list all available doc ids
+d=$(getstream docs <id>)                                  # sync/locate local docs directory
+getstream docs search <id> "<symbol or topic>" --limit 8  # instant ranked file:line hits (when supported)
+cat "$d/INDEX.md"                                         # table of contents for <id>
+getstream docs --feedback "<what was missing or wrong>"   # report doc gaps
 ```
 
-Run `getstream docs --all` only when you need multiple products offline at once.
+### Quick CLI Doc ID Table
 
-## Platform skills and rules
+| Product | Client / UI IDs | Server / API IDs |
+|---|---|---|
+| **Agents** | `agents/react`, `agents/react-native`, `agents/swift`, `agents/kotlin`, `agents/flutter` (start with `$d/<sdk>.md`) | `agents/typescript`, `agents/python`, `agents/go`, `agents/ruby`, `agents/php`, `agents/dotnet`, `agents/rust` |
+| **Chat** | UI: `chat-sdk/react`, `chat-sdk/react-native`, `chat-sdk/ios`, `chat-sdk/android`, `chat-sdk/flutter`  |  Low-level: `chat/react`, `chat/ios-swift`, `chat/android`, `chat/flutter-dart`, `chat/unity`, `chat/unreal` | `chat/node`, `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp` |
+| **Video** | `video/react`, `video/react-native`, `video/ios`, `video/android`, `video/flutter`, `video/unity`, `video/javascript` | `video/api` |
+| **Feeds (v3)** | `activity-feeds/react`, `activity-feeds/react-native`, `activity-feeds/ios`, `activity-feeds/android`, `activity-feeds/flutter`, `activity-feeds/javascript` | `activity-feeds/node`, `activity-feeds/go-golang`, `activity-feeds/python`, `activity-feeds/java`, `activity-feeds/ruby`, `activity-feeds/php`, `activity-feeds/dotnet-csharp` |
+| **Moderation** | End-user flag/mute/ban via Chat/Video/Feeds client SDKs | `moderation/node`, `moderation/go-golang`, `moderation/python`, `moderation/java`, `moderation/ruby`, `moderation/php`, `moderation/dotnet-csharp` |
 
-Route to the matching platform skill (install missing skills with `getstream skills`):
+Previous majors use `<id>/v<major>` (e.g. `chat-sdk/react/v14`, `video/react/v2`). Pass `<id>` positionally (no `--product`/`--sdk` flags). When verifying facts across multiple SDKs whose IDs are in the table above, skip `getstream docs -h`/`list` and batch all `getstream docs search <id> "<query>" --limit 5` calls in a single shell command. Run `getstream docs --all` only when offline access to multiple products is explicitly needed.
 
-- `stream-agents` (**all Stream Agents tasks**: text, voice, and video AI agents across all 12 client and server SDKs, agent folders, tools/RunDispatch, guardrails, evals, connectors/MCP, telephony, routers, self-hosting, and `getstream agents` CLI)
-- `stream-react` (React / Next.js), `stream-react-native` (React Native / Expo), `stream-swift` (iOS), `stream-android` (Kotlin / Compose), `stream-flutter`, `stream-unity`, `stream-unreal`
-- `stream-feeds-migration` (Feeds v2 to v3), `stream-backend` (legacy server SDK migration), `stream-security-audit` (SDK/library security audit)
-- `agents-docs-map.md` (shared Stream Agents docs map and rules; prefer `stream-agents` skill directly)
+## Skill Routing
+
+Route immediately to the matching skill:
+
+- **Stream Agents (all AI assistants, bots, voice/video agents):** `stream-agents` (+ platform `stream-agents.md` for client UI)
+- **Web React / Next.js (default for web):** `stream-react`
+- **React Native / Expo:** `stream-react-native`
+- **Swift / SwiftUI / UIKit / iOS:** `stream-swift`
+- **Kotlin / Android / Jetpack Compose:** `stream-android`
+- **Flutter / Dart:** `stream-flutter`
+- **Unity Engine (C#, Chat + Video):** `stream-unity`
+- **Unreal Engine 5.7/5.8 (C++ / Blueprint, Chat):** `stream-unreal`
+- **Server-side / Backend (greenfield Node/Go/Python/Java/Ruby/PHP/.NET & legacy->OpenAPI migration):** `stream-backend`
+- **Moderation (flagging, review actions, blocklists, automod, webhooks):** Read `moderation.md`
+- **Feeds v2 -> v3 sync mapping:** `stream-feeds-migration`
+- **SDK / library security audit:** `stream-security-audit`
+- **Shared runbooks in this skill:** `cli-shared-rules.md`, `moderation.md`, `integration-review.md`, `two-person-review.md`, `livestream-review.md`, `sendbird-data-migration.md`, `agents-docs-map.md`
 
 Don't edit generated source code (`Code generated`, `generated/`, `*.pb.*`, OpenAPI clients): change its source/config and regenerate, or extend it in a separate file.
-
-## Product starter guides
-
-### Agents / AI chat & voice
-
-Refer to `stream-agents` skill directly (for client UI work, it routes straight to that platform's `stream-agents.md` without loading Chat/Video/Feeds sections). Documentation is the source of truth:
-
-1. **Fetch single-SDK docs:** Run `d=$(getstream docs agents/<sdk>)`. Start with `$d/<sdk>.md` (compact SDK hub) and `$d/INDEX.md`.
-2. **Backend & tools:** Mint user tokens on your server (`$d/auth.md`) and host private server tools via `RunDispatch` (for direct client sessions) or session-scoped `SessionOptions.tools` (for server-opened sessions). List every custom tool in a `tools:` group in `agent.yaml` and sync before opening a session.
-3. **Client UI:** Connect directly to Stream's edge router with the Agents client SDK (never build a custom `/chat` HTTP proxy). Use `AgentSessionView` / `AgentSessionScreen` (`$d/ui.md`) for drop-in UI, or build bespoke designs directly on `AgentSessionState` (`$d/state.md`).
-4. **Verify via CLI:** `getstream agents sync`, `getstream agents test`, `getstream agents simulate`, and `getstream agents credit`.
-
-### In-App Chat (human to human)
-
-Start by reading the tutorial for your platform via `getstream docs`. Client SDKs connect straight to Stream; backend SDKs mint user tokens.
-
-### Moderation
-
-Start from `$(getstream docs moderation)` (and `moderation/<sdk>` for server-side SDKs) to configure policies, classifiers, or moderation agents.
-
-### Realtime Video/Audio
-
-Start by reading the tutorial for your platform via `getstream docs`. Client SDKs connect straight to Stream; backend SDKs mint user tokens.
-
-### Activity Feeds
-
-Start by reading the tutorial for your platform via `getstream docs`. Client SDKs connect straight to Stream; backend SDKs mint user tokens.

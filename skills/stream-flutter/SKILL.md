@@ -19,11 +19,13 @@ Your job is to **orchestrate**: classify the request, point to the *exact* docs 
 
 ## The docs convention (CLI first, web fallback)
 
-Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches, and already filtered to Flutter/Dart:
+Prefer local single-SDK docs via the `getstream` CLI (pass the `<id>` positionally; no `--product`/`--sdk` flags) - faster, zero web fetches, and already filtered to Flutter/Dart:
 
 ```bash
-d=$(getstream docs agents/flutter)     # Stream Agents (Flutter/Dart-only; start with $d/flutter.md + $d/INDEX.md)
-d=$(getstream docs chat-sdk/flutter)   # Chat Flutter (also: video/flutter, activity-feeds/flutter)
+d=$(getstream docs agents/flutter)          # Stream Agents (start with $d/flutter.md + $d/INDEX.md)
+d=$(getstream docs chat-sdk/flutter)        # Chat UI (stream_chat_flutter / _core)
+d=$(getstream docs video/flutter)           # Video (stream_video_flutter)
+d=$(getstream docs activity-feeds/flutter)  # Feeds v3 (stream_feeds)
 ```
 
 When `getstream` is unavailable, every Stream docs page has a Markdown twin (**drop the trailing `/`, add `.md`**):
@@ -32,7 +34,7 @@ When `getstream` is unavailable, every Stream docs page has a Markdown twin (**d
 |---|---|---|
 | Stream Agents (Flutter/Dart-only slice) | `getstream docs agents/flutter` | `https://getstream.io/agents/docs/flutter/llms.txt` |
 | Chat (Flutter SDK: `stream_chat_flutter` + `_core`) | `getstream docs chat-sdk/flutter` | `https://getstream.io/cli/docs/chat-sdk-flutter.md` |
-| Chat (low-level client API reference) | `getstream docs chat/flutter` | `https://getstream.io/cli/docs/chat-flutter-dart.md` |
+| Chat (low-level client API reference) | `getstream docs chat/flutter-dart` | `https://getstream.io/cli/docs/chat-flutter-dart.md` |
 | Video | `getstream docs video/flutter` | `https://getstream.io/cli/docs/video-flutter.md` |
 | Feeds | `getstream docs activity-feeds/flutter` | `https://getstream.io/cli/docs/activity-feeds-flutter.md` |
 
@@ -63,12 +65,7 @@ Bare `/stream-flutter` with no args: list the modes briefly and wait. If it is a
 
 ### Styling-depth flag (orthogonal to the mode)
 
-If the request carries a **target appearance** - a screenshot, a Figma frame, "make it look like WhatsApp / iMessage / Telegram / Slack / <app>" - then **before** feature work, first run the strategy decision below:
-
-- **Components** -> run [`design-matching.md`](design-matching.md): read its **procedure half in full** (everything above the `# Reference` divider - it may span two Reads), then Grep its Reference half per region while implementing.
-- **Custom** (livestream / overlay / bespoke) -> run [`custom-ui.md`](custom-ui.md) instead - same region-by-region rigor, different mechanism.
-
-A reference design is a checklist of regions (header, composer buttons, timestamp + read-receipt placement, bubble shape/tail, date separators, attachments, ...), and most differ from Stream's defaults **structurally**, not just by color. Decompose every region first (with its **dimensions**), then route each to theming or widget replacement ([`RULES.md`](RULES.md) "Design fidelity"). The match is **not done until you run, seed data that triggers every region, compare region by region against the reference on the real navigation path, and iterate** ([`design-matching.md`](design-matching.md) Step 5). Implement every region, the composer included - a region left at the SDK default is a FAIL, not a footnote. Work in batches: ground the pinned SDK version once, read the source you need in one pass, implement all regions, then verify on hot reload.
+If the request carries an explicit **target appearance** (screenshot, Figma frame, "make it look like WhatsApp / iMessage / Telegram / Slack"), run the strategy decision below first: **Components** -> [`design-matching.md`](design-matching.md); **Custom** (livestream / overlay / bespoke) -> [`custom-ui.md`](custom-ui.md). Decompose every region with dimensions, implement all regions including composer in batches, and verify region-by-region ([`design-matching.md`](design-matching.md) Step 5).
 
 ### Chat only: pick the UI strategy first (before any code)
 
