@@ -27,6 +27,14 @@ gemini extensions install https://github.com/GetStream/agent-skills
 
 Then run `/mcp auth getstream` and sign in.
 
+### Antigravity
+
+```bash
+agy plugin install https://github.com/GetStream/agent-skills
+```
+
+Then open `/plugin`, expand **getstream** under Installed, and choose **Sign in**.
+
 ### Any agent, with the Stream CLI
 
 Install the [Stream CLI](https://getstream.io/agent-skills/docs/installation/), then run:

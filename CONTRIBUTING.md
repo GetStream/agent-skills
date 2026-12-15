@@ -1,6 +1,20 @@
 # Contributing
 
-This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code and Cursor plugins, the Gemini CLI extension (`gemini-extension.json`) and the GitHub Copilot plugin (`plugin.json` at the root), so only Stream skills go there. The four manifests carry the same version: bump them together. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code, Cursor, GitHub Copilot and Antigravity plugins and the Gemini CLI extension, so only Stream skills go there. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+
+## Manifests
+
+Each tool reads its own manifest:
+
+| Tool | Manifest | MCP server |
+|---|---|---|
+| Claude Code | `.claude-plugin/plugin.json` | in the manifest |
+| Cursor | `.cursor-plugin/plugin.json` | in the manifest |
+| Gemini CLI | `gemini-extension.json` | in the manifest |
+| GitHub Copilot | `plugin.json` | `mcp.json` |
+| Antigravity | `.antigravity-plugin/plugin.json` | `mcp_config.json` |
+
+The five manifests carry the same version: bump them together. The MCP server URL is in each row: change it in all of them. `mcp.json` and `mcp_config.json` look alike but serve different tools, so keep both.
 
 ## Checking the plugin
 
@@ -11,6 +25,8 @@ CI runs the checks the directory applies to a submission (`.github/workflows/val
 ```bash
 claude plugin validate . --profile directory --strict
 ```
+
+Antigravity has its own validator, not run in CI. `agy plugin validate .` should report no errors. Its three warnings about `AGENTS.md`, `mcp.json` and the root `plugin.json` are expected: those files are for other tools, and Antigravity's packaging does not block on them. Don't move or delete them to clear the warnings.
 
 ## How it works
 
