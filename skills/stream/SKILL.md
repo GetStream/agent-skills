@@ -32,8 +32,6 @@ getstream update
 ```bash
 # No Stream account yet (temporary guest org + app with $5 Agents credit):
 getstream init --guest         # creates throw-away guest app; reclaim later with `getstream login --reclaim`
-getstream login --guest        # guest account session; adopt apps later with `getstream claim`
-getstream claim                # move guest account apps into a full Stream account (--new or --org <id>)
 getstream login --reclaim      # adopt guest apps created by `getstream init --guest`
 
 # Existing Stream account & project lifecycle:
@@ -49,7 +47,7 @@ getstream skills               # install/update Stream agent skills
 
 For an iOS Stream Agents app, `getstream init --sdk swift-ios --template text` (or `--template voice`) writes a working SwiftUI Xcode project in `ios/`. Never hand-write a `project.pbxproj`; see `stream-swift` skill.
 
-Tell the user whenever you provision a guest app so they know they can adopt it later with `getstream claim` or `getstream login --reclaim` without losing credentials or data.
+Tell the user whenever you provision a guest app so they know they can adopt it later with `getstream login --reclaim` without losing credentials or data.
 
 ### Data Queries, Live Dev & Agents Ops
 
