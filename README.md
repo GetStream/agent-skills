@@ -19,6 +19,14 @@ Then run `/mcp` and sign in to the `getstream` server.
 
 Open **Customize**, search for Stream, and select **Install**. Sign in to the `getstream` MCP server when Cursor asks.
 
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/GetStream/agent-skills
+```
+
+Then run `/mcp auth getstream` and sign in.
+
 ### Any agent, with the Stream CLI
 
 Install the [Stream CLI](https://getstream.io/agent-skills/docs/installation/), then run:
