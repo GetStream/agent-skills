@@ -1,6 +1,6 @@
 {
   "name": "getstream",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Build with Stream Chat, Video, Feeds, and Moderation: scaffold apps, add Stream to existing projects, and query and manage your Stream apps through the Stream MCP server.",
   "mcpServers": {
     "getstream": {
