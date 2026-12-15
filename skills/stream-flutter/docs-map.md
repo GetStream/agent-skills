@@ -2,15 +2,15 @@
 
 Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches, and already filtered to Flutter/Dart:
 
-| Product | CLI doc id (preferred) | Web fallback prefix (append `<path>`) |
+| Product | CLI doc id (preferred) | Fast symbol search |
 |---|---|---|
-| Chat - Flutter SDK (`stream_chat_flutter` UI + `stream_chat_flutter_core`) | `getstream docs chat-sdk/flutter` | `https://getstream.io/chat/docs/sdk/flutter/` |
-| Chat - low-level client API reference (`stream_chat`) | `getstream docs chat/flutter-dart` | `https://getstream.io/chat/docs/flutter-dart/` |
-| Video (`stream_video_flutter`) | `getstream docs video/flutter` | `https://getstream.io/video/docs/flutter/` |
-| Feeds (`stream_feeds`) | `getstream docs activity-feeds/flutter` | `https://getstream.io/activity-feeds/docs/flutter/` |
-| Stream Agents (`stream_agents_ui`, `stream_agents_voice`) | `getstream docs agents/flutter` | `https://getstream.io/agents/docs/flutter/` |
+| Chat - Flutter SDK (`stream_chat_flutter` UI + `stream_chat_flutter_core`) | `getstream docs chat-sdk/flutter` | `getstream docs search chat-sdk/flutter "<symbol>" --limit 6` |
+| Chat - low-level client API reference (`stream_chat`) | `getstream docs chat/flutter-dart` | `getstream docs search chat/flutter-dart "<symbol>" --limit 6` |
+| Video (`stream_video_flutter`) | `getstream docs video/flutter` | `getstream docs search video/flutter "<symbol>" --limit 6` |
+| Feeds (`stream_feeds`) | `getstream docs activity-feeds/flutter` | `getstream docs search activity-feeds/flutter "<symbol>" --limit 6` |
+| Stream Agents (`stream_agents_ui`, `stream_agents_voice`) | `getstream docs agents/flutter` | `getstream docs search agents/flutter "<symbol>" --limit 6` |
 
-Run `d=$(getstream docs <id>)` once per product, then read `$d/<path>` below (or `$d/INDEX.md` for anything not listed). Read at most 3 pages per request and cite what you used. Do not guess paths - if it is not below, check `$d/INDEX.md`.
+Run `d=$(getstream docs <id>)` once per product and read `$d/<path>` below (`$d/INDEX.md` if unlisted). Read at most 3 pages per request and cite what you used. (Web fallback only if CLI is unavailable: `https://getstream.io/docs/llms.txt`.)
 
 Chat has **two doc trees**: the Flutter SDK (`chat-sdk/flutter` - widgets, core controllers, guides) and the low-level client reference (`chat/flutter` - the full client capability surface: channels, messages, members, permissions).
 

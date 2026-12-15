@@ -15,7 +15,7 @@ Don't write Stream SDK code from memory. Read local single-SDK docs via `getstre
 ```bash
 d=$(getstream docs chat-sdk/react-native)
 cat "$d/INDEX.md"
-getstream docs search chat-sdk/react-native "ChannelList" --limit 6   # when supported
+getstream docs search chat-sdk/react-native "ChannelList" --limit 6
 ```
 
 - **Client & UI:** `chat-sdk/react-native` (UI), `chat/react-native` (low-level client/filters/permissions), `video/react-native`, `activity-feeds/react-native`, `agents/react-native`.

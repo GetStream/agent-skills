@@ -314,7 +314,7 @@ The SDK implements **device registration** only - `AddDevice(DeviceId, EPushProv
 - **Real device only** - push never fires on a simulator.
 - Getting the platform device token in Unreal is engine-level work (`UGameplayStatics`/platform delegates or an ancillary plugin), not something the Stream plugin does for you. Say so rather than implying `AddDevice` obtains the token itself.
 
-Route the server-side config to `https://getstream.io/chat/docs/unreal/push-introduction.md` and `.../push-devices.md` (which does carry Unreal code), and see [`docs-map.md`](docs-map.md).
+Route the server-side config to `$(getstream docs chat/unreal)/push-introduction.md` and `push-devices.md` (which carry Unreal code), and see [`docs-map.md`](docs-map.md).
 
 ---
 

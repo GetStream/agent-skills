@@ -23,7 +23,7 @@ Always read local Unreal Chat docs through `getstream docs` first:
 
 ```bash
 d=$(getstream docs chat/unreal)                        # Chat Unreal docs (start with $d/INDEX.md)
-getstream docs search chat/unreal "ConnectUser"        # fast targeted lookup (when supported)
+getstream docs search chat/unreal "ConnectUser"        # fast targeted lookup
 cat "$d/INDEX.md"
 ```
 

@@ -17,7 +17,7 @@ When an app uses **both** SDKs, several names collide and cause "Ambiguous use o
 | SwiftUI wrapper | `StreamChat` (`StreamChatSwiftUI`) | `StreamVideoUI` (`StreamVideoSwiftUI`) |
 | `ViewFactory`, `@Injected`, `InjectionKey`, `InjectedValues` | `StreamChatSwiftUI` | `StreamVideoSwiftUI` (same names) |
 
-**Fix: file isolation.** Never import both SDKs in one file. Put each SDK's setup in its own service file (`ChatService.swift` imports only Chat; `VideoService.swift` imports only Video); the `App`/`AppDelegate` imports neither and just calls both services. `StreamVideoUIKit` depends on `StreamVideoSwiftUI`, so the same rule applies to UIKit combined apps. Same API key, same JWT, same user id work for both products. Docs: Chat side [video-integration](https://getstream.io/chat/docs/sdk/ios/guides/video-integration.md), Video side [chat-integration](https://getstream.io/video/docs/ios/advanced/chat-integration.md).
+**Fix: file isolation.** Never import both SDKs in one file. Put each SDK's setup in its own service file (`ChatService.swift` imports only Chat; `VideoService.swift` imports only Video); the `App`/`AppDelegate` imports neither and just calls both services. `StreamVideoUIKit` depends on `StreamVideoSwiftUI`, so the same rule applies to UIKit combined apps. Same API key, same JWT, same user id work for both products. Docs: Chat side `$(getstream docs chat-sdk/ios)/guides/video-integration.md`, Video side `$(getstream docs video/ios)/advanced/chat-integration.md`.
 
 ### SwiftUI lifecycle
 

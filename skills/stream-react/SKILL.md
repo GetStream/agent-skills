@@ -11,10 +11,11 @@ metadata:
 ## Docs
 
 Don't write Stream SDK code from memory. APIs change between majors, so your
-memory is stale. Read the docs first, via the `getstream docs` command:
+memory is stale. Read the docs first via `getstream docs`:
 
 ```bash
-cat $(getstream docs chat-sdk/react)/INDEX.md
+getstream docs search chat-sdk/react "<symbol or topic>" --limit 6   # fast direct jump
+d=$(getstream docs chat-sdk/react)                                   # full archive + $d/INDEX.md
 ```
 
 Client and UI: chat-sdk/react, video/react, activity-feeds/react, agents/react.
@@ -120,39 +121,7 @@ Feeds:
 
 Video:
 
-- Before writing Video code, read `advanced/integration-best-practices.md` in
-  the installed major's docs. Common mistakes:
-  - Rebuilding UI the SDK ships. Use `SpeakerLayout` or `PaginatedGridLayout`
-    with `CallControls`, and `LivestreamPlayer` for viewers.
-  - A lobby without `VideoPreview`. Camera and microphone state set before
-    `join()` carries into the call.
-  - Polling for the live or ended state, or for recordings. Load once with
-    `call.get()`, then read `useIsCallLive()`, `useCallEndedAt()`, and call
-    events. A recording is ready on `call.recording_ready` (a call event and a
-    webhook); list once with `call.listRecordings()`, never on a timer.
-  - Raise hand as a reaction or a custom event. It is a permission request:
-    `useRequestPermission()` for the participant, `PermissionRequests` for the
-    approver. Approving needs `update-call-permissions`: on the built-in
-    `default` and `livestream` types only the call's creator and admins have
-    it. See `guides/reactions.md`.
-  - Muting a hand-built list of user ids. `muteAllUsers('audio')` mutes
-    everyone but you, on the server. `muteOthers('audio')` sends only the
-    remote participants this client sees publishing, a list truncated on large
-    calls.
-  - A hand-rolled exit screen, or one that checks "ended" first. A kick and a
-    block also set `endedAt`. Check in order: blocked
-    (`useCallBlockedUserIds()` holds your id), kicked (a `call.kicked_user`
-    listener for your id), then ended (`useCallEndedAt()`, `useCallEndedBy()`).
-    `kickUser({ block: true })` sends only `call.blocked_user`.
-  - No way to remove someone, or only `kickUser()`, which lets them rejoin.
-    Call `call.blockUser({ user_id })`, then remove the member. Blocking ends
-    the session, refuses later joins (call tokens too), and sends
-    `call.blocked_user`. Removal alone reads as an ended call to the client.
-  - Chat over custom events. Chat next to a call is a Stream Chat channel.
-  - Counting or listing with `useParticipants()`, which is truncated at 250.
-    Use `useParticipantCount()`, and call members for a roster.
-- Call-type setting changes don't apply to existing calls - test with a fresh
-  call id.
+- Before writing Video code, read [`video-mistakes.md`](video-mistakes.md) and `advanced/integration-best-practices.md` in the installed major's docs (`SpeakerLayout`/`PaginatedGridLayout` + `CallControls`, `VideoPreview` lobby, event-driven state instead of polling, `useParticipantCount()`, block/kick/ended exit ordering).
 
 Moderation:
 
@@ -224,33 +193,6 @@ bundle.
 
 ## Other skills
 
-This skill covers Stream. For general React and Next.js work, use these skills
-if they're installed:
+For general React/Next.js work, also use `vercel-react-best-practices` and `vercel-composition-patterns` if installed (do not install them yourself; mention `npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices --skill vercel-composition-patterns` once in the summary if missing). For Next.js APIs, read `node_modules/next/dist/docs/`.
 
-- vercel-react-best-practices: performance - request waterfalls, bundle size,
-  re-renders, data fetching.
-- vercel-composition-patterns: the app's own component APIs - compound
-  components, context providers, React 19 changes.
-
-For Next.js APIs, read the docs that ship with the installed version in
-`node_modules/next/dist/docs/` (`next dev` on 16.3+ also writes an AGENTS.md
-pointing there), not memory.
-
-Where general advice conflicts with this skill, this skill wins for Stream
-code:
-
-- Stream components and client hooks run in `'use client'` modules. Keep pages
-  and layouts as server components where you can, and put the Stream subtree in
-  a client component.
-- Create clients as described in Building, even if a performance rule suggests
-  restructuring the effect or memoizing differently.
-- Customize Stream UI through its documented overrides (`WithComponents`,
-  props, hooks), not by rebuilding it as your own compound components.
-  Defaults to keep applies.
-
-If these skills aren't installed, carry on without them. Don't install skills
-yourself; mention them once in the final summary:
-
-```bash
-npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices --skill vercel-composition-patterns
-```
+Where general advice conflicts, this skill wins for Stream code: keep Stream components/hooks inside `'use client'` subtrees, create Stream clients as specified in Building, and customize via Stream overrides (`WithComponents`, props, hooks) while preserving Defaults to keep.

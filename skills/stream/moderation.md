@@ -9,7 +9,7 @@ Pick your server language's single-SDK archive:
 ```bash
 d=$(getstream docs moderation/node)          # also: moderation/python, moderation/go-golang, moderation/java, moderation/ruby, moderation/php, moderation/dotnet-csharp
 cat "$d/INDEX.md"
-# Fast symbol/topic lookup when supported:
+# Fast symbol/topic lookup:
 getstream docs search moderation/node "webhook" --limit 6
 ```
 

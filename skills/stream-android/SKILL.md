@@ -9,190 +9,58 @@ metadata:
 
 # Stream Android - skill router + execution flow
 
-**Rules:** Read **[`RULES.md`](RULES.md)** once per session - every non-negotiable rule is stated there.
+**Rules:** Read **[`RULES.md`](RULES.md)** once per session before writing code.
 
-## Docs (CLI First - Exact IDs Only)
+## 1. Docs (CLI First - Exact IDs Only)
 
-Always read live Android docs via `getstream docs` (pass ONLY these exact IDs - never append sub-paths like `/compose/overview`; read files inside `$d/`):
+Always read live Android docs via `getstream docs` (pass ONLY these exact IDs - never append sub-paths like `/compose/overview`) and jump directly to symbols with `getstream docs search`:
 
 ```bash
+getstream docs search chat-sdk/android "<symbol or topic>" --limit 6
 d=$(getstream docs chat-sdk/android)            # Chat Android UI (Compose & XML, v7)
 c=$(getstream docs chat/android)                # Chat low-level client/API reference
 v=$(getstream docs video/android)               # Video Android (Compose & core)
 f=$(getstream docs activity-feeds/android)      # Activity Feeds v3 Android
 a=$(getstream docs agents/kotlin)               # Stream Agents Kotlin-only slice
-getstream docs search chat-sdk/android "ChannelsScreen" --limit 6   # when supported
 ```
 
-See [`references/DOCS.md`](references/DOCS.md) for versioned IDs and lookup order.
+Versioned IDs and fallback manifests: [`references/DOCS.md`](references/DOCS.md). Maven setup (`stream-io-repo.com`): [`references/MAVEN-REPOSITORY.md`](references/MAVEN-REPOSITORY.md).
 
----
+## 2. Step 0: Intent Classifier (Always First)
 
-## Step 0: Intent classifier (mandatory first - never skip)
+Resolve the track from the user's words alone before probing files:
 
-Before any tool call, decide the **track** from the user's input alone - no probes first.
+| Signal | Track | Modules |
+|---|---|---|
+| Explicit SDK/product token, "docs", "how do I {X}?", "what does {Composable/View} do?" | **C - Reference** | [`sdk.md`](sdk.md) + product reference below |
+| "Build a new Android / Compose app" + Stream product | **A - New app** | [`credentials.md`](credentials.md) -> Project signals -> [`builder.md`](builder.md) + [`sdk.md`](sdk.md) |
+| "Add/integrate Stream into this app" / follow-up UI work | **B - Existing app** | [`credentials.md`](credentials.md) -> Project signals -> [`builder.md`](builder.md) + [`sdk.md`](sdk.md) |
+| "Install Stream packages / wire auth only" | **D - Bootstrap** | [`credentials.md`](credentials.md) -> Project signals -> [`builder.md`](builder.md) + [`sdk.md`](sdk.md) (stop after wiring) |
+| AI assistant / copilot / voice agent / Stream Agents / `getstream agents` | **A/B/C** + Agents | [`stream-agents.md`](stream-agents.md) + `getstream docs agents/kotlin` (never `stream-chat-android-ai-compose`) |
+| "Review / audit my integration" / "ready for production?" | **R - Review (read-only)** | Skip credentials; stream skill's `integration-review.md` + [`integration-review.md`](integration-review.md) |
 
-### Signals -> track
+- **Orthogonal flags:** Target appearance (screenshot/Figma/"like WhatsApp/Slack") -> [`design-matching.md`](design-matching.md). Sendbird migration -> [`sendbird-migration.md`](sendbird-migration.md) (offers shared `sendbird-data-migration.md` after verification).
+- **Bare `/stream-android`:** list tracks briefly and wait. If ambiguous between build vs reference, ask once: *"Do you want me to wire this into the project, or just map the Android SDK pattern and files?"*
 
-| Signal in user input | Track |
-|---|---|
-| Explicit product/framework token: `Chat Compose`, `Chat XML`, `Video Android`, `Video Compose`, `Feeds Android`, `Feeds Compose`, etc. | **C - Reference lookup** |
-| Words "docs" or "documentation" around Stream Android/Compose work | **C - Reference lookup** |
-| "How do I {X} in Compose/XML/Android?", "What does {SDK type/Composable/View/Fragment} do?" | **C - Reference lookup** |
-| "Build me a new Android app", "create a Compose app", "new Android app" + Stream product | **A - New app** |
-| "Add/integrate Stream into this app", "wire Chat/Video/Feeds into my Android project" | **B - Existing app** |
-| "Install Stream packages", "set up Stream in Android Studio", "wire auth/token flow" with no broader feature request | **D - Bootstrap / setup** |
-| "Build a ChatGPT-style app", "add an AI assistant / support bot / copilot", "stream the LLM response", "thinking indicator", "stop generating", "voice input to the AI", "voice agent", "show the reasoning / tool calls", "ask before the agent acts", "let the agent use the phone", "generative UI", "past conversations", Stream Agents, `getstream agents`, LangChain, Vercel AI SDK | **A** (new app) or **B** (existing app), then run [`stream-agents.md`](stream-agents.md) for the integration step: every AI feature is built on Stream Agents with its Compose UI, never on `stream-chat-android-ai-compose`; **C** if the user only asks how one Agents view or API works (stream skill's agents-docs-map.md finds its page) |
-| Request carries a **target appearance** - a screenshot, a Figma frame, or "make the chat look like WhatsApp / Telegram / Slack / \<app\>" | **B (or A)** + the **styling-depth flag** below -> [`design-matching.md`](design-matching.md) |
-| "Migrate from Sendbird", "replace the Sendbird Chat SDK with Stream", "we're switching off Sendbird / SendbirdUIKit / uikit-compose" | **B** + the **migration flag** below -> [`sendbird-migration.md`](sendbird-migration.md) |
-| "Review / audit / check my Stream integration", "is this ready for production?", "prepare for the integration review" | **R - Integration review** (read-only) |
-| Bare `/stream-android` with no args | List the tracks briefly and wait |
+## 3. Step 0.5 & Project Signals (Tracks A, B, D Only)
 
-### Disambiguation flow
-
-If the request is ambiguous between **build/integrate** and **reference lookup**, ask one short question and wait:
-
-> Do you want me to wire this into the project, or just map the Android SDK pattern and files?
-
-### After classification
-
-- **Tracks A, B, D** -> run **Step 0.5 (credentials)** first, **then Project signals** once per session, then continue in [`builder.md`](builder.md) and [`sdk.md`](sdk.md). Do not probe the project before credentials.
-- **Track C** -> skip both steps if the product + UI layer are explicit. Only run Project signals on demand if the SDK or UI layer is ambiguous.
-- **Track R** -> skip credentials and Project signals (the review locates the integration itself); follow stream skill's integration-review.md with [`integration-review.md`](integration-review.md) for the Android checks. Report first; change code only if asked.
-
-### Migration & styling-depth flags (orthogonal to the track)
-
-- **Sendbird migration:** Run [`sendbird-migration.md`](sendbird-migration.md) on top of Track B (detects Compose/XML/custom shape, preserves navigation, handles gaps explicitly, offers shared `sendbird-data-migration.md` after code verification).
-- **Target appearance (screenshot / Figma / "make it look like WhatsApp/Slack"):** Run [`design-matching.md`](design-matching.md) before UI code (decompose every region with dimensions, route to `StreamDesign` tokens or `ChatComponentFactory` slots, preserve composite slot sub-features, verify all regions including composer).
----
-
-## Step 0.5: Credentials, token, and seed data (tracks A, B, D only)
-
-**Order:** intent classification -> **Step 0.5 (this step)** -> Project signals probe -> track work. Do this **before** running the Project signals shell command, even if a track table below lists "Detect" as phase 1. Run **once per session** for tracks A, B, and D. Skip for Track C.
-
-Follow [`credentials.md`](credentials.md) to:
-
-- collect the Stream API key from the dashboard (or from the user)
-- generate a user token via the Stream CLI (or accept one from the user)
-- run any product-specific setup (Chat: optionally seed channels; Feeds: confirm feed groups; Video: nothing - calls are ephemeral)
-
-Wire the API key from `getstream env`'s output (e.g. `BuildConfig.STREAM_API_KEY`) and use the real user token in code snippets - never placeholder strings. If a track A/B/D task reaches code work and credentials haven't been collected yet, return to `credentials.md` before continuing.
-
----
-
-## Project signals (tracks A/B/D - once per session; Track C on demand only)
-
-Read-only local probe. Use it to detect whether the user is in an Android Studio / Gradle project, a Kotlin module, or an empty directory.
+1. **Credentials first ([`credentials.md`](credentials.md)):** collect API key (`getstream env` -> `BuildConfig.STREAM_API_KEY`), mint dev token (`getstream token`), and confirm product setup before probing the repo. Skip for Tracks C & R.
+2. **Project signals (once per session):**
 
 ```bash
 bash -c 'echo "=== GRADLE ROOT ==="; find . -maxdepth 2 \( -name "settings.gradle.kts" -o -name "settings.gradle" -o -name "build.gradle.kts" -o -name "build.gradle" \) -print 2>/dev/null; echo "=== APP MODULES ==="; find . -maxdepth 3 -type f \( -name "build.gradle.kts" -o -name "build.gradle" \) -path "*/*/build.gradle*" -print 2>/dev/null; echo "=== VERSION CATALOG ==="; find . -maxdepth 3 -name "libs.versions.toml" -print 2>/dev/null; echo "=== MANIFESTS ==="; find . -maxdepth 4 -name "AndroidManifest.xml" -print 2>/dev/null; echo "=== EMPTY ==="; test -z "$(ls -A 2>/dev/null)" && echo "EMPTY_CWD" || echo "NON_EMPTY"'
 ```
 
-Hold the result in conversation context. Don't re-run it unless the user changes directory or the project shape clearly changed.
+If no Gradle project exists, tell the user to create the app in Android Studio first.
 
-Use the result to produce a **one-line status**, for example:
+## 4. Product Reference Modules
 
-- `Compose app detected - app/build.gradle.kts - libs.versions.toml present - ready for Stream wiring`
-- `Multi-module Gradle project detected - preserve existing module layout`
-- `XML / View-based app detected - keep current UI layer unless the user asks to migrate`
-- `No Gradle project found - user needs to create the app in Android Studio first`
+Load **only** the single core module matching the user's product and UI layer (shared lifecycle/auth lives in [`sdk.md`](sdk.md); full track phases live in [`builder.md`](builder.md)). Open a `*-blueprints.md` section **only** when scaffolding multi-screen UI navigation, custom sheets, or screen-level layout structure (never pre-load multiple blueprint files at once):
 
----
+- **Chat + Compose:** [`references/CHAT-COMPOSE.md`](references/CHAT-COMPOSE.md) *(multi-screen UI blueprints: [`references/CHAT-COMPOSE-blueprints.md`](references/CHAT-COMPOSE-blueprints.md))*
+- **Chat + XML:** [`references/CHAT-XML.md`](references/CHAT-XML.md) *(multi-screen UI blueprints: [`references/CHAT-XML-blueprints.md`](references/CHAT-XML-blueprints.md))*
+- **Video + Compose:** [`references/VIDEO-COMPOSE.md`](references/VIDEO-COMPOSE.md) *(multi-screen UI blueprints: [`references/VIDEO-COMPOSE-blueprints.md`](references/VIDEO-COMPOSE-blueprints.md))*
+- **Feeds + Compose (headless SDK, no pre-built UI):** [`references/FEEDS-COMPOSE.md`](references/FEEDS-COMPOSE.md) *(multi-screen UI blueprints: [`references/FEEDS-COMPOSE-blueprints.md`](references/FEEDS-COMPOSE-blueprints.md))*
+- **Stream Agents:** [`stream-agents.md`](stream-agents.md) + `getstream docs agents/kotlin`
 
-## Module map
-
-| Track | Module(s) |
-|---|---|
-| A - New app | [`builder.md`](builder.md) + [`sdk.md`](sdk.md) + relevant reference files |
-| B - Existing app | [`builder.md`](builder.md) + [`sdk.md`](sdk.md) + relevant reference files |
-| C - Reference lookup | [`sdk.md`](sdk.md) + relevant reference files |
-| D - Bootstrap / setup | [`builder.md`](builder.md) + [`sdk.md`](sdk.md) |
-| R - Integration review | stream skill's integration-review.md + [`integration-review.md`](integration-review.md) |
-
----
-
-## Reference layout
-
-Live documentation is looked up via `getstream docs <id>` (preferred) or the `llms.txt` manifests in **[`references/DOCS.md`](references/DOCS.md)** - the entrypoint for guides and surfaces this pack does not bundle. Stream's Maven repository (`stream-io-repo.com`: setup, versions, troubleshooting) is in **[`references/MAVEN-REPOSITORY.md`](references/MAVEN-REPOSITORY.md)**. The AI runbook (assistants, support bots, voice agents on Stream Agents) lives in **[`stream-agents.md`](stream-agents.md)**; it reads the Kotlin-only Agents docs (`d=$(getstream docs agents/kotlin)`) through stream skill's `agents-docs-map.md`.
-
-Shared Android/Kotlin patterns live in **[`sdk.md`](sdk.md)**. The curated procedure for reproducing a
-**reference design** with the pre-built Compose components (the region -> `ChatComponentFactory`-slot map
-and the build/verify loop) lives in **[`design-matching.md`](design-matching.md)** - loaded via the
-styling-depth flag above, on top of whichever track applies.
-
-Product and UI-layer specifics live under **`references/`** using a flat naming scheme that can grow with the full Stream Android surface:
-
-- **Reference:** `references/<PRODUCT>-<UI_LAYER>.md`
-- **Blueprints:** `references/<PRODUCT>-<UI_LAYER>-blueprints.md`
-
-Current extracted modules:
-
-- **Chat + Compose:** [`references/CHAT-COMPOSE.md`](references/CHAT-COMPOSE.md) + [`references/CHAT-COMPOSE-blueprints.md`](references/CHAT-COMPOSE-blueprints.md)
-- **Chat + XML:** [`references/CHAT-XML.md`](references/CHAT-XML.md) + [`references/CHAT-XML-blueprints.md`](references/CHAT-XML-blueprints.md)
-- **Video + Compose:** [`references/VIDEO-COMPOSE.md`](references/VIDEO-COMPOSE.md) + [`references/VIDEO-COMPOSE-blueprints.md`](references/VIDEO-COMPOSE-blueprints.md)
-- **Feeds + Compose:** [`references/FEEDS-COMPOSE.md`](references/FEEDS-COMPOSE.md) + [`references/FEEDS-COMPOSE-blueprints.md`](references/FEEDS-COMPOSE-blueprints.md)
-
-> **Feeds has no pre-built UI components.** `FEEDS-COMPOSE.md` covers the headless data SDK (FeedsClient, FeedState, ActivityState); `FEEDS-COMPOSE-blueprints.md` is custom Composable scaffolding driven by those state flows. Load both for any Feeds request.
-
-Future Android product coverage should stay in this naming family instead of creating more top-level skills.
-
-If the requested product/UI layer file is not bundled yet, say so plainly, then look the topic up through the manifests in [`references/DOCS.md`](references/DOCS.md) and fetch the page before writing code or answering ([`RULES.md`](RULES.md) "Reference discipline"), alongside `sdk.md` for the shared Android patterns.
-
----
-
-## Track A - New app
-
-**Full detail:** [`builder.md`](builder.md) - use the **new-project path**.
-
-| Phase | Name | What you do |
-|---|---|---|
-| **A1** | Detect | After **Step 0.5 (credentials)**, run **Project signals**. If there is no Android app yet, tell the user to create one in Android Studio first. |
-| **A2** | Choose lane | Confirm product(s) and UI layer: Compose, XML/Views, or mixed. |
-| **A3** | Install + wire | Follow [`builder.md`](builder.md) + [`sdk.md`](sdk.md), then load only the needed product references. |
-| **A4** | Verify | Confirm Gradle sync, `ChatClient` lifetime, auth, and first rendered screen. |
-
----
-
-## Track B - Existing app
-
-**Full detail:** [`builder.md`](builder.md) - use the **existing-project path**.
-
-| Phase | Name | What you do |
-|---|---|---|
-| **B1** | Detect | After **Step 0.5 (credentials)**, run **Project signals** and inspect the existing app structure before editing. |
-| **B2** | Preserve | Keep the current UI layer, dependency strategy (version catalog vs inline), and navigation setup unless the user asks for a migration. |
-| **B3** | Integrate | Use [`sdk.md`](sdk.md) for shared wiring, then load only the needed product reference files. |
-| **B4** | Verify | Confirm the requested Stream flow builds and renders inside the existing app. |
-
----
-
-## Track C - Reference lookup
-
-Load only the relevant files for the requested product and UI layer.
-
-- Shared lifecycle / auth / state patterns -> [`sdk.md`](sdk.md)
-- Chat Compose setup and gotchas -> [`references/CHAT-COMPOSE.md`](references/CHAT-COMPOSE.md)
-- Chat Compose screen structure -> [`references/CHAT-COMPOSE-blueprints.md`](references/CHAT-COMPOSE-blueprints.md)
-- Chat XML setup and gotchas -> [`references/CHAT-XML.md`](references/CHAT-XML.md)
-- Chat XML screen structure -> [`references/CHAT-XML-blueprints.md`](references/CHAT-XML-blueprints.md)
-- Video Compose setup and gotchas -> [`references/VIDEO-COMPOSE.md`](references/VIDEO-COMPOSE.md)
-- Video Compose call/screen structure -> [`references/VIDEO-COMPOSE-blueprints.md`](references/VIDEO-COMPOSE-blueprints.md)
-- Feeds Compose SDK patterns -> [`references/FEEDS-COMPOSE.md`](references/FEEDS-COMPOSE.md)
-- Feeds Compose blueprints -> [`references/FEEDS-COMPOSE-blueprints.md`](references/FEEDS-COMPOSE-blueprints.md)
-- AI assistants, support bots, voice agents (Stream Agents) -> [`stream-agents.md`](stream-agents.md)
-- Anything not bundled above -> the manifests in [`references/DOCS.md`](references/DOCS.md); fetch the page before answering
-
-If the user asks for a product/UI-layer combo that is not bundled (e.g. Video XML, Feeds XML), say that clearly instead of inventing API details.
-
----
-
-## Track D - Bootstrap / setup
-
-Use when the user wants the install and wiring path more than a feature build:
-
-- run **Step 0.5 (credentials)** first
-- detect the project shape
-- choose Compose vs XML ownership
-- install Stream packages with the project's existing dependency strategy (version catalog or inline)
-- wire auth and `ChatClient` lifetime via [`sdk.md`](sdk.md)
-- stop before product-specific UI if the user only asked for setup
+For unbundled combos (e.g. Video XML, Feeds XML), say so plainly and look up live docs via `getstream docs` / [`references/DOCS.md`](references/DOCS.md).

@@ -35,7 +35,7 @@ Always read local single-SDK docs through `getstream docs` first:
 ```bash
 d=$(getstream docs chat/unity)                          # Chat Unity C# docs (start with $d/INDEX.md)
 d=$(getstream docs video/unity)                         # Video Unity C# docs (start with $d/INDEX.md)
-getstream docs search chat/unity "ConnectUserAsync"     # fast targeted lookup (when supported)
+getstream docs search chat/unity "ConnectUserAsync"     # fast targeted lookup
 getstream docs search video/unity "StreamVideoClient"
 ```
 
@@ -87,9 +87,9 @@ Probe the project when present (`ProjectSettings/ProjectVersion.txt`, `Packages/
 
 Pick the mode and read ONLY the needed module:
 
-- **How-to / reference:** Go straight to `getstream docs chat/unity` or `video/unity` (check `$d/INDEX.md` or `docs-map.md`).
-- **Integrate / New scripts:** Read [`setup.md`](setup.md) + `getstream docs`. If there is no Unity project (`ProjectSettings/ProjectVersion.txt` absent) and the user asks to scaffold a whole Unity project, tell them to create it in Unity Hub first; if they ask for specific scripts (`Assets/Scripts/*.cs`, `Packages/manifest.json`), write those cleanly.
-- **UI work (UGUI / UI Toolkit):** Read [`ui.md`](ui.md).
+- **How-to / reference:** Go straight to `getstream docs chat/unity` or `video/unity` (use `$d/INDEX.md`; open [`docs-map.md`](docs-map.md) only if you need per-page Unity coverage caveats).
+- **Integrate / New scripts:** Read ONLY the matching product setup file - [`setup-chat.md`](setup-chat.md) for Chat or [`setup-video.md`](setup-video.md) for Video (plus `getstream docs`). If there is no Unity project (`ProjectSettings/ProjectVersion.txt` absent) and the user asks to scaffold a whole Unity project, tell them to create it in Unity Hub first; if they ask for specific scripts (`Assets/Scripts/*.cs`, `Packages/manifest.json`), write those cleanly.
+- **UI work (UGUI / UI Toolkit):** Read [`ui.md`](ui.md) only when building UGUI / UI Toolkit views or Video `ParticipantView` track binding.
 - **Build / device / IL2CPP / permissions:** Read [`platforms.md`](platforms.md).
 - **Upgrade:** Chat 4.x -> 5.x (`migration-guide-to-5x.md` in `$d`); Video pre-1.0 (`CHANGELOG.md`).
 
@@ -100,7 +100,9 @@ Always dispose/disconnect clients and leave calls cleanly in `OnDestroy()`, conn
 | File | Purpose |
 |---|---|
 | [`RULES.md`](RULES.md) | Non-negotiable rules + silent Unity pitfalls |
-| [`setup.md`](setup.md) | Version-pinned install, CLI credentials, minimal verified client wiring |
+| [`setup-chat.md`](setup-chat.md) | Chat `.unitypackage` install, credentials, `ChatManager` + `ITokenProvider` |
+| [`setup-video.md`](setup-video.md) | Video UPM install, credentials, `VideoManager` + `JoinCallAsync` |
+| [`setup.md`](setup.md) | Shared Unity project probe & router |
 | [`ui.md`](ui.md) | UGUI / UI Toolkit patterns, track binding, self-preview, pooling |
 | [`platforms.md`](platforms.md) | Android/iOS/WebGL/desktop settings, IL2CPP stripping, Newtonsoft conflict |
 | [`docs-map.md`](docs-map.md) | Feature -> doc page map annotated with Unity-code coverage |
