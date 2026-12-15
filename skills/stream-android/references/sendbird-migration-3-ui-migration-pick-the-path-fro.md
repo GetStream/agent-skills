@@ -284,7 +284,7 @@ The steps above migrate the **code/SDK** - they move **no history**. A migrated 
 **ask** whether to also migrate the Sendbird **data** (users, channels, messages, reactions).
 
 Data migration is **server-side and SDK-independent** (identical for Kotlin/Swift/Flutter/RN), so it
-lives in the shared runbook: [`../stream/sendbird-data-migration.md`](../../stream/sendbird-data-migration.md).
+lives in the shared runbook: the stream skill's sendbird-data-migration.md.
 If the user says yes, **read that file and follow it**.
 
 Do **not** start a data migration unsolicited - it touches production data.

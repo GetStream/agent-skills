@@ -149,7 +149,7 @@ also want to migrate their Sendbird data**:
 
 Data migration is **server-side and SDK-independent** - it is identical whether the client is
 Swift, Kotlin, Flutter, or React - so it lives in a shared, language-agnostic runbook rather
-than here: [`../stream/sendbird-data-migration.md`](../../stream/sendbird-data-migration.md). If
+than here: the stream skill's sendbird-data-migration.md. If
 the user says yes, **read that file and follow it**.
 
 Do **not** start a data migration unsolicited - it touches production data and may incur

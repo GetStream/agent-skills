@@ -1,10 +1,10 @@
 {
   "name": "getstream",
   "displayName": "Stream",
-  "version": "0.3.3",
-  "description": "Build with Stream Agents (text, voice, and video AI agents), Chat, Video, Feeds, and Moderation: scaffold apps, create and deploy AI agents, add Stream to existing projects, and query and manage your Stream apps through the Stream MCP server.",
+  "version": "0.3.4",
+  "description": "Build with Stream Agents (text and voice AI agents), Chat, Video, Feeds, and Moderation: scaffold apps, create and deploy AI agents, add Stream to existing projects, and query and manage your Stream apps through the Stream MCP server.",
   "author": {
-    "name": "GetStream",
+    "name": "Stream",
     "url": "https://getstream.io"
   },
   "homepage": "https://getstream.io",

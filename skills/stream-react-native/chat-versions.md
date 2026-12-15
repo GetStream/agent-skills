@@ -1,6 +1,6 @@
 # Chat React Native SDK majors
 
-Follow the shared Chat major-version discipline in [`../stream-react/chat-versions.md`](../stream-react/chat-versions.md) (pin installed major, never mix majors, never bump unasked, confirm every symbol in that major's docs). React Native specifics:
+Follow the shared Chat major-version discipline in the stream-react skill's chat-versions.md (pin installed major, never mix majors, never bump unasked, confirm every symbol in that major's docs). React Native specifics:
 
 ## 1. Pin the installed packages
 
