@@ -17,20 +17,20 @@ Interpret and hold in context:
 - `*.xcodeproj` / `*.xcworkspace` -> existing Xcode app; preserve its UI layer and package manager.
 - `Package.swift`, no Xcode project -> ask whether it is an app package, a shared module, or support code.
 - `Podfile` -> keep CocoaPods unless the user wants to migrate.
-- `EMPTY_CWD` / no Xcode project -> for an AI assistant or agent app, run `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents), as below. For any other app (Chat, Video, Feeds), ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
+- `EMPTY_CWD` / no Xcode project -> for an AI assistant or agent app, run `getstream init --template swift-ios-text` (text agents) or `--template swift-ios-voice` (voice agents), as below. For any other app (Chat, Video, Feeds), ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
 
 State a one-line status (e.g. `SwiftUI app detected - MyApp.xcodeproj - ready for Stream wiring`).
 
-### No project: `getstream init --sdk swift-ios`
+### No project: `getstream init --template`
 
 For an AI assistant or agent on Stream Agents, the CLI writes the app. Run it in the project folder, the one `getstream init` linked (add `--guest` when there are no credentials yet, as in step 2):
 
 ```bash
-getstream init --sdk swift-ios --template text    # a text agent: StreamAgentsUI
-getstream init --sdk swift-ios --template voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
+getstream init --template swift-ios-text    # a text agent: StreamAgentsUI
+getstream init --template swift-ios-voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
 ```
 
-It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app; otherwise it links the project first, so step 2's `getstream init` and `getstream env --target ios` are already done (go on with the token). It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
+It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app; otherwise it links the project first, so step 2's `getstream init` and `getstream env --target ios` are already done (go on with the token). It needs Xcode 26 or later. If `getstream init -h` lists no `--template`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
 
 Then, before wiring features:
 

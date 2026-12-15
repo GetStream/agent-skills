@@ -39,13 +39,14 @@ getstream login                # browser sign-in
 getstream logout               # clear credentials on this device
 getstream status               # confirm logged-in user, org, and linked app
 getstream init                 # link this directory to a Stream app (--app-id <id>)
+getstream init --new --region <slug>   # create a new app and link this directory to it in one run; `getstream init -h` lists the regions
 getstream open                 # open the linked app in the Stream Dashboard
 getstream env --target web     # write API key (and secret for server targets: web, next, vite, expo, ios, android, flutter)
 getstream token <user_id> --ttl 2h   # mint a short-lived dev user JWT
 getstream skills               # install/update Stream agent skills
 ```
 
-For an iOS Stream Agents app, `getstream init --sdk swift-ios --template text` (or `--template voice`) writes a working SwiftUI Xcode project in `ios/`. Never hand-write a `project.pbxproj`; see `stream-swift` skill.
+For an iOS Stream Agents app, `getstream init --template swift-ios-text` (or `--template swift-ios-voice`) writes a working SwiftUI Xcode project in `ios/`. Never hand-write a `project.pbxproj`; see `stream-swift` skill.
 
 Tell the user whenever you provision a guest app so they know they can adopt it later with `getstream claim` without losing credentials or data.
 

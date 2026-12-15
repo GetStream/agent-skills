@@ -52,6 +52,9 @@ getstream init
 # your orgs/apps. Uncomment `app_id:` (or the new-app block), then rerun.
 # Leave the optional `skills:` block commented (it installs the Stream skills into the project):
 getstream init --command .stream/init-<id>.yaml
+# Or, when the user is logged in and wants a new app, create and link it in one run
+# (`getstream init -h` lists the regions):
+getstream init --new --region us-east
 
 # API key -> dart_defines.json (read with String.fromEnvironment('STREAM_API_KEY');
 # run with: flutter run --dart-define-from-file=dart_defines.json). The secret is never written.
