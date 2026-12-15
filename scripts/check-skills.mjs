@@ -114,7 +114,7 @@ assert(
 const ALL_CLI_CMDS = [
   "getstream status",
   "getstream login",
-  "getstream login --reclaim",
+  "getstream claim",
   "getstream init",
   "getstream init --guest",
   "getstream env",

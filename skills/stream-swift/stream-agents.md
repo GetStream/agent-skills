@@ -12,7 +12,7 @@ Start with `$d/swift.md` and `$d/INDEX.md`, then read only the page you need (`$
 
 ## 1. Agent, Credentials & Starter Project
 
-1. For credentials without an account: `getstream init --guest` ($5 Agents credit; reclaim later with `getstream login --reclaim`) + `getstream env --target ios`. Never put `STREAM_API_SECRET` or model keys in the app target.
+1. For credentials without an account: `getstream init --guest` ($5 Agents credit; claim it later with `getstream claim`) + `getstream env --target ios`. Never put `STREAM_API_SECRET` or model keys in the app target.
 2. **New iOS project:** Run `getstream init --sdk swift-ios --template text` (or `--template voice`) to scaffold a working SwiftUI Xcode project in `ios/` with packages pre-wired. Never hand-write a `project.pbxproj`.
 3. Create/sync the agent: `getstream agents init <name> --template text` (or `voice`), replace template files, then `getstream agents sync <name>` and `getstream agents test <name>`. List existing agents with `getstream agents api ListAgentConfigs`.
 
