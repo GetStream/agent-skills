@@ -110,13 +110,14 @@ assert(
   ".claude-plugin/plugin.json and .cursor-plugin/plugin.json must advertise Stream Agents",
 );
 
-// 6. All 23 tracked Agents CLI commands covered across skills
+// 6. All 24 tracked Agents CLI commands covered across skills
 const ALL_CLI_CMDS = [
   "getstream status",
   "getstream login",
   "getstream claim",
   "getstream init",
   "getstream init --guest",
+  "getstream init --new",
   "getstream env",
   "getstream token",
   "getstream docs",
@@ -150,4 +151,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`OK: all skill contracts passed (stream-agents=${(agentsSkillBytes / 1024).toFixed(1)} KB, 23/23 CLI commands covered)`);
+console.log(`OK: all skill contracts passed (stream-agents=${(agentsSkillBytes / 1024).toFixed(1)} KB, 24/24 CLI commands covered)`);

@@ -38,7 +38,7 @@ See [`docs-map.md`](docs-map.md) for exact iOS page paths (web fallback only if 
 From the user's words alone, resolve **Product** (Chat, Video, Feeds, Agents), **Framework** (SwiftUI default, UIKit, or mixed), and **Mode**:
 
 - **How-to / reference** -> straight to **Docs lookup** (no setup or credentials).
-- **Integrate / New app** -> run [`setup.md`](setup.md), then **Docs lookup** scoped to requested screens. If there is no iOS project yet: for an AI agent run `getstream init --sdk swift-ios --template text|voice`; for any other app ask the user to create an Xcode project first (never hand-write `project.pbxproj`).
+- **Integrate / New app** -> run [`setup.md`](setup.md), then **Docs lookup** scoped to requested screens. If there is no iOS project yet: for an AI agent run `getstream init --template swift-ios-text` (or `--template swift-ios-voice`); for any other app ask the user to create an Xcode project first (never hand-write `project.pbxproj`).
 - **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer the stream skill's sendbird-data-migration.md after verification).
 - **AI assistant / voice agent** -> [`stream-agents.md`](stream-agents.md) + `getstream docs agents/swift` (`https://github.com/GetStream/stream-agents-swift.git`, `AgentSessionView` / `VoiceView`; never `StreamChatAI` or `stream-chat-swift-ai`).
 - **Push / VoIP / CallKit** -> [`push.md`](push.md).

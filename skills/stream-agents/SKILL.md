@@ -61,6 +61,7 @@ getstream status                                   # linked org/app
 getstream init --guest                             # temporary guest app ($5 Agents credit, no login)
 getstream claim                                    # adopt guest app into a Stream account later
 getstream init                                     # link directory to an existing/new Stream app
+getstream init --new --region <slug>               # logged in: create a new app and link the directory in one run
 getstream env --target <web|vite|next|expo|ios|android|flutter>
 getstream token <user_id> --ttl 2h                 # short-lived dev user JWT
 getstream agents credit                            # check balance / claim $5 trial credit
