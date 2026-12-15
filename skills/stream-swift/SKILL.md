@@ -39,7 +39,7 @@ From the user's words alone, resolve **Product** (Chat, Video, Feeds, Agents), *
 
 - **How-to / reference** -> straight to **Docs lookup** (no setup or credentials).
 - **Integrate / New app** -> run [`setup.md`](setup.md), then **Docs lookup** scoped to requested screens. If there is no iOS project yet: for an AI agent run `getstream init --sdk swift-ios --template text|voice`; for any other app ask the user to create an Xcode project first (never hand-write `project.pbxproj`).
-- **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer [`../stream/sendbird-data-migration.md`](../stream/sendbird-data-migration.md) after verification).
+- **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer the stream skill's sendbird-data-migration.md after verification).
 - **AI assistant / voice agent** -> [`stream-agents.md`](stream-agents.md) + `getstream docs agents/swift` (`https://github.com/GetStream/stream-agents-swift.git`, `AgentSessionView` / `VoiceView`; never `StreamChatAI` or `stream-chat-swift-ai`).
 - **Push / VoIP / CallKit** -> [`push.md`](push.md).
 - **Review / audit** (read-only) -> skip setup; follow stream skill's `integration-review.md` + [`integration-review.md`](integration-review.md) (+ `two-person-review.md` for 1:1 ringing calls). Report first; edit only if asked.

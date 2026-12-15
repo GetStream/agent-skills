@@ -43,7 +43,7 @@ From the user's words alone, resolve **Product** (Chat, Video, Feeds, Agents), *
 - **Review / audit** (read-only) -> skip setup; follow stream skill's `integration-review.md` + [`integration-review.md`](integration-review.md) (+ `livestream-review.md` for livestreams/audio rooms). Report first; edit only if asked.
 - **Push / ringing** (CallKit / FCM / incoming calls) -> [`push.md`](push.md).
 - **Advanced Video patterns** (TikTok livestream feed, 1:1 while livestreaming, dual calls, Chat + Video) -> [`video-patterns.md`](video-patterns.md).
-- **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer [`../stream/sendbird-data-migration.md`](../stream/sendbird-data-migration.md) after verification).
+- **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer the stream skill's sendbird-data-migration.md after verification).
 - **AI assistant / voice agent** -> [`stream-agents.md`](stream-agents.md) + `getstream docs agents/flutter` (`stream_agents_ui`, `stream_agents_voice`; never `stream_chat_flutter_ai` or old `stream_agents`, never embed LLM keys).
 - **Target appearance** (screenshot, Figma, "like WhatsApp/Slack") -> pick Chat UI strategy below, then [`design-matching.md`](design-matching.md) (components) or [`custom-ui.md`](custom-ui.md) (bespoke).
 

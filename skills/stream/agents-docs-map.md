@@ -1,6 +1,6 @@
 # Stream Agents - Docs Map & Shared Rules
 
-> **Use the dedicated [`stream-agents` skill](../stream-agents/SKILL.md)** as the single source of truth for all Stream Agents tasks (topic-to-page map, 23-command CLI workflow, shared rules, and conversation debugging).
+> **Use the dedicated stream-agents skill** as the single source of truth for all Stream Agents tasks (topic-to-page map, 23-command CLI workflow, shared rules, and conversation debugging).
 
 ## Quick Pointer
 

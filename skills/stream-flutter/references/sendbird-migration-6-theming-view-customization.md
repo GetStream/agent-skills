@@ -280,6 +280,6 @@ the client.
 The steps above migrate the **code/SDK**; they move no history - a migrated app talks to an
 **empty** Stream app until you seed or import. Once it builds, connects, and matches the source,
 **ask** whether to also migrate the Sendbird **data** (users, channels, message history, reactions).
-That work is server-side and SDK-independent, so it lives in the shared runbook
-[`../stream/sendbird-data-migration.md`](../../stream/sendbird-data-migration.md) - read and follow it
+That work is server-side and SDK-independent, so it lives in the stream skill's shared runbook,
+sendbird-data-migration.md - read and follow it
 if the user says yes. Do **not** start a data migration unsolicited.

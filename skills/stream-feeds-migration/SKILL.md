@@ -9,8 +9,7 @@ metadata:
 
 # Stream Feeds - v2 to v3 sync mapping
 
-For CLI commands, docs lookups (`getstream docs search activity-feeds/<sdk> "<query>"`), or routing to another Stream skill, read
-[`../stream/SKILL.md`](../stream/SKILL.md).
+For CLI commands, docs lookups (`getstream docs search activity-feeds/<sdk> "<query>"`), or routing to another Stream skill, use the stream skill.
 
 Produce the `mapping` object for an app's v2 -> v3 sync configuration by looking
 at what the app's v2 data actually contains, rather than at what anyone believes

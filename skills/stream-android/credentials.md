@@ -6,7 +6,7 @@ Run this **once per session** for tracks A, B, and D, right after intent classif
 
 Collect the Stream **API key**, a **user token**, and any product-specific setup (Chat: optionally seed channels; Feeds: confirm feed groups; Video: nothing extra - calls are ephemeral) - all before touching code - so the app has something real to show from the first run.
 
-This skill uses the **`getstream`** CLI (binary name `getstream`). It is the same binary used by [`skills/stream`](../stream/SKILL.md). Do **not** confuse it with the `stream-cli` binary from `GetStream/stream-cli` on GitHub - the command surface is different.
+This skill uses the **`getstream`** CLI (binary name `getstream`). It is the same binary the stream skill uses. Do **not** confuse it with the `stream-cli` binary from `GetStream/stream-cli` on GitHub - the command surface is different.
 
 ## Single upfront question (ask exactly once, then act immediately)
 
