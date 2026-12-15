@@ -24,16 +24,18 @@ Fetch the **single-SDK filtered archive** for the language you are writing (zero
 
 ```bash
 d=$(getstream docs agents/<sdk>)
+getstream docs search agents/<sdk> "<symbol or topic>" --limit 6   # instant file+line jump
 ```
 
 Slugs - **Client:** `react`, `react-native`, `swift`, `kotlin`, `flutter`  |  **Server:** `typescript`, `python`, `go`, `ruby`, `php`, `dotnet`, `rust`.
 
 Read in order (skip `llms-full.txt` when local files exist):
-1. **`$d/<sdk>.md`** - compact SDK hub (`< 7 KB`: install, auth, core snippet).
-2. **`$d/INDEX.md`** - full page list for that SDK.
-3. Only the specific page(s) your task needs (`$d/<page>.md`).
+1. **`getstream docs search agents/<sdk> "<symbol>"`** - jump straight to the exact file/line (`< 20ms`).
+2. **`$d/<sdk>.md`** - compact SDK hub (`< 7 KB`: install, auth, core snippet).
+3. Only the specific page(s) your task needs (`$d/<page>.md`, or `$d/INDEX.md` if browsing).
 
 - **Client UI apps:** Pair with ONLY that platform's `stream-agents.md` (`stream-react`, `stream-react-native`, `stream-swift`, `stream-android`, or `stream-flutter`). **Skip the Chat/Video/Feeds `SKILL.md`** unless the task touches those products.
+- **Full-stack (client + server) apps:** Run `getstream docs agents/<client>` and `getstream docs agents/<server>` (or web fallback `https://getstream.io/agents/docs/<client>-<server>/quickstart.md`).
 - **CLI-only / agent-folder tasks:** Run `d=$(getstream docs agents/typescript)` (or `agents/go`) instead of unfiltered `getstream docs agents`.
 - **Web fallback** (no CLI): `https://getstream.io/agents/docs/<sdk>.md` and `https://getstream.io/agents/docs/<sdk>/llms.txt`.
 - **Report doc gaps:** `getstream docs --feedback "<what was wrong or missing>"`.
@@ -91,7 +93,19 @@ getstream agents api ListAgentConfigs              # call any Agents API operati
 
 - **Agent folder:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`.
 - **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`$d/auth.md`). Connect clients directly to Stream's hosted router - never a custom `/chat` proxy.
-- **Custom tools:** Declare every tool (`RunDispatch`, `SessionOptions.tools`, `useTool`) under `tools:` in `agent.yaml` and sync first. Use `RunDispatch` for direct client sessions needing private server tools; prefer session-scoped tools when a backend opens sessions. Client/device tools: no approval -> client executor + `displayTitle`; with `approval` -> keep default executor (client executor hides the prompt and hits the 30s timeout). Server/connector tools render a reply step only when listed in `visible_tools` (`getstream agents api PatchAgentConfig`) or held for approval/sign-in.
+- **Custom tools:** Declare every tool (`RunDispatch`, `SessionOptions.tools`, `useTool`) under `tools:` in `agent.yaml` and sync first. Use `RunDispatch` for direct client sessions needing private server tools; prefer session-scoped tools when a backend opens sessions. For tools requiring user confirmation, declare `definitions:` under the `tools:` entry with `approval: { title: "..." }` (`title` is required; optional: `message`, `reason_argument`, `allow_title`, `decline_title`), or `require_approval: [<tool_or_glob>]` on a `connectors:` entry:
+  ```yaml
+  tools:
+    - name: orders
+      tools: [lookup_order, issue_refund]
+      definitions:
+        - name: issue_refund
+          description: Issue a refund for an order.
+          approval:
+            title: Approve refund?
+            message: Confirm issuing this refund.
+  ```
+  Client/device tools: no approval -> client executor + `displayTitle`; with `approval` -> keep default executor (client executor hides the prompt and hits the 30s timeout). Server/connector tools render a reply step only when listed in `visible_tools` (`getstream agents api PatchAgentConfig`) or held for approval/sign-in.
 - **Go server SDK:** `github.com/GetStream/stream-agents-go` (`client`, `stream`, `tools`, `acceleration`); set `Incognito: true` on `SessionOptions` for stateless server turns.
 - **Python server SDK:** `stream-agents` (`from stream_agents.plugins import stream`): register async tools via `@client.tools.register()`, mint tokens via `client.create_user_token()`, run dispatch via `await client.run_dispatch()`, and put evals in `agents/<name>/simulations/*.yaml` (check `$d/python.md` + `$d/simulations-and-evals.md` first - skip extra reads when those cover the task).
 - **Sessions & UI:** Send via session (`createResponse`), never directly into Chat channel `agent:<session-id>`. Keep one session state per conversation (`closeOnDispose: false` when resumable). Never show a composer during a voice call. For Generative UI, keep `agent.yaml` (`ui:`) and client renderers in sync.

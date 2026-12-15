@@ -13,7 +13,7 @@ Rules: [../RULES.md](../RULES.md) (secrets, no fake credentials, client lifetime
 - **Artifact:** `io.getstream:stream-feeds-android-client` from Stream's Maven repository, `maven("https://stream-io-repo.com")` ([`../builder.md`](../builder.md) "Install the SDKs")
 - **First:** Installation -> Manifest -> `FeedsClient(...)` build -> `client.connect()` -> create `Feed` objects -> observe `FeedState` -> build Composables
 - **Per feature:** Jump to the relevant section or blueprint when implementing a screen
-- **Docs:** `https://getstream.io/activity-feeds/docs/android/` and the source at `https://github.com/GetStream/stream-feeds-android`
+- **Docs:** Run `getstream docs activity-feeds/android` (or `getstream docs search activity-feeds/android "<symbol>"`) and see the source at `https://github.com/GetStream/stream-feeds-android`.
 
 Full Compose blueprints: [FEEDS-COMPOSE-blueprints.md](FEEDS-COMPOSE-blueprints.md) - load only the section you are implementing.
 

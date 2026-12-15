@@ -6,9 +6,9 @@ Part of [`design-matching.md`](../design-matching.md).
 
 **Scope: the chat surfaces the reference / request covers** - the screens Stream renders (channel list, message screen, thread - whatever the reference actually shows). Decompose exhaustively *within* that scope; do **not** extend the checklist to app screens outside the design-match request (no inventorying an onboarding or profile screen the reference never shows).
 
-Go region by region. For **each** region: name what the design shows, compare to the Stream default, and decide theming vs. structure vs. already-default. Produce an explicit task list - one entry per region that differs. Do not skip a region because it "looks standard"; verify it against the default.
+Walk every Flutter chat region: compare against the `stream_chat_flutter` default, decide `StreamChatThemeData` vs `StreamComponentBuilders` override vs keep-default, and write a region task list (verify every region rather than assuming it is standard).
 
-**Capture measurements, not just identity.** The reference is a *spec*, not a hint. For every region record the concrete attributes you will reproduce: header height + title font size/weight + subtitle; bubble corner radius, tail size, max width, alignment; icon sizes and the gaps between composer buttons; font sizes and weights; paddings; exact colors. "Looks roughly like it" is the failure mode - a placeholder that has the right color but the wrong size, spacing, or alignment fails the eye even though it passes a presence check. Match the numbers.
+**Record exact Flutter measurements (logical pixels).** For each region log header height, title font size/weight, bubble radius/maxWidth/alignment, composer icon sizes and gaps, paddings, and hex colors. Matching numbers - not rough visual guesses - prevents off-by-one composer and bubble regressions.
 
 ### First, get the reference in a form you can measure
 

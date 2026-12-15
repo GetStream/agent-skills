@@ -2,15 +2,15 @@
 
 Prefer local single-SDK docs via the `getstream` CLI - faster, zero web fetches, and already filtered to Swift/iOS:
 
-| Product | CLI doc id (preferred) | Web fallback prefix (append `<path>`) |
+| Product | CLI doc id (preferred) | Fast symbol search |
 |---|---|---|
-| Chat - iOS SDK (UI components + State Layer) | `getstream docs chat-sdk/ios` | `https://getstream.io/chat/docs/sdk/ios/` |
-| Chat - low-level client API reference | `getstream docs chat/ios-swift` | `https://getstream.io/chat/docs/ios-swift/` |
-| Video | `getstream docs video/ios` | `https://getstream.io/video/docs/ios/` |
-| Feeds | `getstream docs activity-feeds/ios` | `https://getstream.io/activity-feeds/docs/ios/` |
-| Stream Agents (Swift-only slice) | `getstream docs agents/swift` | `https://getstream.io/agents/docs/swift/` |
+| Chat - iOS SDK (UI components + State Layer) | `getstream docs chat-sdk/ios` | `getstream docs search chat-sdk/ios "<symbol>" --limit 6` |
+| Chat - low-level client API reference | `getstream docs chat/ios-swift` | `getstream docs search chat/ios-swift "<symbol>" --limit 6` |
+| Video | `getstream docs video/ios` | `getstream docs search video/ios "<symbol>" --limit 6` |
+| Feeds | `getstream docs activity-feeds/ios` | `getstream docs search activity-feeds/ios "<symbol>" --limit 6` |
+| Stream Agents (Swift-only slice) | `getstream docs agents/swift` | `getstream docs search agents/swift "<symbol>" --limit 6` |
 
-Run `d=$(getstream docs <id>)` once per product, then read `$d/<path>` below (or `$d/INDEX.md` for anything not listed). Read at most 3 pages per request and cite what you used. Do not guess paths - if it is not below, check `$d/INDEX.md`.
+Run `d=$(getstream docs <id>)` once per product and read `$d/<path>` below (`$d/INDEX.md` if unlisted). Read at most 3 pages per request and cite what you used. (Web fallback only if CLI is unavailable: `https://getstream.io/docs/llms.txt`.)
 
 Chat has **two doc trees**: the iOS SDK (`chat-sdk/ios` - pre-built UI plus the `client/` State Layer) and the low-level API reference (`chat/ios` - the full client capability surface).
 

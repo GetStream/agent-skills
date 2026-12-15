@@ -15,7 +15,7 @@ Rules: [../RULES.md](../RULES.md) (secrets, no dev tokens in production, proper 
 - **Artifact (core only):** `io.getstream:stream-chat-android-client` (pulled in transitively)
 - **First:** Installation -> Manifest -> `ChatClient` build -> `connectUser` -> `ChannelListFragment` in an Activity
 - **Per feature:** Jump to the relevant section or blueprint when wiring a screen
-- **Docs:** If you can't find information here, check the docs: `https://getstream.io/chat/docs/sdk/android/ui/overview/`
+- **Docs:** Run `getstream docs search chat-sdk/android "<symbol>" --limit 6` or `d=$(getstream docs chat-sdk/android)` (XML/UI overview: `$d/ui/overview.md`).
 
 Full screen blueprints: [CHAT-XML-blueprints.md](CHAT-XML-blueprints.md) - load only the section you are implementing.
 
@@ -57,74 +57,9 @@ If you don't know the latest version, follow [`RULES.md`](../RULES.md) -> *Versi
 
 The host Activity's theme must descend from a `Theme.MaterialComponents.*` or `Theme.Material3.*` family - Stream Views read Material attributes (`colorPrimary`, `colorOnSurface`, ...). Adding a fresh AppCompat-only theme will cause inflate-time crashes on Stream Views.
 
-### Client Initialization
+### Client Initialization & User Authentication
 
-Initialize once in your `Application` class. **Never** create `ChatClient` inside an `Activity.onCreate` that re-runs, a Fragment, or a callback - the Builder registers a singleton.
-
-```kotlin
-import android.app.Application
-import android.content.pm.ApplicationInfo
-import io.getstream.chat.android.client.ChatClient
-import io.getstream.chat.android.client.logger.ChatLogLevel
-
-class App : Application() {
-    override fun onCreate() {
-        super.onCreate()
-
-        val logLevel = if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) ChatLogLevel.ALL else ChatLogLevel.NOTHING
-
-        ChatClient.Builder("your_api_key", applicationContext)
-            .logLevel(logLevel)
-            .build()
-    }
-}
-```
-
-Register the `Application` subclass in `AndroidManifest.xml`:
-
-```xml
-<application
-    android:name=".App"
-    ...>
-```
-
-After build time, retrieve the client anywhere via `ChatClient.instance()`. The Builder registers the singleton automatically - do **not** store your own copy as a top-level `lateinit var`.
-
-### User Authentication
-
-**Default - hardcoded token (no expiry):**
-
-```kotlin
-import io.getstream.chat.android.client.ChatClient
-import io.getstream.chat.android.models.User
-import io.getstream.result.Result
-
-val user = User(
-    id = "user-id",
-    name = "User Name",
-    image = "https://example.com/avatar.png",
-)
-
-// Connect user via ChatClient.instance().connectUser(user, token).enqueue { ... } (see CHAT-COMPOSE.md for full snippet)
-    }
-```
-
-**Token provider (expiring tokens):**
-
-```kotlin
-import io.getstream.chat.android.client.token.TokenProvider
-
-val tokenProvider = object : TokenProvider {
-    override fun loadToken(): String =
-        yourAuthService.fetchStreamToken(userId = user.id)
-}
-
-ChatClient.instance()
-    .connectUser(user, tokenProvider)
-    .enqueue { /* ... */ }
-```
-
-`TokenProvider.loadToken()` is synchronous - block on your backend call inside it; the SDK runs the provider off the main thread and re-invokes it whenever the token expires.
+Client setup, `Application` registration, `ChatClient.instance()`, `connectUser`, `TokenProvider`, and `disconnect(flushPersistence = true)` are identical to Compose - follow [`CHAT-COMPOSE.md`](CHAT-COMPOSE.md) ("Client Initialization" and "User Authentication") and [`../sdk.md`](../sdk.md). Never create `ChatClient` inside a re-running `Activity.onCreate`, Fragment, or callback.
 
 ### Disconnecting / switching users
 
@@ -132,7 +67,7 @@ For switching to another user, prefer `ChatClient.switchUser(...)` - it disconne
 
 User switching uses the exact same `ChatClient.instance().switchUser(nextUser, nextToken).enqueue { ... }` call shown in [`CHAT-COMPOSE.md`](CHAT-COMPOSE.md).
 
-For a full logout (no follow-up `connectUser`), call `disconnect(flushPersistence = true)` to clear the offline cache. If you do roll your own switch via `disconnect(...).enqueue { connectUser(...) }`, always wait for `disconnect()` to complete before connecting - connecting in flight risks state corruption.
+For logout (`disconnect(flushPersistence = true)`) and user-switching order, follow [`CHAT-COMPOSE.md`](CHAT-COMPOSE.md) (never call `connectUser` while `disconnect()` is still in flight).
 
 ### Showing the Channel List
 

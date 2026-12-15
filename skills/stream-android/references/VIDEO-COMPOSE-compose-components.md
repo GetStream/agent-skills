@@ -182,7 +182,7 @@ call.leave()
 
 ## Troubleshooting
 
-Source: [getstream.io/video/docs/android/advanced/troubleshooting/](https://getstream.io/video/docs/android/advanced/troubleshooting/)
+Source: `$(getstream docs video/android)/advanced/troubleshooting.md`
 
 ### Connection issues
 

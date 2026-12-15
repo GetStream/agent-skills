@@ -14,7 +14,7 @@ Rules: [../RULES.md](../RULES.md) (secrets, no fake credentials, client lifetime
 - **Artifact (core only):** `io.getstream:stream-video-android-core` (pulled in transitively by the Compose artifact)
 - **First:** Installation -> Manifest -> `StreamVideoBuilder(...).build()` -> `streamVideo.call(...)` -> `VideoTheme { CallContent(call) }`
 - **Per feature:** Jump to the relevant section or blueprint when implementing a screen
-- **Docs:** If you can't find information here, check the docs: `https://getstream.io/video/docs/android/`
+- **Docs:** Run `getstream docs video/android` (or `getstream docs search video/android "<symbol>"`) for current Compose signatures and guides.
 
 Full screen blueprints: [VIDEO-COMPOSE-blueprints.md](VIDEO-COMPOSE-blueprints.md) - load only the section you are implementing.
 

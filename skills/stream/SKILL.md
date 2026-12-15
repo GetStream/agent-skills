@@ -73,11 +73,11 @@ getstream agents init|sync|import|test|simulate|credit|tools|connectors|connecti
 Always read docs through `getstream docs` first. Use a **single-SDK id** (or `getstream docs search`) so you only read the exact page you need:
 
 ```bash
-getstream docs list                                       # list all available doc ids
-d=$(getstream docs <id>)                                  # sync/locate local docs directory
-getstream docs search <id> "<symbol or topic>" --limit 8  # instant ranked file:line hits (when supported)
-cat "$d/INDEX.md"                                         # table of contents for <id>
-getstream docs --feedback "<what was missing or wrong>"   # report doc gaps
+getstream docs list                                        # list all available doc ids
+getstream docs search <id> "<symbol or topic>" --limit 8   # instant ranked file:line hits (--files for paths only)
+d=$(getstream docs <id>)                                   # sync/locate local docs directory
+cat "$d/INDEX.md"                                          # table of contents for <id>
+getstream docs --feedback "<what was missing or wrong>"    # report doc gaps
 ```
 
 ### Quick CLI Doc ID Table
@@ -90,7 +90,7 @@ getstream docs --feedback "<what was missing or wrong>"   # report doc gaps
 | **Feeds (v3)** | `activity-feeds/react`, `activity-feeds/react-native`, `activity-feeds/ios`, `activity-feeds/android`, `activity-feeds/flutter`, `activity-feeds/javascript` | `activity-feeds/node`, `activity-feeds/go-golang`, `activity-feeds/python`, `activity-feeds/java`, `activity-feeds/ruby`, `activity-feeds/php`, `activity-feeds/dotnet-csharp` |
 | **Moderation** | End-user flag/mute/ban via Chat/Video/Feeds client SDKs | `moderation/node`, `moderation/go-golang`, `moderation/python`, `moderation/java`, `moderation/ruby`, `moderation/php`, `moderation/dotnet-csharp` |
 
-Previous majors use `<id>/v<major>` (e.g. `chat-sdk/react/v14`, `video/react/v2`). Pass `<id>` positionally (no `--product`/`--sdk` flags). When verifying facts across multiple SDKs whose IDs are in the table above, skip `getstream docs -h`/`list` and batch all `getstream docs search <id> "<query>" --limit 5` calls in a single shell command. Run `getstream docs --all` only when offline access to multiple products is explicitly needed.
+Previous majors use `<id>/v<major>` (e.g. `chat-sdk/react/v14`, `video/react/v2`). Pass `<id>` positionally (no `--product`/`--sdk` flags). When verifying facts across multiple SDKs whose IDs are in the table above, skip `getstream docs -h`/`list`, batch **1 focused `getstream docs search <id> "<1-3 key terms>" --limit 5` per question** in a single shell command, and read only the returned hit lines or `$d/<page>.md` rather than running repeated overlapping searches. Run `getstream docs --all` only when offline access to multiple products is explicitly needed.
 
 ## Skill Routing
 

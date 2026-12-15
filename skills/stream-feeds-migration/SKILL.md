@@ -9,7 +9,7 @@ metadata:
 
 # Stream Feeds - v2 to v3 sync mapping
 
-For CLI commands or routing to another Stream skill, read
+For CLI commands, docs lookups (`getstream docs search activity-feeds/<sdk> "<query>"`), or routing to another Stream skill, read
 [`../stream/SKILL.md`](../stream/SKILL.md).
 
 Produce the `mapping` object for an app's v2 -> v3 sync configuration by looking
@@ -23,6 +23,15 @@ breaks both in the same way.
 ---
 
 ## Workflow
+
+**Load only the module needed for your current step** (do not bulk-read all runbook files up front):
+
+| Current task | Read only |
+|---|---|
+| Sampling live v2 activities/reactions from Stream | [`fetch-sample.md`](fetch-sample.md) |
+| Auditing a multi-file v2 repo's write paths | [`code-inventory.md`](code-inventory.md) |
+| Producing or reviewing a `v3-sync-mapping.json` from a sample | [`mapping-keys.md`](mapping-keys.md) (plus [`analysis-checklist.md`](analysis-checklist.md) for live-sample caveats) |
+| Writing a staged v2 -> v3 read/write code porting plan | [`porting-plan.md`](porting-plan.md) + `getstream docs activity-feeds/<sdk>` |
 
 ### 1. Get credentials into the environment
 
@@ -68,87 +77,11 @@ environment variable avoids. (`--api-key` exists, since the key is not
 sensitive.) The sample is written to the working directory, which is where you
 want it.
 
-Standard library only - no pip install. It calls two server-side-only endpoints:
+Standard library only - no pip install. It calls two read-only server endpoints (`/api/v1.0/migration/sample/activities` across newest/7d/30d/180d/1y/2y windows, and `/api/v1.0/migration/sample/reactions` for 5 per kind) returning raw `extra_context` and reaction `data`.
 
-- `GET /api/v1.0/migration/sample/activities` - up to 100 activities, drawn
-  from several periods (the newest, then at or before 7d, 30d, 180d, 1y and
-  2y ago)
-- `GET /api/v1.0/migration/sample/reactions` - 5 reactions per distinct kind
-
-Both return **raw** stored payloads: unflattened `extra_context`, unmodified
-reaction `data`. That is the point - you are looking for the real field names
-and nesting.
-
-A 401 or 403 means the secret is wrong, or the token was built as a user token
-rather than a server-side one. A 404 means these endpoints are not available on
-the app's deployment yet; [Stream support](https://getstream.io/contact/) can
-confirm.
-
-An empty `activities` array alongside a `200` is worth calling out rather than
-working around: the app is either genuinely empty or its activity store cannot
-serve this scan. Reactions carry an `activity_id`, so reactions in the sample
-prove activities exist and point to the second explanation.
-
-#### Read what the activity sample left out
-
-Recent deployments also return `reaction_reference_count`,
-`reaction_references` and `slices`, and the script keeps them in the sample
-file. Read them before the activities, because they say how representative the
-activities are:
-
-- **`reaction_reference_count`** - how many target-feed copies of reactions
-  the sample left out. v2 writes one of these when a reaction has
-  `target_feeds`. You can recognise them by a `foreign_id` of `reaction:<id>`
-  and an `extra_context.reaction` holding an `SR:` ref. They carry no post
-  fields, so they say nothing about the mapping; up to 3 are in
-  `reaction_references` for reference.
-- **`slices`** - one entry per period, with `scanned`, `posts` and
-  `reaction_references`. `before` is the period's cutoff; the newest slice has
-  none. `extended` means the period was re-read with a larger scan because
-  reaction references crowded it.
-  - A slice whose `posts` is small next to `scanned` was crowded: posts from
-    that period are under-represented. Say so.
-  - A slice with `scanned: 0` held no activities **inserted** in that window.
-    Periods are by insert time, not by the activity's `time`, so data imported
-    into v2 recently all lands in the newest slice.
-
-When the older slices are empty on an app that has existed for a while, the
-sample cannot show what older posts look like. Ask whether the post format ever
-changed (different field names for text, media or ids), and say the mapping only
-covers the shape the sample shows.
-
-If these keys are missing, the deployment predates them: the activities are the
-newest 100 and can include reaction references. Leave those out yourself by the
-shape above before analysing.
-
-#### Cover every feed group
-
-The sample is app-wide: it takes the newest activities wherever they were
-written, and does not say which feed group each came from. A feed group with
-little or old traffic can be missing entirely. One mapping serves the whole app,
-so a group whose activities are written differently (a backend job, a
-notification feed, an older client) gets a mapping fitted to the others.
-
-Recent deployments list the app's feed groups in `feed_groups` (name and
-type); on older ones, ask the user which groups the app uses. Either way the
-sample does not say which group each activity came from, so ask whether any
-group is written by a different code path. For each group the sample may have
-missed, read a feed or two of it directly with `--feed` (read-only,
-repeatable):
-
-Recreate `fetch_sample.py` first if you already deleted it, then run:
-
-```bash
-python3 fetch_sample.py --out v3sync-sample.json \
-  --feed notification:<user-id> --feed timeline:<user-id>
-```
-
-The activities land under `feed_samples` in the same file, normalised to the
-sample's shape (custom fields under `extra_context`, plus a `feed` field), so
-analyse them the same way. Aggregated and notification feeds are unwrapped into
-their activities. They also hold the target-feed copies of reactions; leave
-those out as above. A feed that fails (for example an unknown group) is
-recorded with its error and does not stop the run.
+- `401`/`403`: wrong secret or user token instead of server token. `404`: endpoints not enabled yet ([Stream support](https://getstream.io/contact/)). Empty `activities` alongside reactions points to an unreadable activity store.
+- **Check representativeness first:** inspect `reaction_reference_count`, `reaction_references`, and `slices` (`scanned` vs `posts`, `extended`). Crowded or empty older slices mean older posts may be under-represented - call that out and ask whether post schemas ever changed. Ignore `foreign_id: reaction:<id>` / `extra_context.reaction` target-feed copies.
+- **Cover every feed group:** check `feed_groups` (or ask the user) and sample low-traffic or separate-writer groups with `--feed <group>:<id>` (repeatable; writes to `feed_samples`). See [`fetch-sample.md`](fetch-sample.md) for flags and error handling.
 
 ### 4. Read the integration code (when you have it)
 
