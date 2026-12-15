@@ -18,6 +18,7 @@ The `/stream` router directs app work to platform skills and uses the `getstream
 
 | Intent | Skill |
 |---|---|
+| Build, configure, debug, or evaluate a Stream Agent (any SDK or CLI) | `stream-agents` (+ platform `stream-agents.md` for client UI) |
 | Build a new web app | `stream-react` |
 | Add a product to an existing web app | `stream-react` |
 | Audit an existing web integration | `stream-react` |
@@ -45,11 +46,15 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
 
 - [`skills/stream/`](skills/stream/) - **Router + CLI**
   - [`SKILL.md`](skills/stream/SKILL.md) - Stream overview, CLI discovery, and skill routing
+  - [`moderation.md`](skills/stream/moderation.md) - server-side Moderation guide (flagging, review actions, blocklists, automod, HMAC webhook verification, CLI ops)
+  - [`cli-shared-rules.md`](skills/stream/cli-shared-rules.md) - shared app-wide CLI write safety, Video call-type/permission rules, and client UI guardrails
   - [`sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md) - shared Sendbird data export, import, and cutover workflow
   - [`integration-review.md`](skills/stream/integration-review.md) - read-only integration review: procedure, cross-platform checks, and the report format
   - [`livestream-review.md`](skills/stream/livestream-review.md) - livestream and audio-room checks for the integration review: viewer join path, host path, call-type settings, audience scale, event readiness
   - [`agents-docs-map.md`](skills/stream/agents-docs-map.md) - Stream Agents for app work on every client: what the user asks -> the Agents docs page and section, reading one SDK's part of a page, and the rules every client follows
   - [`two-person-review.md`](skills/stream/two-person-review.md) - two-person call checks for the integration review (scheduled calls, and calls that ring): access and membership, call-type settings, two-person media behaviour, leave and end handling, devices and audio, plus a group for scheduled calls
+- [`skills/stream-agents/`](skills/stream-agents/) - **Stream Agents sub-skill** (all 12 client + server SDKs and `getstream agents` CLI)
+  - [`SKILL.md`](skills/stream-agents/SKILL.md) - fast-path single-SDK CLI docs (`getstream docs agents/<sdk>`), topic map, 23-command CLI workflow, shared rules, and direct handoff to platform `stream-agents.md` runbooks
 - [`skills/stream-react/`](skills/stream-react/) - **React web sub-skill** (default for web React / Next.js work)
   - [`SKILL.md`](skills/stream-react/SKILL.md) - build and integrate Stream, audit an app, upgrade SDKs, and verify the result
   - [`integration-review.md`](skills/stream-react/integration-review.md) - React checks for an integration review: Video client, calls, the livestream checks, and the two-person call checks
@@ -108,9 +113,9 @@ For older CLI installations, [`stream-builder`](skills/stream-builder/SKILL.md) 
   - [`code-inventory.md`](skills/stream-feeds-migration/code-inventory.md) - reading the app's v2 integration code: finding write paths, building the inventory, and cross-checking it against the sample
   - [`porting-plan.md`](skills/stream-feeds-migration/porting-plan.md) - planning the move of the app's code from v2 to v3: the switch-over order, a v2 -> v3 row per path, and the rules for porting when the user asks
 - [`skills/stream-security-audit/`](skills/stream-security-audit/) - **SDK security audit sub-skill** (any platform, any product)
-  - [`SKILL.md`](skills/stream-security-audit/SKILL.md) - the workflow: scope, recon, distribution pass, threat model, a walk through the whole catalog, verification, classification, and the report with its coverage ledger
+  - [`SKILL.md`](skills/stream-security-audit/SKILL.md) - the workflow: scope, recon, distribution pass, threat model, a walk through the whole catalog, verification, classification, and the report with its coverage ledger, plus a short pre-merge check of one pull request
   - [`recon.md`](skills/stream-security-audit/recon.md) - the read-only recon script, kept as skill text. The agent extracts it to a scratch directory outside the audited repository, runs it, then deletes it. It is not shipped as code.
-  - [`references/checklist.md`](skills/stream-security-audit/references/checklist.md) - the catalog: 148 checks in 18 areas (secrets, tokens, transport, parsing, rendering, links, storage, sessions, IPC, logging, crypto, concurrency, native code, AI, authorization, supply chain, API design, distribution), and the coverage-ledger format
+  - [`references/checklist.md`](skills/stream-security-audit/references/checklist.md) - the catalog: 160 checks in 18 areas (secrets, tokens, transport, parsing, rendering, links, storage, sessions, IPC, logging, crypto, concurrency, native code, AI, authorization, supply chain, API design, distribution), and the coverage-ledger format
   - [`references/reporting.md`](skills/stream-security-audit/references/reporting.md) - classes, evidence dimensions, severity rubric, and the report template
   - [`references/platforms/`](skills/stream-security-audit/references/platforms/) - where the checks show up on Apple, Android, web/JS, cross-platform (React Native, Flutter, Unity, Unreal, Electron, C/C++/Rust) and server SDKs, plus each ecosystem's distribution and advisory commands
 - [`skills/stream-unreal/`](skills/stream-unreal/) - **Unreal Engine sub-skill** (docs orchestrator; Chat only)

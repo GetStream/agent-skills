@@ -1,13 +1,15 @@
 # Stream Unity - docs routing map
 
-Map a request to the exact docs page, then fetch its `.md` twin ([`SKILL.md`](SKILL.md) explains the convention). Live indexes that list every page:
+Read official Unity docs locally via `getstream docs` first (zero web fetches):
 
-```
-https://getstream.io/cli/docs/chat-unity.md
-https://getstream.io/cli/docs/video-unity.md
+```bash
+d=$(getstream docs chat/unity)          # Chat Unity C# docs (browse $d/INDEX.md)
+v=$(getstream docs video/unity)         # Video Unity C# docs (browse $v/INDEX.md)
+getstream docs search chat/unity "<symbol>" --limit 6
+getstream docs search video/unity "<symbol>" --limit 6
 ```
 
-Fetch at most 3 pages per request. Cite what you used. Do not guess paths - if it is not below, use the index.
+Read at most 3 pages per request inside `$d/` or `$v/` (only fall back to `https://getstream.io/...md` if the `getstream` CLI is unavailable). Cite what you used. Do not guess paths - if it is not below, check `$d/INDEX.md`.
 
 ---
 
@@ -32,14 +34,14 @@ The **Video** table needs no such column: all 22 Video Unity pages are Unity-fir
 
 # Chat
 
-Prefix every path with `https://getstream.io/chat/docs/unity` unless stated otherwise.
+Paths below map to files inside `$d` (`d=$(getstream docs chat/unity)`).
 
 ## Start here
 
 | Want to ... | Page (.md) | Code |
 |---|---|---|
 | Introduction: install, client, connect, channels, messages, events, query, reactions | `.md` (root) | **Unity** |
-| Guided first integration (tutorial) | `https://getstream.io/chat/sdk/unity/tutorial.md` | **Unity** |
+| Guided first integration (tutorial) | `$(getstream docs tutorials/chat)` (Unity tutorial) | **Unity** |
 | What Stream's backend is and how it scales | `/architecture-and-benchmark.md` | prose |
 | Feature overview | `/features-overview.md` | prose |
 | Roadmap and changelog | `/roadmap-and-changelog.md` | prose |
@@ -56,9 +58,9 @@ Prefix every path with `https://getstream.io/chat/docs/unity` unless stated othe
 | Query users, filters and sorting | (root page) + `/query-members.md` | **Unity** |
 | Presence: online state, last active, invisible | `/presence-format.md` | **Unity** - *partial: setting `invisible` or a status at connect time is N/A; `MarkInvisibleAsync` after connect works* |
 | Guest and anonymous users | `/authless-users.md` | **N/A** - the Unity SDK has no guest/anonymous connect |
-| Teams / multi-tenant isolation | `https://getstream.io/docs/platform/multi-tenancy.md` | prose - the `/chat/docs/unity/multi-tenant-chat/` path 301s here and has no `.md` twin |
+| Teams / multi-tenant isolation | `$(getstream docs platform)/multi-tenancy.md` | prose - lives under `platform` archive |
 | User groups | `/user-groups.md` | server-side concept; `user.Teams` is read-only on the client |
-| Create / update users, custom fields | `https://getstream.io/docs/platform/users.md` | prose - `/chat/docs/unity/update-users/` 301s here. Client-side use `Client.UpsertUsersAsync` |
+| Create / update users, custom fields | `$(getstream docs platform)/users.md` | prose - client-side use `Client.UpsertUsersAsync` |
 
 ## Channels
 
@@ -66,7 +68,7 @@ Prefix every path with `https://getstream.io/chat/docs/unity` unless stated othe
 |---|---|---|
 | Create a channel by id or by member set | `/creating-channels.md` | **Unity** |
 | Query channels: `ChannelFilter`, `ChannelSort`, paging | `/query-channels.md` | **mixed** |
-| Filter operator reference (`$in`, `$autocomplete`, ...) | `https://getstream.io/docs/platform/query-syntax-operators.md` | prose - `/chat/docs/unity/query-syntax-operators/` 301s here |
+| Filter operator reference (`$in`, `$autocomplete`, ...) | `$(getstream docs platform)/query-syntax-operators.md` | prose - lives under `platform` archive |
 | Update a channel (overwrite and partial) | `/channel-update.md` | **Unity** |
 | Paginate channels, messages, members | `/channel-pagination.md` | **Unity** - *partial: paginating watchers is N/A* |
 | Members: add, remove, query | `/channel-members.md` | **mixed** |
@@ -120,7 +122,7 @@ Client-level events live on `IStreamChatClient` (`Connected`, `Disconnected`, `C
 | Want to ... | Page (.md) | Code |
 |---|---|---|
 | Flag, ban, shadow ban, mute, query bans | `/moderation.md` | **mixed** - only the flagging block is Unity |
-| Permission policies and roles | `https://getstream.io/chat/docs/node/chat-permission-policies.md` | prose - `/chat/docs/unity/chat-permission-policies/` 301s here |
+| Permission policies and roles | `$(getstream docs chat/node)/chat-permission-policies.md` | prose - lives under `chat/node` archive |
 | Permission / action reference | `/permissions-reference.md` | prose |
 
 > `/moderation.md` carries 22+ code blocks and exactly **one** is Unity (flagging), even though the client-side surface is substantial: `channel.BanUserAsync` / `BanMemberAsync` / `ShadowBanUserAsync` / `ShadowBanMemberAsync` / `UnbanUserAsync`, `Client.QueryBannedUsersAsync`, `user.MuteAsync` / `UnmuteAsync`, `user.FlagAsync`, `message.FlagAsync`, `channel.MuteChannelAsync`. Read `Core/StatefulModels/IStreamChannel.cs` + `IStreamUser.cs` + `Samples/ModerationCodeSamples.cs`. Note there is **no** user blocking in this SDK.
@@ -131,8 +133,8 @@ Client-level events live on `IStreamChatClient` (`Connected`, `Disconnected`, `C
 
 | Want to ... | Page (.md) |
 |---|---|
-| Push overview and provider setup | `https://getstream.io/docs/platform/push-notifications.md` |
-| Register a device | `https://getstream.io/docs/platform/push-devices.md` |
+| Push overview and provider setup | `$(getstream docs platform)/push-notifications.md` |
+| Register a device | `$(getstream docs platform)/push-devices.md` |
 
 Client side, device registration is on the **low-level client**, not the stateful one, and it is undocumented for Unity:
 
@@ -155,10 +157,10 @@ Read before scaling a vertical ([`RULES.md`](RULES.md) "Mindful API usage").
 | Best practices overview | `/best-practices.md` | prose |
 | Livestream and live-shopping (disable read/typing/connect events, slow mode) | `/livestream-best-practices.md` | prose |
 | Query-channels budget | `/api-budget.md` | prose + JSON |
-| API error codes | `https://getstream.io/docs/platform/api-error-codes.md` | prose - `/chat/docs/unity/api-errors-response/` 301s here |
-| Error-handling concepts | `https://getstream.io/docs/platform/error-handling.md` | prose |
-| Fair-usage limits | `https://getstream.io/chat/docs/node/fair-usage-limits.md` | prose |
-| Marketplace best practices | `https://getstream.io/chat/docs/node/marketplace-best-practices.md` | prose |
+| API error codes | `$(getstream docs platform)/api-error-codes.md` | prose - lives under `platform` archive |
+| Error-handling concepts | `$(getstream docs platform)/error-handling.md` | prose |
+| Fair-usage limits | `$(getstream docs chat/node)/fair-usage-limits.md` | prose |
+| Marketplace best practices | `$(getstream docs chat/node)/marketplace-best-practices.md` | prose |
 | Server-side overview | `/server-side.md` | prose |
 | Stream CLI | `/cli-introduction.md` | Bash |
 
@@ -166,7 +168,7 @@ Read before scaling a vertical ([`RULES.md`](RULES.md) "Mindful API usage").
 
 # Video
 
-Prefix every path with `https://getstream.io/video/docs/unity` unless stated otherwise. All 22 pages are Unity C#.
+Paths below map to files inside `$v` (`v=$(getstream docs video/unity)`). All 22 pages are Unity C#.
 
 ## Start here
 
@@ -176,8 +178,8 @@ Prefix every path with `https://getstream.io/video/docs/unity` unless stated oth
 | Install (UPM git URL, assembly-definition reference) | `/basics/installation.md` | the URL to paste; [`setup.md`](setup.md) has the `manifest.json` edit instead |
 | **Quickstart** | `/basics/quickstart.md` | the single most useful Video page - client, join, devices, tracks, and a complete `VideoManager` + `ParticipantView` pair |
 | Tutorials index | `/basics/tutorials.md` | links out |
-| Video calling tutorial | `https://getstream.io/video/sdk/unity/tutorial/video-calling.md` | end-to-end |
-| Audio room tutorial | `https://getstream.io/video/sdk/unity/tutorial/audio-room.md` | end-to-end |
+| Video calling tutorial | `$(getstream docs tutorials/video)` (Unity video calling) | end-to-end |
+| Audio room tutorial | `$(getstream docs tutorials/video)` (Unity audio room) | end-to-end |
 | Import the sample project | `/basics/example-project.md` | Package Manager > Samples > Import |
 | Supported Unity versions and platforms | `/platforms/overview.md` | the WebGL / ARM64 / UWP constraints |
 | Architecture and benchmarks | `/architecture-and-benchmark.md` | prose |

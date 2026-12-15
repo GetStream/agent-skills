@@ -1,6 +1,6 @@
 ---
 name: stream-swift
-description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Swift / SwiftUI / UIKit / iOS apps - including AI assistants and agents built on Stream Agents (ChatGPT-style apps, support bots, copilots, streaming responses, thinking indicators, reasoning and tool-call steps, tool approvals, device-side tools, connector sign-ins, generative UI, conversation history, voice agents) with the Agents SDK's SwiftUI views (StreamAgentsUI, StreamAgentsVoice). Routes each request to the exact official iOS docs page, fetches it live, and applies it - with a curated setup flow, a Stream Agents runbook, a Sendbird -> Stream Chat migration runbook, a read-only integration review (two-person calls that ring so far), and iOS-specific pitfalls."
+description: "Build, integrate, review, migrate to, and answer how-to questions for Stream Chat, Video, and Feeds in Swift / SwiftUI / UIKit / iOS apps. Routes each request to the exact official iOS docs page via getstream docs and applies it - with a curated setup flow, a Sendbird -> Stream Chat migration runbook, a read-only integration review (two-person calls that ring so far), and iOS-specific pitfalls. For AI assistants and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md)."
 license: See LICENSE in repository root
 compatibility: Requires an Xcode or Swift/iOS project for build/integrate work. Docs lookups need only network access.
 metadata:
@@ -9,107 +9,55 @@ metadata:
 
 # Stream Swift - docs orchestrator for iOS
 
-This skill is **small on purpose**. It does not bundle SDK reference dumps - the official iOS docs are the source of truth and they cover the *entire* surface (Chat, Video, Feeds; SwiftUI and UIKit; polls, drafts, voice, AI, push, screen share, CallKit, SIP, transcriptions, moderation, and more).
+Official iOS docs are the source of truth (Chat, Video, Feeds, Agents; SwiftUI & UIKit). Classify the request, pull the exact docs via `getstream docs`, and apply them while obeying [`RULES.md`](RULES.md) (read once per session before writing code).
 
-Your job is to **orchestrate**: classify the request, point to the *exact* docs page, fetch it live, and apply it inside the user's project - while obeying the curated rules and pitfalls that the docs do not shout about.
+## 1. Docs Convention (CLI First, Web Fallback)
 
-**Rules (read once per session):** [`RULES.md`](RULES.md) - non-negotiable rules + iOS pitfalls. Read before writing any code.
+Prefer local single-SDK docs via `getstream docs` and jump directly to symbols with `getstream docs search`:
 
----
-
-## The docs convention (the core mechanism)
-
-Every Stream docs page has a Markdown twin that coding agents can read directly: **take the page URL, drop the trailing `/`, add `.md`.**
-
-```
-https://getstream.io/chat/docs/sdk/ios/basics/integration/   ->   https://getstream.io/chat/docs/sdk/ios/basics/integration.md
+```bash
+getstream docs search chat-sdk/ios "<symbol or topic>" --limit 6
+d=$(getstream docs chat-sdk/ios)          # Chat iOS UI + State Layer
+d=$(getstream docs video/ios)             # Video SwiftUI / UIKit
+d=$(getstream docs activity-feeds/ios)    # Feeds v3 iOS
+d=$(getstream docs agents/swift)          # Stream Agents ($d/swift.md + $d/INDEX.md)
 ```
 
-Always fetch the `.md` variant - it is clean Markdown with verbatim code, no page chrome.
-
-Per-product **index** pages list every doc page with its `.md` URL. Fetch these to discover or confirm a page:
-
-| Product | Live index (always current) | Page URL shape |
+| Product | CLI doc id | Instant symbol search |
 |---|---|---|
-| Chat (iOS SDK: UI + State Layer) | `https://getstream.io/cli/docs/chat-sdk-ios.md` | `https://getstream.io/chat/docs/sdk/ios/...md` |
-| Chat (low-level client API reference) | `https://getstream.io/cli/docs/chat-ios-swift.md` | `https://getstream.io/chat/docs/ios-swift/...md` |
-| Video | `https://getstream.io/cli/docs/video-ios.md` | `https://getstream.io/video/docs/ios/...md` |
-| Feeds | `https://getstream.io/cli/docs/activity-feeds-ios.md` | `https://getstream.io/activity-feeds/docs/ios/...md` |
-| Stream Agents (AI assistants and agents; one doc set for every SDK) | `https://getstream.io/agents/docs/llms.txt` | `https://getstream.io/agents/docs/...md` |
+| Stream Agents (Swift) | `getstream docs agents/swift` | `getstream docs search agents/swift "<symbol>" --limit 6` |
+| Chat iOS UI + State Layer | `getstream docs chat-sdk/ios` | `getstream docs search chat-sdk/ios "<symbol>" --limit 6` |
+| Chat low-level Swift client | `getstream docs chat/ios-swift` | `getstream docs search chat/ios-swift "<symbol>" --limit 6` |
+| Video SwiftUI / UIKit | `getstream docs video/ios` | `getstream docs search video/ios "<symbol>" --limit 6` |
+| Feeds v3 iOS | `getstream docs activity-feeds/ios` | `getstream docs search activity-feeds/ios "<symbol>" --limit 6` |
 
-**URL grounding:** only fetch a page URL that you got from [`docs-map.md`](docs-map.md), from stream skill's agents-docs-map.md (Agents pages), or from a live index fetch in this conversation. Do not invent doc paths from memory - many look guessable but are wrong. If a page is not in the map, fetch the live index and pick from it.
+See [`docs-map.md`](docs-map.md) for exact iOS page paths (web fallback only if CLI is absent: `https://getstream.io/docs/llms.txt`).
 
----
+## 2. Classify Request (Always First)
 
-## Step 0: Classify the request (always first)
+From the user's words alone, resolve **Product** (Chat, Video, Feeds, Agents), **Framework** (SwiftUI default, UIKit, or mixed), and **Mode**:
 
-From the user's words alone, resolve three things:
+- **How-to / reference** -> straight to **Docs lookup** (no setup or credentials).
+- **Integrate / New app** -> run [`setup.md`](setup.md), then **Docs lookup** scoped to requested screens. If there is no iOS project yet: for an AI agent run `getstream init --sdk swift-ios --template text|voice`; for any other app ask the user to create an Xcode project first (never hand-write `project.pbxproj`).
+- **Migrate from Sendbird** -> [`sendbird-migration.md`](sendbird-migration.md) (code + design fidelity first; offer [`../stream/sendbird-data-migration.md`](../stream/sendbird-data-migration.md) after verification).
+- **AI assistant / voice agent** -> [`stream-agents.md`](stream-agents.md) + `getstream docs agents/swift` (`https://github.com/GetStream/stream-agents-swift.git`, `AgentSessionView` / `VoiceView`; never `StreamChatAI` or `stream-chat-swift-ai`).
+- **Push / VoIP / CallKit** -> [`push.md`](push.md).
+- **Review / audit** (read-only) -> skip setup; follow stream skill's `integration-review.md` + [`integration-review.md`](integration-review.md) (+ `two-person-review.md` for 1:1 ringing calls). Report first; edit only if asked.
+- **Target appearance** (screenshot, Figma, "like WhatsApp/Slack") -> pick Chat UI strategy below, then [`design-matching.md`](design-matching.md) (components) or [`custom-ui.md`](custom-ui.md) (bespoke).
 
-1. **Product** - Chat, Video, Feeds, or a combination.
-2. **Framework** - SwiftUI, UIKit, or mixed (default to SwiftUI when the user is starting fresh and has not said).
-3. **Mode** - one of:
-   - **How-to / reference** ("how do I add reactions?", "what does CallViewModel do?", "theming") -> go straight to **Docs lookup**. No setup, no credentials.
-   - **Integrate** ("add Chat to my app", "wire Video into this project") -> run **Setup** ([`setup.md`](setup.md)) then **Docs lookup** for the feature.
-   - **New app** ("build a livestream app", "new SwiftUI chat app") -> **Setup** then **Docs lookup**, scoped to the requested screens.
-   - **Migrate from Sendbird** ("migrate my app from Sendbird to Stream", "replace the Sendbird Chat SDK with Stream", "we're switching off Sendbird / SendbirdUIKit / SendbirdSwiftUI") -> run [`sendbird-migration.md`](sendbird-migration.md): detect the existing Sendbird integration shape, swap packages + init, re-implement each touchpoint against Stream while changing as little app code as possible, then re-apply theming and verify **design + functional fidelity per screen** against the Sendbird original. It reuses Setup's CLI credential flow ([`setup.md`](setup.md)) and the region-by-region rigor of [`design-matching.md`](design-matching.md). The runbook covers the **code/SDK** migration; when it's done and verified, it **asks whether to also migrate the Sendbird data** (users, channels, message history, reactions) and, if so, hands off to the shared language-agnostic data-migration runbook [`../stream/sendbird-data-migration.md`](../stream/sendbird-data-migration.md) (§10).
-   - **AI assistant / LLM / agent** ("build a ChatGPT-style app", "add an AI assistant / support bot / copilot", "stream the LLM response", "thinking indicator", "stop generating", "show the agent's reasoning / tool calls", "ask before the agent acts", "let the agent call tools on the device", "sign in to GitHub / Google from the chat", MCP, "the agent replies with UI", A2UI, OpenUI, generative UI, "a list of past conversations", "voice agent", "talk to the assistant", Stream Agents, `getstream agents`) -> run [`stream-agents.md`](stream-agents.md). Every AI feature is built on **Stream Agents**: the agent runs on Stream, and the app shows it with the Agents SDK's SwiftUI views (`AgentSessionView` over an `AgentSessionState`, `VoiceView` for calls), from `https://github.com/GetStream/Agents.git` `from: "0.9.0"`. Don't use `StreamChatAI` or the standalone `stream-chat-swift-ai` package for it. The runbook reads the Agents docs through stream skill's agents-docs-map.md, which maps each request to its page and section. Runs Setup first for integrate / new app. A how-to about one Agents view or API also goes there: find its row in agents-docs-map.md and read that section's `Swift` blocks.
-   - **Push setup** ("add push notifications for chat", "ringing should wake the app on a call", VoIP, CallKit) -> run [`push.md`](push.md): create the Stream push provider(s) via the CLI and wire the client capabilities + code. Uses the Stream CLI like Setup.
-   - **Review / audit** ("review / audit / check my Stream integration", "is this ready for production?", "prepare for the integration review") -> read-only: skip setup and credentials, follow stream skill's integration-review.md with [`integration-review.md`](integration-review.md) for the Swift checks. A two-person call app also gets stream skill's two-person-review.md. The Swift file covers calls that ring between two people so far; other sections use the generic checks with [`RULES.md`](RULES.md) and the best-practices pages in [`docs-map.md`](docs-map.md). Report first; change code only if asked.
+If genuinely ambiguous between wiring into the project vs explaining, ask once: *"Want me to wire this into the project, or just map the docs page and pattern?"*
 
-There is also a **styling-depth** flag, orthogonal to the mode above: if the request carries a **target appearance** - an attached screenshot, a Figma link, or "make it look like WhatsApp / iMessage / Telegram / Slack / <app>" - then **before** Docs lookup, reproduce it region by region. For Chat, **first run the strategy decision below** (components vs custom): if it lands on components, run [`design-matching.md`](design-matching.md); if it lands on custom (livestream/overlay/bespoke), run [`custom-ui.md`](custom-ui.md) instead - same region-by-region rigor, different mechanism. The rest of this paragraph is the components case (the common one). A reference design is a checklist of regions (header, composer buttons, where the timestamp + read receipts sit, bubble shape/tail, date separators, attachments...), and most of them differ from Stream's defaults *structurally*, not just by color. Do **not** stop at the wallpaper and bubble color - that is the known failure mode. Decompose every region first (capturing its **dimensions**, not just colors), then route each to one of **three axes** - theming token (`Appearance`), `Styles` modifier (`factory.styles`, for padding/insets/corner-radius/chrome), or `ViewFactory` slot (structure). Routing padding to theming, or structure to a color, is the core failure. Recurring traps the doc guards against: (1) overriding a **composite slot** (`makeMessageItemView`, the header, the composer, `makeComposerInputTrailingView`) silently **drops the sub-features the default rendered** - the incoming-message avatar, grouping, reactions, replies, status, or the send/voice/edit/slow-mode button - unless you read the default's `body` and reproduce them; (2) the **channel header modifier is applied to a divider above the composer**, so a header rendered there via `safeAreaInset`/`VStack` lands at the bottom - use `.toolbar` placements instead, and never fake the header in the app root for one channel; (3) the **composer send/voice button lives *inside* the field** (`makeComposerInputTrailingView`), so moving buttons to the right of the field needs a relayout, not just `makeTrailingComposerView`; (4) **bubble/collage padding** is `Styles` (`makeMessageAttachmentsViewModifier`), not theming. The match is **not done until you build, run, seed data that triggers every region, compare region-by-region against the reference on the real navigation path, and iterate** ([`design-matching.md`](design-matching.md) Step 5), reverting any throwaway verification scaffold - the UI must be as close to the reference as possible, not approximately like it. **Implement every region, the composer included** - never deliver a partial match with the rest labelled "known cosmetic gaps"; a region left at the SDK default is a FAIL, not a footnote. And **work in batches to stay fast**: ground the pinned SDK version + checkout once, read all the source you need in one pass, implement all regions, then build once on a persistent `-derivedDataPath` against one pinned simulator - don't rebuild-and-screenshot after every small edit (see [`design-matching.md`](design-matching.md) "Work in batches").
+### Chat UI Strategy (Decide Before Coding)
 
-If product and framework are explicit, do not probe - proceed. If genuinely ambiguous between "wire it in" and "just explain", ask one short question:
+**Default to pre-built components (`StreamChatSwiftUI` / `StreamChatUI`)** via `Appearance`, `ViewFactory`, and `Styles` (including `LiquidGlassStyles()` on iOS 26+ and flat workplace/Slack rows via `makeMessageItemView` - see [`design-matching.md`](design-matching.md)). Choose **custom UI (`StreamChat` low-level + State Layer)** only for non-messenger bespoke surfaces (livestream overlay/ticker, live shopping, ephemeral flat feeds -> [`custom-ui.md`](custom-ui.md)). Pick the channel type (`messaging` vs `livestream`) alongside the UI strategy ([`RULES.md`](RULES.md)).
 
-> Want me to wire this into the project, or just map the docs page and pattern?
+## 3. Docs Lookup & Execution
 
-### Chat only: pick the UI strategy first (before any code)
+1. Run `getstream docs search <id> "<symbol>" --limit 6` or `d=$(getstream docs <id>)` (`$d/swift.md` + `$d/INDEX.md` for Agents). Web fallback: [`docs-map.md`](docs-map.md) (<= 3 pages/request).
+2. Cite pages used (`Source: [Title](https://getstream.io/...)`). Never invent SDK APIs from memory.
+3. For undocumented `ViewFactory` slots or `Options/*.swift`, inspect the pinned SDK source (`ViewFactory.swift`, `DefaultViewFactory.swift`; see [`docs-map.md`](docs-map.md) "When the docs fall short") and reproduce composite sub-features.
+4. Follow [`RULES.md`](RULES.md): initialize client once at app launch, no `queryChannels` spam, no rendering loops.
 
-Stream Chat ships **two layers**, and choosing between them is an **architecture decision that dwarfs any styling choice** - getting it wrong wastes a day either way. So decide deliberately, and **default to the pre-built components**:
+## Modules
 
-| Strategy | Use when the design is... | Mechanism | Runbook |
-|---|---|---|---|
-| **Pre-built UI components** (`StreamChatSwiftUI` / `StreamChatUI`) — **the default** | A messenger: bubbles, or a channel list → conversation, or per-message avatar/timestamp/receipts/reactions/attachments. Social, marketplace, workplace, support, DMs. "Make it look like WhatsApp / iMessage / Telegram / Slack." | Customize via theming + `ViewFactory` + `Styles` | [`design-matching.md`](design-matching.md) |
-| **Custom UI on the low-level client + State Layer** — the exception | Not a messenger: a flat bubble-less author-inline feed, an overlay/ticker on video, high-volume ephemeral livestream chat (Twitch / YouTube / Kalshi), live shopping. Every message rendered identically; bespoke app chrome around it. | Build SwiftUI directly on `StreamChat` (+ optional `StreamChatCommonUI`); **no** `StreamChatSwiftUI` | [`custom-ui.md`](custom-ui.md) |
-
-**Lean hard toward components.** They're built to be *customized*, and the litmus test is: *if theming + a few `ViewFactory` slots + `Styles` could get there, it's a components job* - even strong reskins like WhatsApp. Pick **custom only** when matching the design would mean replacing the message row, composer, header, AND list all at once - i.e. you'd be using the SDK purely as a data source, not for any of its views. Over-choosing custom (rebuilding a worse messenger by hand, losing avatars/grouping/reactions/threads/attachments/typing/receipts/pickers) is the common, expensive mistake; over-choosing components costs a few hours of fighting layout. **When unsure, build the components version first** - it's faster to confirm-or-reject. The full signal rubric + litmus test is in [`custom-ui.md`](custom-ui.md) Step 0.
-
-**Workplace / Slack-style hybrid is a components job too - and usually a Liquid Glass one.** A Slack/Teams/Discord surface is a channel list + message list + composer, so it stays on the pre-built components - but two things differ from a messenger and must be matched, not punted: (1) the **message row** is flat and left-aligned (avatar-top rounded-square, an author·custom-status·timestamp header line, body, **bottom reaction pills**, and a **thread-reply summary**), with **no incoming/outgoing bubble split** - reproduce it by overriding `makeMessageItemView` (composite slot - reproduce its sub-features); (2) the **header** and chrome are custom and typically **glassy** - recommend the SDK's ready-made **Liquid Glass** look (`factory.styles = LiquidGlassStyles()`, the `Styles`-axis baseline for translucent/floating-composer designs; renders on iOS 26+/Swift 6.2+). Workplace apps are also **thread-first**, so wire the thread-reply slots and thread list. Full archetype + the Liquid Glass mechanism are in [`design-matching.md`](design-matching.md).
-
-The strategy also picks the **channel type and permission model** (e.g. `messaging` membership-gated for social/marketplace vs `livestream` public + anonymous viewers) - see [`RULES.md`](RULES.md) "Permissions". Decide both axes together.
-
-If it's genuinely unclear, ask one question:
-
-> Does this chat look like a standard messenger (channel list + bubbles), or a bespoke surface like livestream/overlay chat? It decides whether we customize the pre-built components or build custom UI on the low-level client.
-
----
-
-## Step 1: Docs lookup (every request ends here)
-
-1. Open [`docs-map.md`](docs-map.md). Find the row matching product + framework + feature -> it gives the exact `.md` URL(s).
-2. If the feature is not in the map, fetch the live index for the product (table above) and pick the best-matching page.
-3. **Fetch the `.md` page(s)** with WebFetch. Fetch at most 3 pages per request; if more are needed, hand the user the index URL.
-4. Apply the page's guidance to the user's project: use its code verbatim where possible, adapt only to fit the existing app shape (lifecycle, navigation, package manager).
-5. **Cite the page** you used: `Source: [Title](https://getstream.io/...)`. Never answer SDK specifics from training data - if you did not fetch it this conversation, fetch it now or say you could not find it.
-6. **If the docs do not fully cover it** - a specific UI customization, an exact `ViewFactory` signature, an undocumented option, real wiring - escalate to the **SDK source code + example apps** (see "When the docs fall short" in [`docs-map.md`](docs-map.md)). The source is the final source of truth; read the version the project actually pins, and say where you found it rather than presenting it as documented. For **matching a reference design**, this escalation is the norm, not the exception: most of the ~100 `ViewFactory` slots are undocumented, so read `ViewFactory.swift` (every slot) + `DefaultViewFactory.swift` (what each renders) + the relevant `Options/*.swift` - [`design-matching.md`](design-matching.md) routes each region to its slot and shows the grep commands. When you override a **composite** slot, also read the default *view* it returns (e.g. `MessageContainerView` for `makeMessageItemView`) and enumerate every sub-feature it renders, so you reproduce them instead of silently dropping them.
-7. **Apply best practices.** Use the API mindfully - no `queryChannels` spam, no rendering loops, authenticate once - per [`RULES.md`](RULES.md) "Mindful API usage", and read the vertical's best-practices page (e.g. livestream) before scaling.
-
----
-
-## Setup (integrate / new app only)
-
-When the mode is integrate or new app, run [`setup.md`](setup.md) once per session before feature work. It covers, in order:
-
-1. **Project signals** - detect Xcode project / Swift package / Podfile / empty dir.
-2. **Credentials** - API key + user token via the Stream CLI (or user-pasted), optional seed channels.
-3. **Install** - add the right Stream packages with the project's existing package manager.
-4. **Wire the client** - initialize once at app launch, connect the user.
-
-Then return here for **Docs lookup** on the specific screens.
-
-If there is **no iOS project at all**, ask the user to create the app in Xcode (File > New > Project > App) and continue in it. When they'd rather you create it, or no one is there to ask, generate it with XcodeGen from the template in [`setup.md`](setup.md) step 1 - never hand-write a `project.pbxproj`.
-
----
-
-## What this skill no longer carries
-
-There are no `references/*.md` blueprint files. Anything that used to live there now comes from the live docs via the map. This keeps the skill current automatically and covers far more than the old bundled set. The only curated, non-doc content is [`RULES.md`](RULES.md) (rules + pitfalls), [`setup.md`](setup.md) (the CLI-driven setup flow), [`push.md`](push.md) (the CLI + code runbook for push / VoIP / CallKit, which automates what the docs only describe), [`stream-agents.md`](stream-agents.md) (AI assistants and agents on Stream Agents: packages, owning the session state, the decisions the Agents docs leave to you, on top of the shared docs map in stream skill's agents-docs-map.md), [`design-matching.md`](design-matching.md) (the procedure + region->`ViewFactory`-slot map for reproducing a reference design with the **pre-built components**), [`custom-ui.md`](custom-ui.md) (the procedure for the **custom low-level path** - the components-vs-custom decision, and how to build a livestream/bespoke surface on the `StreamChat` client + State Layer), [`integration-review.md`](integration-review.md) (Swift checks for the read-only integration review: CallKit and auto-leave for two-person calls that ring), and [`sendbird-migration.md`](sendbird-migration.md) (the repeatable Sendbird -> Stream Chat migration procedure - detect the integration shape, swap packages/init/views/channels/messages, and match the source app's design per screen). `design-matching.md` and `custom-ui.md` cover both Chat UI strategies; the decision in [`SKILL.md`](SKILL.md) routes between them.
+[`RULES.md`](RULES.md) | [`setup.md`](setup.md) | [`docs-map.md`](docs-map.md) | [`push.md`](push.md) | [`stream-agents.md`](stream-agents.md) | [`design-matching.md`](design-matching.md) | [`custom-ui.md`](custom-ui.md) | [`integration-review.md`](integration-review.md) | [`sendbird-migration.md`](sendbird-migration.md)

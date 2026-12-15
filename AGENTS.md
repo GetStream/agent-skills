@@ -8,6 +8,7 @@ This repository contains the Stream skill pack. Skill source lives under `skills
 
 | Sub-skill | Use for |
 |---|---|
+| [`skills/stream-agents/SKILL.md`](skills/stream-agents/SKILL.md) | **Default for Stream Agents.** Build, configure, debug, test, evaluate, and deploy text, voice, and video AI agents across all 12 client and server SDKs, `agent.yaml` folders, `RunDispatch` tool workers, MCP/HTTP connectors, telephony, guardrails, routers, self-hosting, and `getstream agents` CLI |
 | [`skills/stream-react/SKILL.md`](skills/stream-react/SKILL.md) | **Default for web React/Next.js.** Scaffold, enhance, audit, or migrate a React/Next.js app with Chat/Video/Feeds/Moderation, including AI assistants and voice agents built on Stream Agents (`@stream-io/stream-agents-react`, generative UI with A2UI / OpenUI) |
 | [`skills/stream-react-native/SKILL.md`](skills/stream-react-native/SKILL.md) | Build, integrate, audit, or upgrade Stream Chat/Video/Feeds in React Native or Expo apps, including AI assistants built on Stream Agents (`@stream-io/stream-agents-react-native`), design matching, and Sendbird migration |
 | [`skills/stream-swift/SKILL.md`](skills/stream-swift/SKILL.md) | Build or integrate Stream Chat/Video/Feeds in Swift/SwiftUI/UIKit/iOS apps, including AI assistants and voice agents built on Stream Agents (`StreamAgentsUI`, `StreamAgentsVoice`) |
@@ -16,10 +17,12 @@ This repository contains the Stream skill pack. Skill source lives under `skills
 | [`skills/stream-unity/SKILL.md`](skills/stream-unity/SKILL.md) | Build or integrate Stream Chat and Stream Video in Unity Engine projects (C#). Chat + Video - no Feeds SDK for Unity |
 | [`skills/stream-unreal/SKILL.md`](skills/stream-unreal/SKILL.md) | Build or integrate Stream Chat in Unreal Engine 5.7/5.8 projects (C++ and Blueprint). Chat only - no Video or Feeds SDK for Unreal |
 | [`skills/stream-feeds-migration/SKILL.md`](skills/stream-feeds-migration/SKILL.md) | Generate the v2 -> v3 Activity Feeds sync mapping by sampling the v2 app's live activities and reactions, and by reading the app's v2 integration code when it is available. No CLI and no project required - it emits a config object |
-| [`skills/stream-security-audit/SKILL.md`](skills/stream-security-audit/SKILL.md) | Security audit of an SDK, library or package on any platform, Stream's or any other: a 148-check catalog, verified findings, a calibrated report and a coverage ledger. Read-only; no exploit traffic to live services |
-| [`skills/stream-backend/SKILL.md`](skills/stream-backend/SKILL.md) | Migrate a server-side (backend) Stream integration from a legacy hand-written SDK (`stream-chat-go`, `stream-chat-python`, ...) to the generated OpenAPI SDK. Go, Python, Ruby, PHP, Java and .NET |
+| [`skills/stream-security-audit/SKILL.md`](skills/stream-security-audit/SKILL.md) | Security audit of an SDK, library or package on any platform, Stream's or any other: a 160-check catalog, verified findings, a calibrated report and a coverage ledger. Read-only; no exploit traffic to live services |
+| [`skills/stream-backend/SKILL.md`](skills/stream-backend/SKILL.md) | Build greenfield server-side Stream backends (Node, Go, Python, Ruby, PHP, Java, .NET) or migrate a legacy hand-written SDK (`stream-chat-go`, `stream-chat-python`, ...) to the generated OpenAPI SDK |
+| [`skills/stream-builder/SKILL.md`](skills/stream-builder/SKILL.md) | Compatibility entrypoint forwarding legacy `stream-builder` requests to `stream` and the matching platform skill |
+| [`skills/stream-docs/SKILL.md`](skills/stream-docs/SKILL.md) | Compatibility entrypoint forwarding legacy `stream-docs` lookups to `getstream docs` |
 
-For Sendbird data migration, use the shared [`skills/stream/sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md) runbook.
+Shared runbooks under `skills/stream/`: [`moderation.md`](skills/stream/moderation.md), [`cli-shared-rules.md`](skills/stream/cli-shared-rules.md), [`sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md), [`integration-review.md`](skills/stream/integration-review.md).
 
 ---
 

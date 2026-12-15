@@ -1,6 +1,6 @@
 ---
 name: stream-react
-description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, social feeds, AI assistants, support bots and voice agents built on Stream Agents with its React views (@stream-io/stream-agents, @stream-io/stream-agents-react: ChatGPT-style apps, streaming replies, thinking indicators, stop generating, reasoning and tool-call steps, tool approvals, browser tools, connector sign-ins, conversation history, generative UI with A2UI / OpenUI). Web React only - React Native uses stream-react-native."
+description: "Build, integrate, audit, or upgrade Stream Chat, Video, Feeds, and Moderation in React / Next.js web apps - the default skill for web Chat, Video, and Feeds work. Scaffold a new app, add Stream to an existing project, review an integration, upgrade an SDK major, or migrate from Sendbird. Covers team messaging, DMs, video conferencing, livestreaming, and social feeds. For AI assistants, support bots, and voice agents on Stream Agents, use stream-agents skill directly (which pairs with this skill's stream-agents.md). Web React only - React Native uses stream-react-native."
 license: See LICENSE in repository root
 metadata:
   author: GetStream
@@ -11,16 +11,18 @@ metadata:
 ## Docs
 
 Don't write Stream SDK code from memory. APIs change between majors, so your
-memory is stale. Read the docs first, via the `getstream docs` command:
+memory is stale. Read the docs first via `getstream docs`:
 
 ```bash
-cat $(getstream docs chat-sdk/react)/INDEX.md
+getstream docs search chat-sdk/react "<symbol or topic>" --limit 6   # fast direct jump
+d=$(getstream docs chat-sdk/react)                                   # full archive + $d/INDEX.md
 ```
 
-Client and UI: chat-sdk/react, video/react, activity-feeds/react. Node.js
-backend (e.g. Next.js routes): chat/node, activity-feeds/node, moderation/node.
-Stream Agents (AI assistants and voice agents, every SDK in one doc set): agents.
-Previous majors are available too (chat-sdk/react/v<major>).
+Client and UI: chat-sdk/react, video/react, activity-feeds/react, agents/react.
+Node.js backend (e.g. Next.js routes): chat/node, activity-feeds/node,
+moderation/node, agents/typescript. Previous majors are available too
+(chat-sdk/react/v<major>). For Stream Agents, jump straight to stream-agents.md
+and stream skill's agents-docs-map.md (`d=$(getstream docs agents/react)`).
 
 Chat SDK majors can differ deeply (state, layout, configuration). Before any Chat
 code, pin the installed major, read only that major's docs (never the unversioned
@@ -54,33 +56,9 @@ Install the SDKs:
 
 Don't bump an already-installed Stream major.
 
-Writes through `getstream api` (product configuration: channel types, feed
-groups, moderation policies, and the Video label below) are app-wide. Before the
-first one, run `getstream status` and tell the user which app it will change, so
-a stale CLI binding doesn't write to the wrong (possibly production) app. Ask
-before each app-wide write, and run it only once the user agrees.
-
-Exception: a new call type changes no existing traffic. When `getstream status`
-shows a Development environment, create it without asking, under a name unique
-to this app, and name it in your summary. Elsewhere, ship a one-command
-`scripts/setup-call-type` and leave running it to the user. Never change an
-existing call type without asking.
-
-For Video apps, offer to label the use case once (metadata, no runtime effect),
-and set it once the user agrees:
-
-```sh
-getstream api UpdateApp --request '{"video_primary_use_case":"livestreaming"}'
-```
-
-Allowed values: `video-calling`, `voice-calling`, `livestreaming`,
-`audio-rooms`, `ai-agents`, `live-shopping`, `other`. Derive it from what the
-app is, not from the call type in use (Whatnot runs on the `livestream` call
-type but is `live-shopping`). Any commerce signal means `live-shopping`. Unsure
-means `other`.
-
-Product configuration (channel types, feed groups, moderation policies) goes
-through `getstream api`, with the user's go-ahead as above.
+For app-wide `getstream api` writes, Development call-type creation, and the
+Video `UpdateApp` `video_primary_use_case` label, follow stream skill's
+`cli-shared-rules.md`.
 
 ## Auth and users
 
@@ -93,19 +71,9 @@ don't seed demo users or content on app load. The token route upserts only the
 requesting user. Keep credentials in React state, not localStorage, so two tabs
 can be two users.
 
-Video access is call membership plus role grants on the call type:
-
-- A members-only call type grants `join-call` to `call_member`, and not to
-  `user`, `guest`, or `anonymous`. Add people with `updateCallMembers`.
-- The built-in types are open. On `default`, `user` and `guest` hold
-  `join-call`; on `livestream`, `user` and `anonymous` do, and a guest joins
-  only as a call member. Read a type before relying on it:
-  `getstream api GetCallType --name <type>`.
-- Prefer user tokens. A call token (`call_cids` claim) joins its calls without
-  membership. Removing the member doesn't stop it; blocking the user on the
-  call, or revoking the user's tokens (`revoke_tokens_issued_before`), does.
-- Grants use the server's permission names (`getstream api ListPermissions`),
-  not the client's `OwnCapability` values.
+For Video call membership, role grants (`default`/`livestream`), user vs call
+tokens, and server permission names (`ListPermissions`), follow stream skill's
+`cli-shared-rules.md`.
 
 ## Building
 
@@ -153,77 +121,28 @@ Feeds:
 
 Video:
 
-- Before writing Video code, read `advanced/integration-best-practices.md` in
-  the installed major's docs. Common mistakes:
-  - Rebuilding UI the SDK ships. Use `SpeakerLayout` or `PaginatedGridLayout`
-    with `CallControls`, and `LivestreamPlayer` for viewers.
-  - A lobby without `VideoPreview`. Camera and microphone state set before
-    `join()` carries into the call.
-  - Polling for the live or ended state, or for recordings. Load once with
-    `call.get()`, then read `useIsCallLive()`, `useCallEndedAt()`, and call
-    events. A recording is ready on `call.recording_ready` (a call event and a
-    webhook); list once with `call.listRecordings()`, never on a timer.
-  - Raise hand as a reaction or a custom event. It is a permission request:
-    `useRequestPermission()` for the participant, `PermissionRequests` for the
-    approver. Approving needs `update-call-permissions`: on the built-in
-    `default` and `livestream` types only the call's creator and admins have
-    it. See `guides/reactions.md`.
-  - Muting a hand-built list of user ids. `muteAllUsers('audio')` mutes
-    everyone but you, on the server. `muteOthers('audio')` sends only the
-    remote participants this client sees publishing, a list truncated on large
-    calls.
-  - A hand-rolled exit screen, or one that checks "ended" first. A kick and a
-    block also set `endedAt`. Check in order: blocked
-    (`useCallBlockedUserIds()` holds your id), kicked (a `call.kicked_user`
-    listener for your id), then ended (`useCallEndedAt()`, `useCallEndedBy()`).
-    `kickUser({ block: true })` sends only `call.blocked_user`.
-  - No way to remove someone, or only `kickUser()`, which lets them rejoin.
-    Call `call.blockUser({ user_id })`, then remove the member. Blocking ends
-    the session, refuses later joins (call tokens too), and sends
-    `call.blocked_user`. Removal alone reads as an ended call to the client.
-  - Chat over custom events. Chat next to a call is a Stream Chat channel.
-  - Counting or listing with `useParticipants()`, which is truncated at 250.
-    Use `useParticipantCount()`, and call members for a roster.
-- Call-type setting changes don't apply to existing calls - test with a fresh
-  call id.
+- Before writing Video code, read [`video-mistakes.md`](video-mistakes.md) and `advanced/integration-best-practices.md` in the installed major's docs (`SpeakerLayout`/`PaginatedGridLayout` + `CallControls`, `VideoPreview` lobby, event-driven state instead of polling, `useParticipantCount()`, block/kick/ended exit ordering).
 
 Moderation:
 
-- Don't build moderation UIs (review queue and the like): Stream Dashboard
-  already provides them. End-user actions (report, block, mute) are fine.
+- Follow stream skill's `cli-shared-rules.md` (no client review-queue UIs) and
+  `moderation.md` for server-side flagging, blocklists, and webhook verification.
 - `CreateBlockList` 400s if the list already exists - check `ListBlockLists`
-  first. Fill blocklists with real words, not `badword1` placeholders.
-- Custom moderation rules return 403 on free plans - use blocklist + config
-  instead.
+  first. Custom moderation rules return 403 on free plans - use blocklist + config.
 
 ## Defaults to keep
 
-The prebuilt components ship features users expect. Keep each one on unless the
-user turns it off by name. A design reference that doesn't show a feature, or
-"keep it minimal", is not turning it off: keep the feature and style it to
-match, or ask.
+Keep prebuilt component defaults on unless the user turns one off by name (see
+stream skill's `cli-shared-rules.md`). Override the smallest slot and merge into
+existing `WithComponents` overrides rather than replacing whole regions:
 
-Override the smallest slot that does the job, and add to existing
-`WithComponents` overrides instead of replacing them. Replacing a whole region
-drops everything it rendered by default:
-
-- A custom `MessageUI` / `VirtualMessage` (`Message` before v15) must put back
-  what the default renders: text, attachments, quoted message, polls, reactions,
-  replies count, actions, timestamp, read status. The full composition is in the docs.
-- A custom `MessageComposerUI` must put back the attachment picker and
-  previews, drag-and-drop upload, link previews, the quoted-message preview,
-  voice recording, and the send button - see the docs.
-
-The defaults, and what usually turns them off:
-
-- Markdown in message text. The default `renderText` renders markdown,
-  mentions, and emoji. Printing `message.text` as a plain string, or a custom
-  `renderText` that doesn't build on the SDK's, turns it off. Check: send
-  `**bold**`, a list, and a code block.
-- Reactions. A custom message without `MessageReactions`, or custom reaction
-  types missing from `reactionOptions`. Check: react, and see the pill.
-- Threads. A layout without `<Thread />`, or a custom message without the
-  replies count button. Check: reply in a thread, and open it from the parent.
+- A custom `MessageUI` / `VirtualMessage` (`Message` before v15) must preserve
+  text/markdown (`renderText`), attachments, quoted message, polls, reactions
+  (`MessageReactions` + `reactionOptions`), replies count (`<Thread />`),
+  actions, timestamp, and read status.
+- A custom `MessageComposerUI` must preserve attachment picker/previews,
+  drag-and-drop upload, link previews, quoted-message preview, voice recording,
+  and the send button.
 
 ## Verify
 
@@ -249,12 +168,9 @@ of majors (chat-versions.md), one major per pass.
 
 ## Matching a reference design
 
-When the request carries a target appearance - a screenshot, a Figma frame,
-"make it look like WhatsApp" - follow design-matching.md.
-
-A named app without a reference ("a Slack-like team chat", "a WhatsApp-style DM
-app") is guidance on structure - the shape, built from prebuilt components - not
-a look to match. Only explicit design reference warrants design-matching.md.
+When the request carries an explicit target appearance (screenshot, Figma frame,
+"make it look like WhatsApp"), follow design-matching.md. See stream skill's
+`cli-shared-rules.md` for named-app cues without a reference.
 
 ## Migrating from Sendbird
 
@@ -277,33 +193,6 @@ bundle.
 
 ## Other skills
 
-This skill covers Stream. For general React and Next.js work, use these skills
-if they're installed:
+For general React/Next.js work, also use `vercel-react-best-practices` and `vercel-composition-patterns` if installed (do not install them yourself; mention `npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices --skill vercel-composition-patterns` once in the summary if missing). For Next.js APIs, read `node_modules/next/dist/docs/`.
 
-- vercel-react-best-practices: performance - request waterfalls, bundle size,
-  re-renders, data fetching.
-- vercel-composition-patterns: the app's own component APIs - compound
-  components, context providers, React 19 changes.
-
-For Next.js APIs, read the docs that ship with the installed version in
-`node_modules/next/dist/docs/` (`next dev` on 16.3+ also writes an AGENTS.md
-pointing there), not memory.
-
-Where general advice conflicts with this skill, this skill wins for Stream
-code:
-
-- Stream components and client hooks run in `'use client'` modules. Keep pages
-  and layouts as server components where you can, and put the Stream subtree in
-  a client component.
-- Create clients as described in Building, even if a performance rule suggests
-  restructuring the effect or memoizing differently.
-- Customize Stream UI through its documented overrides (`WithComponents`,
-  props, hooks), not by rebuilding it as your own compound components.
-  Defaults to keep applies.
-
-If these skills aren't installed, carry on without them. Don't install skills
-yourself; mention them once in the final summary:
-
-```bash
-npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices --skill vercel-composition-patterns
-```
+Where general advice conflicts, this skill wins for Stream code: keep Stream components/hooks inside `'use client'` subtrees, create Stream clients as specified in Building, and customize via Stream overrides (`WithComponents`, props, hooks) while preserving Defaults to keep.

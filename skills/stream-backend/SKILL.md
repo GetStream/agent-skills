@@ -1,61 +1,67 @@
 ---
 name: stream-backend
-description: "Migrate a server-side (backend) Stream integration from a legacy hand-written SDK to the generated OpenAPI SDK. Covers Go, Python, Ruby, PHP, Java and .NET: it detects or asks the language, then runs the same migration workflow for all of them. Triggers on 'migrate stream-chat-go to getstream-go', 'move off stream-chat-python', 'switch to the new Stream server SDK', 'upgrade my Stream backend SDK', and legacy server SDK tokens (stream-chat-go, stream-chat-python, stream-chat-ruby, stream-chat-php, stream-chat-java, stream-chat-net). NOT for client / frontend SDKs (iOS, Android, React, React Native, Flutter) - those have their own packs (stream-swift, stream-android, stream-react, stream-react-native, stream-flutter)."
+description: "Build greenfield server-side Stream backends (Node.js/TypeScript, Go, Python, Ruby, PHP, Java, .NET) for Chat, Video, Feeds v3, and Moderation, OR migrate an existing server integration from a legacy hand-written SDK (stream-chat-go, stream-chat-python, stream-chat-java, stream-chat-ruby, stream-chat-php, stream-chat-net) to the generated OpenAPI SDK. Triggers on Node/Go/Python/Java/Ruby/PHP/.NET server SDKs, @stream-io/node-sdk, getstream-go, getstream, stream-sdk-java, token minting, server-side channels/calls/feeds/moderation, and legacy backend SDK migration. NOT for client / frontend SDKs (use stream-react, stream-react-native, stream-swift, stream-android, stream-flutter, stream-unity, stream-unreal)."
 license: See LICENSE in repository root
-compatibility: Requires the customer's server-side project checkout and the toolchain of its language, which is used to verify the migration compiles and passes tests. Reads the generated SDK's source from the installed package, or from github.com when it is not installed. No Stream account or CLI onboarding is required - this is a local-only code migration.
+compatibility: Server-side projects in Node.js, Go, Python, Ruby, PHP, Java, or .NET. Uses `getstream docs` for live single-SDK reference docs; no live Stream account required for local code migration.
 metadata:
   author: GetStream
 ---
 
-# Stream Backend - server-side SDK migration
+# Stream Backend - Server SDKs & Legacy Migration
 
-Moves a backend integration from a legacy hand-written Stream SDK to the generated OpenAPI SDK.
+Covers **both** (1) **greenfield server-side Stream integrations** (tokens, Chat, Video, Activity Feeds v3, Moderation) across Node.js, Go, Python, Java, Ruby, PHP, and .NET, and (2) **assisted migration** from legacy hand-written `stream-chat-*` SDKs to the generated OpenAPI SDKs.
 
-This is an **assisted migration, not an automatic one**. The work is reading the customer's codebase, mapping each call onto the new API, and being explicit about what changed underneath. Some of it is mechanical, some needs a judgment about intent, and some has no equivalent at all. The workflow separates those three so the customer knows which is which, and **a human reviews the result before it ships**. Say that up front rather than implying a push-button migration.
-
-The non-negotiable rules live in [`migrate.md`](migrate.md) and are stated there, nowhere else. This skill needs no CLI onboarding, auth, or provisioning.
+For **Stream Agents** server workers (`RunDispatch`, sessions, evals), route to `stream-agents` skill (`getstream docs agents/<sdk>`).
 
 ---
 
-## Step 0: Classify
+## Step 0: Classify Mode & Language
 
-Resolve two things from the user's input and the project on disk.
+1. **Client vs Server:** If the task is a client UI SDK (React, RN, Swift, Android, Flutter, Unity, Unreal), route to that platform skill.
+2. **Mode:**
+   - **Mode A - Build / Integrate (greenfield or adding server endpoints):** Follow **Greenfield Backend Workflow** below using `getstream docs`.
+   - **Mode B - Migrate legacy SDK (`stream-chat-go`, `stream-chat`, `stream-chat-java`, `stream-chat-ruby`, `stream-chat-php`, `stream-chat-net`):** Follow **Migration Workflow** (`migrate.md` + language file + `references/operations.md` + `getstream docs`).
 
-**1. Is this server-side?** If the request is about a client SDK (iOS/Swift, Android/Kotlin, React, React Native, Flutter), this is the wrong skill; route to the matching platform pack. Server-side signals: a `go.mod`, `pyproject.toml` / `requirements.txt`, `Gemfile`, `composer.json`, `pom.xml` / `build.gradle`, or `*.csproj`, or a legacy server package in the dependency list.
+### Server SDK & CLI Docs Map (Always Pass Exact IDs)
 
-**2. Which language?** Detect from the project files, or ask.
-
-| Language | From (legacy) | To (generated) | Language notes |
-|---|---|---|---|
-| Go | `stream-chat-go` | `getstream-go` | [`references/go.md`](references/go.md) |
-| Python | `stream-chat` | `getstream` | [`references/python.md`](references/python.md) |
-| Ruby | `stream-chat-ruby` | `getstream-ruby` | [`references/ruby.md`](references/ruby.md) |
-| PHP | `get-stream/stream-chat` | `getstream/getstream-php` | [`references/php.md`](references/php.md) |
-| Java | `stream-chat-java` | `stream-sdk-java` | [`references/java.md`](references/java.md) |
-| .NET | `stream-chat-net` | `getstream-net` | [`references/net.md`](references/net.md) |
-
-Every language runs the **same workflow**, [`migrate.md`](migrate.md), against the **same operation mapping**, [`references/operations.md`](references/operations.md). The same endpoints back every SDK, so which operation replaces which is a language-independent fact; only the spelling and the request shape change.
-
-A language file adds what cannot be derived from that: client construction, naming convention, how requests and responses are shaped, where that language diverges from the table, and how to verify. Read both, and hold to the rule that nothing is migrated unless it can be verified.
-
-## Step 1: Run the workflow
-
-Read [`migrate.md`](migrate.md) and follow it. It covers, in order: take an inventory of every legacy call site, classify each one, agree a plan with the user, record the legacy behavior, apply in reviewable slices, verify with a behavior diff, and report.
-
-The operations themselves, including which ones change runtime behavior, are in [`references/operations.md`](references/operations.md). Read it alongside the language file.
-
-**The rule that matters:** behavior stays the same. Never move a call to a typed method you cannot verify against the SDK source or the official documentation; a rewrite that happens to compile is still a guess. When the typed call cannot be confirmed to behave the same, keep the legacy behavior at a lower layer and list the line for the human, as `migrate.md` M3 describes.
+| Language | Generated / Current SDK | Legacy SDK (Migrate From) | Chat CLI Docs | Video / Feeds / Mod CLI Docs | Migration Notes |
+|---|---|---|---|---|---|
+| Node.js / TS | `@stream-io/node-sdk` (`StreamClient`) | `stream-chat` | `chat/node` | `video/api`, `activity-feeds/node`, `moderation/node` | n/a |
+| Go | `github.com/GetStream/getstream-go` | `stream-chat-go` | `chat/go-golang` | `video/api`, `activity-feeds/go-golang`, `moderation/go-golang` | [`references/go.md`](references/go.md) |
+| Python | `getstream` (`from getstream import Stream`) | `stream-chat` | `chat/python` | `video/api`, `activity-feeds/python`, `moderation/python` | [`references/python.md`](references/python.md) |
+| Java | `io.getstream:stream-sdk-java` | `stream-chat-java` | `chat/java` | `video/api`, `activity-feeds/java`, `moderation/java` | [`references/java.md`](references/java.md) |
+| Ruby | `getstream-ruby` | `stream-chat-ruby` | `chat/ruby` | `video/api`, `activity-feeds/ruby`, `moderation/ruby` | [`references/ruby.md`](references/ruby.md) |
+| PHP | `getstream/getstream-php` | `get-stream/stream-chat` | `chat/php` | `video/api`, `activity-feeds/php`, `moderation/php` | [`references/php.md`](references/php.md) |
+| .NET | `GetStream` (`getstream-net`) | `stream-chat-net` | `chat/dotnet-csharp` | `video/api`, `activity-feeds/dotnet-csharp`, `moderation/dotnet-csharp` | [`references/net.md`](references/net.md) |
 
 ---
 
-## Which products this covers
+## Mode A: Greenfield Backend Workflow (Fast Path)
 
-The legacy SDKs are **Chat** SDKs, so a migration from one covers Chat plus chat-era moderation, because that is the entire surface there is to migrate.
+1. **Fetch exact single-SDK docs via CLI (never guess APIs or sub-paths):**
+   ```bash
+   d=$(getstream docs chat/node)                      # pick exact ID from table above
+   cat "$d/INDEX.md"
+   getstream docs search chat/node "generateUserToken" --limit 6
+   ```
+   For multi-product backends (e.g. Node `@stream-io/node-sdk` doing Tokens + Chat + Video + Feeds), fetch ONLY the 1-2 needed product doc sets (`chat/node`, `video/api`, `activity-feeds/node`, `moderation/node`) and read targeted pages from `$d/INDEX.md` (not whole directories).
+2. **Credentials:** Read `STREAM_API_KEY` and `STREAM_API_SECRET` strictly from environment variables (`getstream env --target web` writes `.env` and gitignores it). Never hardcode secrets or return `STREAM_API_SECRET` to clients.
+3. **Node.js (`@stream-io/node-sdk`) quick check:**
+   - Initialize `new StreamClient(apiKey, apiSecret)` (do NOT mix legacy `stream-chat` in greenfield multi-product servers).
+   - Mint short-lived user JWTs with `client.generateUserToken({ user_id, validity_in_seconds })`.
+   - Upsert users with `client.upsertUsers([...])`, create calls via `client.video.call(type, id).getOrCreate(...)`, create channels via `client.chat.channel(...)` or `getOrCreate`, add Feeds v3 activities via `client.feeds...` (confirm exact signatures in `$d/`).
+   - For Moderation (flagging, review actions, blocklists, HMAC `verifyWebhook`), also read `stream` skill's `moderation.md`.
 
-Video and Feeds in the generated SDK are **new capability, not migration targets**: there is no legacy code calling them. Adopting them is a separate piece of work, and the product documentation is the place to start. Feeds v2 to v3 is different again, since the API and the SDKs both changed, and is not handled here.
+---
 
-## What this skill does not do
+## Mode B: Legacy-to-OpenAPI Migration Workflow
 
-- **Client / frontend SDK migrations.** Those belong in the platform packs listed in Step 0.
-- **Build or integrate from scratch.** This migrates an existing integration; it does not scaffold new server code.
-- **Data migration.** It migrates code, not stored data.
+This is an **assisted migration** where preserving exact runtime behavior comes first and a human reviews the result before shipping.
+
+1. **Read ONLY what matches this repo's language** (keep context lean):
+   - [`migrate.md`](migrate.md) - workflow and non-negotiable rules.
+   - The ONE language file from the table above (`references/go.md`, `python.md`, `java.md`, `ruby.md`, `php.md`, or `net.md`).
+   - Confirm exact generated signatures via `getstream docs <chat-id>` from the table above (e.g. `getstream docs chat/java`, `chat/go-golang`, `chat/python`) or the installed SDK source.
+   - Only **grep** [`references/operations.md`](references/operations.md) for a specific legacy method name when its generated replacement is not already covered by `references/<lang>.md` or `getstream docs <chat-id>` (never read the whole file up front).
+2. **Verify every call site:** Never migrate a call to a guessed typed method. Keep legacy behavior via lower-level request helpers and flag it for human review whenever equivalence is unverified (`migrate.md` M3).
+3. **Scope note:** Legacy `stream-chat-*` migrations cover Chat + chat-era moderation. Feeds v2 -> v3 uses `stream-feeds-migration` skill. Data migration is separate (`getstream import`).

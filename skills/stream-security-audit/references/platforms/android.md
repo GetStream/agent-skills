@@ -52,6 +52,10 @@ Read with `../checklist.md`.
 - `./gradlew :lib:publishToMavenLocal` and inspect the POM: dependency versions and scopes integrators will resolve.
 - Exact versions: `./gradlew :lib:dependencies --configuration releaseRuntimeClasspath`; Gradle lockfiles and version catalogs (`gradle/libs.versions.toml`) if present.
 - Advisories: `osv-scanner scan source -r .` (reads Gradle lockfiles), OWASP dependency-check, or GitHub Dependabot alerts. Record the tool and the database date, and check that the vulnerable class is actually used.
+- **Release integrity** (SUPPLY-14, SUPPLY-15, DIST-08):
+  - Shared Gradle convention plugins and reusable release workflows run with the release's signing and publishing secrets: pin them, and check what they reference themselves.
+  - Snapshot and release workflows often read the same signing secrets; check that only the publishing job does.
+  - The official CycloneDX Gradle plugin (applied through an init script if the build doesn't apply it) can list the runtime classpaths of the published modules.
 
 ## Useful greps
 ```
