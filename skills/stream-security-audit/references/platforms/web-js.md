@@ -1,6 +1,6 @@
 # Web and JavaScript/TypeScript (browser SDKs, React/Vue/Angular/Svelte components, Node clients)
 
-Read with `../checklist.md`. For server-side Node SDKs also read `server.md`.
+Read with the check catalog (`../checklist-core.md`, `../checklist-core-2-auth-tokens-credentials-and-au.md`, `../checklist-extended.md` and `../checklist-supply-and-ledger.md`). For server-side Node SDKs also read `server.md`.
 
 ## Credentials and storage
 - Tokens in `localStorage`/`sessionStorage`/IndexedDB are readable by any script on the origin (XSS anywhere in the host app = token theft). Not always avoidable for a client SDK, but flag long-lived tokens there, and check whether the SDK offers in-memory or cookie-based options.

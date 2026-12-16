@@ -24,7 +24,7 @@ Produce a calibrated report of **verified security vulnerabilities** (with `file
 
 ## Step 0: Size the Audit (Choose the Right Track First!)
 
-Count the source files first (`find` / `Glob`), then pick ONE track so you never waste minutes extracting scripts on a tiny package:
+Count the source files first (`find` / `Glob`), then pick ONE track so you never spend a full recon on a tiny package:
 
 ### Track A: Fast-Path Audit (Small Packages / Focused Audits: `<= 15` Source Files)
 

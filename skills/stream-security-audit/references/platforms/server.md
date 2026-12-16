@@ -1,6 +1,6 @@
 # Server-side SDKs (Go, Python, Ruby, Node, Java/Kotlin, .NET, PHP, Rust)
 
-Server SDKs hold the product's **secret** (API secret, signing key) and run in the integrator's backend. The threat model shifts: the attacker is usually an end user of the integrator's app who controls values the backend passes to the SDK (user IDs, file names, URLs, webhook bodies), or a network attacker. Read with `../checklist.md`; sections 1, 2, 3, 9 and 14 matter most.
+Server SDKs hold the product's **secret** (API secret, signing key) and run in the integrator's backend. The threat model shifts: the attacker is usually an end user of the integrator's app who controls values the backend passes to the SDK (user IDs, file names, URLs, webhook bodies), or a network attacker. Read with the check catalog (`../checklist-core.md`, `../checklist-core-2-auth-tokens-credentials-and-au.md`, `../checklist-extended.md` and `../checklist-supply-and-ledger.md`); sections 1, 2, 3, 9 and 14 matter most.
 
 ## Secrets and tokens
 - How the secret is supplied (env var, constructor) and whether it can leak: `__repr__`/`toString`/`inspect` of client objects, exception messages, debug logs, HTTP client logging of headers, serialization of the client object.

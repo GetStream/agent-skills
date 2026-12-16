@@ -1,6 +1,6 @@
 # Apple platforms (Swift, Objective-C, SwiftUI, UIKit, AppKit)
 
-Read with `../checklist.md`. These are the platform APIs where the checklist's issues show up, and what "safe" looks like.
+Read with the check catalog (`../checklist-core.md`, `../checklist-core-2-auth-tokens-credentials-and-au.md`, `../checklist-extended.md` and `../checklist-supply-and-ledger.md`). These are the platform APIs where the checklist's issues show up, and what "safe" looks like.
 
 ## Credentials and storage
 - Keychain: `kSecAttrAccessible*`. `WhenUnlocked(ThisDeviceOnly)` or `AfterFirstUnlock(ThisDeviceOnly)` are normal for tokens; `Always*` is deprecated and a finding. Non-`ThisDeviceOnly` items migrate to new devices via encrypted backups; `kSecAttrSynchronizable` syncs through iCloud Keychain.

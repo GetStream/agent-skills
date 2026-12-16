@@ -4,6 +4,11 @@ The searches that [`recon.md`](recon.md) runs. Each entry has catalog IDs, what 
 
 Run each pattern with your own search tool, over the scope its entry names (scopes are defined in recon.md). Patterns are case-sensitive unless the entry says otherwise. A hit is a lead, not a finding: read the code before reporting anything.
 
+Your agent's search tool takes a pattern as it is written here. On a command line:
+
+- pass the pattern after `-e`: one pattern starts with a dash, which the tool would read as an option;
+- put it in single quotes, and write each `'` inside it as `'\''`. Several patterns contain both `'` and `"`. Nothing else needs escaping.
+
 ## 1. Inventory
 
 Entries marked **file names** match the list of the repository's files (`git ls-files`), not their contents.
@@ -16,6 +21,16 @@ Entries marked **file names** match the list of the repository's files (`git ls-
 **[DIST-03, SUPPLY-01] Resolution and lock files** (file names; also list the gitignored ones, see recon.md)
 ```text
 (^|/)(Package\.resolved|Podfile\.lock|Cartfile\.resolved|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|pubspec\.lock|go\.sum|poetry\.lock|Pipfile\.lock|uv\.lock|Gemfile\.lock|Cargo\.lock|composer\.lock|packages\.lock\.json|gradle\.lockfile)$
+```
+
+**[NATIVE-01, SUPPLY-03] Licence files below the repository root** (file names, case-insensitive). Their folders hold vendored code, or the repository's own packages in a monorepo.
+```text
+/(LICEN[CS]E|COPYING)(\.[a-z]+)?$
+```
+
+**[NATIVE-01, SUPPLY-03] Folders named for vendored code** (file names, case-insensitive). List each folder once, with the folder below it.
+```text
+(^|/)(vendor|vendored|third[_-]?party|external|extern|deps)/
 ```
 
 **[NATIVE-01, SUPPLY-03] Third-party licence headers in source files.** Lead scope; list the files only, leave out `LICENSE`, `COPYING` and `NOTICE` files, and count the hits per directory two or three levels deep: a directory full of foreign headers is vendored code.
@@ -45,7 +60,7 @@ vendor(ed|ing)|third[- ]party|do not edit|update_[a-z]+ version
 
 **CI, release and security docs** (file names)
 ```text
-^(\.github/workflows/|\.github/actions/|\.gitlab-ci\.yml|\.circleci/|bitrise\.yml|codemagic\.yaml|azure-pipelines\.yml|Jenkinsfile|\.buildkite/|fastlane/(Fastfile|Appfile|Matchfile|Pluginfile|Gemfile)|\.travis\.yml|SECURITY\.md|\.github/SECURITY\.md|\.github/dependabot\.yml|renovate\.json|lefthook\.yml|\.pre-commit-config\.yaml|Makefile|Dangerfile)
+^(\.github/workflows/|\.github/actions/|\.gitlab-ci\.yml|\.circleci/|bitrise\.yml|codemagic\.yaml|azure-pipelines\.yml|Jenkinsfile|\.buildkite/|fastlane/(Fastfile|Appfile|Matchfile|Pluginfile|Gemfile)|\.travis\.yml|SECURITY\.md|\.github/SECURITY\.md|\.github/dependabot\.ya?ml|renovate\.json5?|\.renovaterc|lefthook\.yml|\.pre-commit-config\.yaml|Makefile|Dangerfile)
 ```
 
 **[SECRET-01..06, SUPPLY-12] Sensitive or binary files committed** (file names, case-insensitive)
@@ -62,7 +77,7 @@ vendor(ed|ing)|third[- ]party|do not edit|update_[a-z]+ version
 
 ### Secrets
 
-All files, tests, source maps and project files included. Use these patterns when gitleaks and trufflehog are not installed (see recon.md), and for the JWT locations either way. Never copy a matched value: write its first four characters, its length and where it is.
+All files, tests, source maps and project files included. Run these patterns whether or not a secret scanner is installed (see recon.md). Never copy a matched value: write its first four characters, its length and where it is.
 
 **[SECRET-01..06] private keys** (all files)
 ```text
@@ -92,7 +107,7 @@ Drop hits that match:
 ```text
 placeholder|YOUR_|<[a-z_]+>|example|dummy|changeme|xxxx|\*\*\*\*
 ```
-**[SECRET-03, AUTH-01] JWT locations (claims are decoded in the next table)** (all files)
+**[SECRET-03, AUTH-01] JWT locations** (all files; leave the signature out of the output and decode the claims as recon.md describes)
 ```text
 eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}
 ```
@@ -508,7 +523,7 @@ sha(1|256|512)?sum|shasum|checksum|gpg --verify|cosign|minisign|--hash|integrity
 
 ## 5. Git history
 
-Used by the history step in recon.md when gitleaks and trufflehog are not installed. Each pattern goes to `git log --all --oneline -E -G'<pattern>'`, which lists the commits that added or removed a match.
+Used by the history step in recon.md, when no secret scanner is installed or the repository carries gitleaks settings. Each pattern goes to `git log --all --oneline -E -G'<pattern>'`, which lists the commits that added or removed a match.
 
 **[SECRET-04] High-confidence secrets:** the private-key and provider-token patterns from the Secrets section above, joined with `|`.
 

@@ -1,6 +1,6 @@
 # Cross-platform and native: React Native, Flutter, Unity, Unreal, Electron, C/C++/Rust
 
-Read with `../checklist.md`. Cross-platform SDKs usually wrap native SDKs: audit the bridge, then apply `apple.md` / `android.md` to the native side the wrapper ships.
+Read with the check catalog (`../checklist-core.md`, `../checklist-core-2-auth-tokens-credentials-and-au.md`, `../checklist-extended.md` and `../checklist-supply-and-ledger.md`). Cross-platform SDKs usually wrap native SDKs: audit the bridge, then apply `apple.md` / `android.md` to the native side the wrapper ships.
 
 ## React Native
 - Storage: `AsyncStorage` is unencrypted; secure options are Keychain/Keystore wrappers (`react-native-keychain`, `expo-secure-store`). MMKV encryption keys hard-coded in JS are not protection.
