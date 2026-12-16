@@ -49,10 +49,9 @@ through a VoIP token and CallKit. Docs:
 
   FAIL, Worth doing, for an app that rings video calls with either one
   missing: every video call is announced as an audio call. An audio-only
-  app passes with both false. Source: SDK code (`CallKitService`,
-  `CallKitPushNotificationAdapter`). The docs page names only the ring's
-  `video` flag: list the provider setting under "Ask Stream" as a docs
-  gap.
+  app passes with both false. Docs:
+  `advanced/incoming-calls/callkit-integration.md` (Call's type suffix);
+  source: SDK code (`CallKitService`, `CallKitPushNotificationAdapter`).
 
 ## Two-person calls
 
