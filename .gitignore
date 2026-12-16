@@ -11,3 +11,4 @@ tools/fixtures/chatmod-java/.gradle/
 tools/fixtures/chatmod-net/bin/
 tools/fixtures/chatmod-net/obj/
 tools/fixtures/chatmod-php/vendor/
+getstream-codex-*.zip
