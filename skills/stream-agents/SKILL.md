@@ -86,19 +86,9 @@ getstream agents api ListAgentConfigs              # call any Agents API operati
 
 - **Agent folder:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`.
 - **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`$d/auth.md`). Connect clients directly to Stream's hosted router - never a custom `/chat` proxy.
-- **Custom tools:** Declare every tool (`RunDispatch`, `SessionOptions.tools`, `useTool`) under `tools:` in `agent.yaml` and sync first. Use `RunDispatch` for direct client sessions needing private server tools; prefer session-scoped tools when a backend opens sessions. For tools requiring user confirmation, declare `definitions:` under the `tools:` entry with `approval: { title: "..." }` (`title` is required; optional: `message`, `reason_argument`, `allow_title`, `decline_title`), or `require_approval: [<tool_or_glob>]` on a `connectors:` entry:
-  ```yaml
-  tools:
-    - name: orders
-      tools: [lookup_order, issue_refund]
-      definitions:
-        - name: issue_refund
-          description: Issue a refund for an order.
-          approval:
-            title: Approve refund?
-            message: Confirm issuing this refund.
-  ```
-  Client/device tools: no approval -> client executor + `displayTitle`; with `approval` -> keep default executor (client executor hides the prompt and hits the 30s timeout). Server/connector tools render a reply step only when listed in `visible_tools` (`getstream agents api PatchAgentConfig`) or held for approval/sign-in.
+- **Custom tools:** Declare every tool under `tools:` in `agent.yaml` and sync before opening a session.
+  - **Server-side tools (default):** Implement custom tools once on your server. Host them via `RunDispatch` when web or mobile clients connect directly to Stream - never duplicate them across clients or wrap backend HTTP endpoints in client-side tools. Use `SessionOptions.tools` only for session-scoped tools when your server opens the session itself.
+  - **Client-side tools:** Only use for functionality that genuinely requires access to the device, such as location, camera, or local application state.
 - **Go server SDK:** `github.com/GetStream/stream-agents-go` (`client`, `stream`, `tools`, `acceleration`); set `Incognito: true` on `SessionOptions` for stateless server turns.
 - **Python server SDK:** `stream-agents` (`from stream_agents.plugins import stream`): register async tools via `@client.tools.register()`, mint tokens via `client.create_user_token()`, run dispatch via `await client.run_dispatch()`, and put evals in `agents/<name>/simulations/*.yaml` (check `$d/python.md` + `$d/simulations-and-evals.md` first - skip extra reads when those cover the task).
 - **Sessions & UI:** Send via session (`createResponse`), never directly into Chat channel `agent:<session-id>`. Keep one session state per conversation (`closeOnDispose: false` when resumable). Never show a composer during a voice call. For Generative UI, keep `agent.yaml` (`ui:`) and client renderers in sync.
