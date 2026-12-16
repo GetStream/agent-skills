@@ -86,7 +86,10 @@ getstream agents api ListAgentConfigs              # call any Agents API operati
 
 - **Agent folder:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`.
 - **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`$d/auth.md`). Connect clients directly to Stream's hosted router - never a custom `/chat` proxy.
-- **Custom tools:** Declare every tool (`RunDispatch`, `SessionOptions.tools`, `useTool`) under `tools:` in `agent.yaml` and sync first. Use `RunDispatch` for direct client sessions needing private server tools; prefer session-scoped tools when a backend opens sessions. For tools requiring user confirmation, declare `definitions:` under the `tools:` entry with `approval: { title: "..." }` (`title` is required; optional: `message`, `reason_argument`, `allow_title`, `decline_title`), or `require_approval: [<tool_or_glob>]` on a `connectors:` entry:
+- **Custom tools:** List every tool in a `tools:` group in `agent.yaml` and sync before opening a session.
+- **Server-side tools (default):** Implement tools like `lookup_order` once on the server. When web or mobile clients connect directly to Stream, host the tools with `RunDispatch`. Do not register them again in each client or add client tools that forward calls to HTTP endpoints. If the server opens the session itself, it can pass session-specific tools in `SessionOptions.tools`.
+- **Client-side tools:** Only use these for functionality that genuinely requires access to the device, such as location, camera, or local application state.
+- **Approvals:** For tools requiring user confirmation, declare `definitions:` under the `tools:` entry with `approval: { title: "..." }` (`title` is required; optional: `message`, `reason_argument`, `allow_title`, `decline_title`), or `require_approval: [<tool_or_glob>]` on a `connectors:` entry:
   ```yaml
   tools:
     - name: orders
