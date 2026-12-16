@@ -25,10 +25,10 @@
     "mcp"
   ],
   "skills": "./skills/",
-  "mcpServers": "./mcp.json",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Stream",
-    "shortDescription": "Build AI agents, chat, video, and feeds",
+    "shortDescription": "AI agents, chat, video, feeds",
     "longDescription": "Official Stream skills and MCP server for building realtime apps with Stream Agents, Chat, Video, Feeds, and Moderation. The skills create and deploy text and voice AI agents, scaffold new apps and add Stream to existing React and Next.js, React Native and Expo, Swift and SwiftUI, Android and Jetpack Compose, Flutter, Unity, and Unreal projects. They cover SDK setup, auth and token wiring, UI customization, AI assistant chat, integration reviews, SDK upgrades, Sendbird migrations, and Activity Feeds v2 to v3 migrations, and look up current SDK docs with the getstream CLI. The Stream MCP server signs in with your Stream account so the agent can list your apps and call the Stream API on them, for example to find users, list channels and calls, or review flagged messages.",
     "developerName": "Stream",
     "category": "Developer Tools",
