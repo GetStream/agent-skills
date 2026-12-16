@@ -42,7 +42,7 @@ cat $(getstream docs chat-sdk/react/v<major>)/INDEX.md
 ```
 
 If the CLI doesn't list the major (a prerelease), use the site's manifest
-`https://getstream.io/chat/docs/sdk/react/v<major>/llms.txt` and fetch the `.md` pages it
+`https://getstream.io/chat/docs/sdk/react/v<major>/llms.txt` and read the `.md` pages it
 lists. Check the manifest title against the pinned major. Don't mix pages from two majors.
 
 If no docs exist for the pinned major, stop and tell the user. Don't write the code from

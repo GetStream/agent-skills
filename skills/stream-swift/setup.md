@@ -17,20 +17,20 @@ Interpret and hold in context:
 - `*.xcodeproj` / `*.xcworkspace` -> existing Xcode app; preserve its UI layer and package manager.
 - `Package.swift`, no Xcode project -> ask whether it is an app package, a shared module, or support code.
 - `Podfile` -> keep CocoaPods unless the user wants to migrate.
-- `EMPTY_CWD` / no Xcode project -> for an AI assistant or agent app, run `getstream init --sdk swift-ios --template text` (text agents) or `--template voice` (voice agents), as below. For any other app (Chat, Video, Feeds), ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
+- `EMPTY_CWD` / no Xcode project -> for an AI assistant or agent app, run `getstream init --template swift-ios-text` (text agents) or `--template swift-ios-voice` (voice agents), as below. For any other app (Chat, Video, Feeds), ask the user to create the iOS app in Xcode (File > New > Project > App, SwiftUI), then continue in it. Never hand-write a `project.pbxproj`: its object ids and build phases are easy to get subtly wrong, and Xcode rewrites it anyway.
 
 State a one-line status (e.g. `SwiftUI app detected - MyApp.xcodeproj - ready for Stream wiring`).
 
-### No project: `getstream init --sdk swift-ios`
+### No project: `getstream init --template`
 
 For an AI assistant or agent on Stream Agents, the CLI writes the app. Run it in the project folder, the one `getstream init` linked (add `--guest` when there are no credentials yet, as in step 2):
 
 ```bash
-getstream init --sdk swift-ios --template text    # a text agent: StreamAgentsUI
-getstream init --sdk swift-ios --template voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
+getstream init --template swift-ios-text    # a text agent: StreamAgentsUI
+getstream init --template swift-ios-voice   # a voice agent: StreamAgentsUI + StreamAgentsVoice, with the Voice trait
 ```
 
-It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app; otherwise it links the project first, so step 2's `getstream init` and `getstream env --target ios` are already done (go on with the token). It needs Xcode 26 or later. If `getstream init -h` lists no `--sdk`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
+It writes a SwiftUI Xcode project in `ios/` (`ios/<Name>.xcodeproj`, the sources in `ios/<Name>/`) on `stream-agents-swift`, with the app's API key in `ios/Secrets.xcconfig` (gitignored, read through `Info.plist`) and the camera, photo library, microphone and speech usage descriptions the composer and voice need. In a project that is already linked it only writes the app; otherwise it links the project first, so step 2's `getstream init` and `getstream env --target ios` are already done (go on with the token). It needs Xcode 26 or later. If `getstream init -h` lists no `--template`, run `getstream update` first. If it still lists none, ask the user to create the app in Xcode as above.
 
 Then, before wiring features:
 
@@ -59,7 +59,7 @@ If the user says they will paste credentials, take them and skip the CLI steps b
 
 ```bash
 # Onboard ONCE in the project dir: authenticate + select/create org & app + write
-# project credentials. REQUIRED first — env/token/api all fail with
+# project credentials. REQUIRED first - env/token/api all fail with
 # "stream project is not initialized; run `getstream init` first" otherwise.
 getstream init
 
@@ -92,10 +92,10 @@ Never put the API **secret** in app code - the CLI uses it server-side only. Nev
 
 ## 3. Install the SDKs
 
-**Pin Chat to the 5.x major - it is the minimum this skill targets.** Everything the Chat runbooks assume (the `Styles` protocol, the `StreamChatCommonUI` `Appearance`, the modern State Layer, `LiquidGlassStyles`) exists **only on v5** - default output built against v4 will not compile. Pin **both** Chat packages `from: "5.0.0"` (SPM up-to-next-major → the latest 5.x, blocks 6.0), on the **same minor** (they ship in lockstep; `stream-chat-swiftui` itself declares `stream-chat-swift from: <same version>`):
+**Pin Chat to the 5.x major - it is the minimum this skill targets.** Everything the Chat runbooks assume (the `Styles` protocol, the `StreamChatCommonUI` `Appearance`, the modern State Layer, `LiquidGlassStyles`) exists **only on v5** - default output built against v4 will not compile. Pin **both** Chat packages `from: "5.0.0"` (SPM up-to-next-major -> the latest 5.x, blocks 6.0), on the **same minor** (they ship in lockstep; `stream-chat-swiftui` itself declares `stream-chat-swift from: <same version>`):
 
 ```swift
-// Package.swift — Chat (SwiftUI): BOTH packages, same 5.x line
+// Package.swift - Chat (SwiftUI): BOTH packages, same 5.x line
 .package(url: "https://github.com/GetStream/stream-chat-swift.git", from: "5.0.0"),
 .package(url: "https://github.com/GetStream/stream-chat-swiftui.git", from: "5.0.0"),
 ```
@@ -124,7 +124,7 @@ The exact init + connect code lives in the docs - fetch the relevant page from [
 import StreamChat
 import StreamChatUI   // UIKit components; there is NO `StreamChat` SwiftUI wrapper here
 
-// once, e.g. in AppDelegate.application(_:didFinishLaunchingWithOptions:) — a @MainActor entry point
+// once, e.g. in AppDelegate.application(_:didFinishLaunchingWithOptions:) - a @MainActor entry point
 let config = ChatClientConfig(apiKey: .init(Config.apiKey))
 let chatClient = ChatClient(config: config)          // hold this (AppDelegate property / service), never a local
 chatClient.connectUser(
@@ -132,11 +132,11 @@ chatClient.connectUser(
     token: try! Token(rawValue: Config.userToken)    // backend/CLI token; hop to the main actor before touching UI
 )
 
-// Theming/customization registries are @MainActor (see RULES.md) — set them here, at launch:
+// Theming/customization registries are @MainActor (see RULES.md) - set them here, at launch:
 // Appearance.default.colorPalette.accentPrimary = .systemIndigo
 // Components.default.channelVC = MyChannelVC.self
 
-// Present the SDK view controllers directly — no wrapper object:
+// Present the SDK view controllers directly - no wrapper object:
 let listVC = ChatChannelListVC()
 listVC.controller = chatClient.channelListController(
     query: .init(filter: .containMembers(userIds: [Config.userID]))

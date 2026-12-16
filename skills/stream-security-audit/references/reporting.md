@@ -119,7 +119,7 @@ Catalog coverage: <n> items. <n> findings, <n> hardening, <n> clean, <n> rejecte
 |---|---|
 | Class / Severity / Status | Conditional vulnerability / Medium; High if <fact> / Conditional |
 | Invariant | <one sentence> |
-| Catalog | <IDs from checklist.md, e.g. AUTH-05, LOG-01> |
+| Catalog | <IDs from checklist-core.md / checklist-extended.md, e.g. AUTH-05, LOG-01> |
 | Attacker | <position, and the capability needed: e.g. "channel member with pin permission"> |
 | Exposure | <Base default / ...> - <configuration needed> |
 | Affected | <products, versions, platforms> |

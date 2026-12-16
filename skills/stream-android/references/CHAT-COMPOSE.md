@@ -15,7 +15,7 @@ Rules: [../RULES.md](../RULES.md) (secrets, no dev tokens in production, proper 
 - **Artifact (core only):** `io.getstream:stream-chat-android-client` (pulled in transitively by Compose)
 - **First:** Installation -> Manifest -> `ChatClient` build -> `connectUser` -> `ChatTheme { ChannelsScreen() }`
 - **Per feature:** Jump to the relevant section or blueprint when implementing a screen
-- **Docs:** If you can't find an information here, check the docs: `https://getstream.io/chat/docs/sdk/android/compose/overview/`
+- **Docs:** Run `getstream docs search chat-sdk/android "<symbol>" --limit 6` or `d=$(getstream docs chat-sdk/android)` (Compose overview: `$d/compose/overview.md`).
 
 Full screen blueprints: [CHAT-COMPOSE-blueprints.md](CHAT-COMPOSE-blueprints.md) - load only the section you are implementing.
 
@@ -139,7 +139,7 @@ ChatClient.instance()
 
 ### Disconnecting / switching users
 
-For switching to another user, prefer `ChatClient.switchUser(...)` — it disconnects the current user, deletes the push device, and connects the new user atomically:
+For switching to another user, prefer `ChatClient.switchUser(...)` - it disconnects the current user, deletes the push device, and connects the new user atomically:
 
 ```kotlin
 ChatClient.instance().switchUser(nextUser, nextToken).enqueue { result ->
@@ -150,7 +150,7 @@ ChatClient.instance().switchUser(nextUser, nextToken).enqueue { result ->
 }
 ```
 
-For a full logout (no follow-up `connectUser`), call `disconnect(flushPersistence = true)` to clear the offline cache. If you do roll your own switch via `disconnect(...).enqueue { connectUser(...) }`, always wait for `disconnect()` to complete before connecting — connecting in flight risks state corruption.
+For a full logout (no follow-up `connectUser`), call `disconnect(flushPersistence = true)` to clear the offline cache. If you do roll your own switch via `disconnect(...).enqueue { connectUser(...) }`, always wait for `disconnect()` to complete before connecting - connecting in flight risks state corruption.
 
 ### Creating Channels
 
@@ -454,7 +454,7 @@ fun MyChatTheme(content: @Composable () -> Unit) {
 | `borderCoreStrong` | Stronger surface border |
 | `borderCoreSubtle` | Very light separators |
 
-Read tokens at the call site via `ChatTheme.colors.<token>`. Full reference: see `StreamDesign.kt` in the SDK or [getstream.io/chat/docs/sdk/android/compose/general-customization/chat-theme/](https://getstream.io/chat/docs/sdk/android/compose/general-customization/chat-theme/).
+Read tokens at the call site via `ChatTheme.colors.<token>`. Full reference: see `StreamDesign.kt` in the SDK or run `getstream docs search chat-sdk/android "ChatTheme"`.
 
 ### Date formatting
 

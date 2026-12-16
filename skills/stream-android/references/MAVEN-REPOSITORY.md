@@ -2,7 +2,7 @@
 
 Stream Android libraries (Chat, Stream Agents, Video, Feeds) are published to Stream's Maven repository, `https://stream-io-repo.com`. Maven Central only has earlier versions (Chat stops at 7.13.0, and the Stream Agents artifacts were never there), so a project that lists only `mavenCentral()` resolves an old API or fails to resolve at all.
 
-Docs: [Chat](https://getstream.io/chat/docs/sdk/android/basics/installation.md), [Video](https://getstream.io/video/docs/android/basics/installation.md), [Feeds](https://getstream.io/activity-feeds/docs/android/installation.md). Browse a product's releases at `https://browse.stream-io-repo.com/releases/<repo>` (`stream-chat-android`, `stream-video-android`, `stream-feeds-android`).
+Docs: `getstream docs chat-sdk/android` (`basics/installation.md`), `getstream docs video/android` (`basics/installation.md`), `getstream docs activity-feeds/android` (`installation.md`). Browse a product's releases at `https://browse.stream-io-repo.com/releases/<repo>` (`stream-chat-android`, `stream-video-android`, `stream-feeds-android`).
 
 ## Setup
 
