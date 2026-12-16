@@ -22,6 +22,7 @@ const VERSIONED = [
   "gemini-extension.json",
   "plugin.json",
   ".antigravity-plugin/plugin.json",
+  ".codex-plugin/plugin.json",
 ];
 
 // Every file that names the MCP server, and where its URL sits in that file.

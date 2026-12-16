@@ -1,6 +1,6 @@
 # Contributing
 
-This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code, Cursor, GitHub Copilot and Antigravity plugins and the Gemini CLI extension, so only Stream skills go there. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code, Cursor, Codex, GitHub Copilot and Antigravity plugins and the Gemini CLI extension, so only Stream skills go there. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
 
 ## Manifests
 
@@ -10,11 +10,12 @@ Each tool reads its own manifest:
 |---|---|---|
 | Claude Code | `.claude-plugin/plugin.json` | in the manifest |
 | Cursor | `.cursor-plugin/plugin.json` | in the manifest |
+| Codex | `.codex-plugin/plugin.json` | `mcp.json` |
 | Gemini CLI | `gemini-extension.json` | in the manifest |
 | GitHub Copilot | `plugin.json` | `mcp.json` |
 | Antigravity | `.antigravity-plugin/plugin.json` | `mcp_config.json` |
 
-The manifests share one version and one MCP server URL, and CI fails if any of them disagree (`scripts/check-manifests.mjs`). Change the MCP server URL in every row by hand. `mcp.json` and `mcp_config.json` look alike but serve different tools, so keep both. A new manifest goes in this table and in the lists at the top of `scripts/check-manifests.mjs`.
+The manifests share one version and one MCP server URL, and CI fails if any of them disagree (`scripts/check-manifests.mjs`). Change the MCP server URL in every row by hand. `mcp.json` (GitHub Copilot and Codex) and `mcp_config.json` (Antigravity) look alike but serve different tools, so keep both. A new manifest goes in this table and in the lists at the top of `scripts/check-manifests.mjs`.
 
 ## Releasing
 
@@ -25,6 +26,14 @@ The manifests share one version and one MCP server URL, and CI fails if any of t
    git tag -a vX.Y.Z -m "Release X.Y.Z"
    git push origin vX.Y.Z
    ```
+
+3. Upload the release to OpenAI's plugin directory, which takes a ZIP instead of reading this repository. Build the ZIP from the tag, so it holds only tracked files and no other tool's manifest, and upload it at [platform.openai.com/plugins](https://platform.openai.com/plugins):
+
+   ```bash
+   git archive --format=zip --output=getstream-codex.zip vX.Y.Z .codex-plugin brand-kit skills mcp.json LICENSE README.md
+   ```
+
+   OpenAI refuses a version it has already seen. It runs its checks on upload; there is no local validator. It also can't add an MCP server to a plugin first submitted without one, so keep `mcpServers` in `.codex-plugin/plugin.json`.
 
 ## Checking the plugin
 
