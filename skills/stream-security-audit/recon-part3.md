@@ -13,6 +13,8 @@ grep -E '\.pbxproj$' "$FILES" | while IFS= read -r f; do
 done
 echo "# minified bundles and source maps (shipped if inside a published folder):"
 grep -E '\.min\.js$|\.map$' "$FILES" | head -15
+echo "# committed package-manager bundles (compare each with the registry copy of the same version, SUPPLY-12):"
+grep -E '(^|/)\.yarn/(releases|plugins)/|(^|/)\.pnp\.(cjs|loader\.mjs)$' "$FILES" | head -10
 echo "# active content in SVG files:"
 grep -E '\.svg$' "$FILES" | while IFS= read -r f; do grep -lE '<script|[[:space:]]on[a-z]+=|javascript:' "$f" 2>/dev/null; done | head -10
 echo '```'
@@ -33,7 +35,7 @@ if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'permissions:|contents:[[:space:]]*write|id-token:[[:space:]]*write|runs-on:[[:space:]]*\[?[[:space:]]*self-hosted|secrets\.[A-Z_]+' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-08, SECRET-06] token permissions, secrets used, self-hosted runners"
 fi
 SCRIPTS="$WORK/scripts"
-grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' "$FILES" | grep -E '(^|/)(\.github|scripts?|Scripts|tools?|fastlane|ci|\.circleci|\.buildkite)/|(^|/)(Makefile|Fastfile|Dockerfile|Justfile)$' > "$SCRIPTS"
+grep -E '\.(sh|bash|zsh|rb|py|ya?ml|js|mjs|ts)$|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dockerfile|Justfile)$' "$FILES" | grep -E '(^|/)(\.github|scripts?|Scripts|tools?|fastlane|ci|\.circleci|\.buildkite)/|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dockerfile|Justfile)$' > "$SCRIPTS"
 if [ "${#WF[@]}" -gt 0 ]; then
   grep -nE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/(workflows|actions)/' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-14] shared workflows and actions from other repositories (pin by SHA; check what they reference themselves)"
   grep -nE 'uses:[[:space:]]*[^ #]+@(main|master|develop|trunk|dev)([[:space:]#]|$)' "${WF[@]}" 2>/dev/null | emit "[SUPPLY-07, SUPPLY-14] actions or workflows referenced at a branch"
@@ -82,10 +84,34 @@ echo '```'
 grep -E '(^|/)(Package\.swift|[^/]+\.podspec|pubspec\.yaml|package\.json|build\.gradle(\.kts)?|libs\.versions\.toml|go\.mod|Cargo\.toml|pyproject\.toml|[^/]+\.gemspec|[^/]+\.csproj)$' "$FILES" | grep -vE '(^|/)(Tests?|Examples?|Samples?|Integration)/' | head -5 | while IFS= read -r m; do echo "# $m"; grep -nE '\.package\(|dependency|implementation|api\(|"[@a-z0-9/_.-]+": *"[~^<>=*0-9]|require |^[[:space:]]*[a-z0-9_-]+ *= *"|PackageReference' "$m" 2>/dev/null | head -15; done
 echo '```'
 echo
+# A manifest is covered by a lock file next to it or at the repository root (workspaces).
+lock_for() {
+  case "$1" in
+    package.json) echo "package-lock.json yarn.lock pnpm-lock.yaml bun.lock bun.lockb npm-shrinkwrap.json" ;;
+    pubspec.yaml) echo "pubspec.lock" ;;
+    Gemfile) echo "Gemfile.lock" ;;
+    Podfile) echo "Podfile.lock" ;;
+    Cargo.toml) echo "Cargo.lock" ;;
+    go.mod) echo "go.sum" ;;
+    pyproject.toml) echo "poetry.lock uv.lock pdm.lock Pipfile.lock" ;;
+  esac
+}
+grep -E '(^|/)(package\.json|pubspec\.yaml|Gemfile|Podfile|Cargo\.toml|go\.mod|pyproject\.toml)$' "$FILES" | while IFS= read -r m; do
+  d=$(dirname "$m"); b=$(basename "$m"); found=0; ignored=""
+  for l in $(lock_for "$b"); do
+    for c in "$d/$l" "$l"; do
+      c=${c#./}
+      grep -qxF "$c" "$FILES" && found=1
+      [ "$USE_GIT" -eq 1 ] && [ -z "$ignored" ] && git check-ignore -q "$c" 2>/dev/null && ignored="$c"
+    done
+  done
+  [ "$found" -eq 1 ] && continue
+  if [ -n "$ignored" ]; then echo "$m: lock file gitignored ($ignored)"; else echo "$m: no committed lock file"; fi
+done | emit "[SUPPLY-01, SUPPLY-13] manifests without a committed lock file (normal for a library's own manifest; a finding for apps, samples and CI tooling the repository builds and distributes)"
 echo "#### [SUPPLY-09] tool downloads without an adjacent checksum check (scripts)"
 echo '```'
-grep -E '\.(sh|bash|zsh|rb|py|ya?ml)$|(^|/)(Makefile|Fastfile|Dockerfile|Githubfile)$' "$FILES" | while IFS= read -r f; do
-  grep -nE '(curl|wget)[[:space:]]|gh release download|Invoke-WebRequest' "$f" 2>/dev/null | while IFS=: read -r ln rest; do
+grep -E '\.(sh|bash|zsh|rb|py|ya?ml)$|(^|/)(Makefile|Fastfile|Allurefile|Pluginfile|Dangerfile|Dockerfile|Githubfile)$' "$FILES" | while IFS= read -r f; do
+  grep -nE '(curl|wget)[[:space:]]|gh release download|Invoke-WebRequest|URI\.open|Net::HTTP\.(get|start)|open-uri' "$f" 2>/dev/null | while IFS=: read -r ln rest; do
     start=$((ln>3?ln-3:1))
     if ! sed -n "${start},$((ln+6))p" "$f" | grep -qiE 'sha(1|256|512)?sum|shasum|checksum|gpg --verify|cosign|minisign|--hash|integrity'; then echo "$f:$ln:$(echo "$rest" | cut -c1-180)"; fi
   done

@@ -23,14 +23,17 @@ What it does:
   executables and binaries, build plugins and install scripts, distribution
   channels, CI files and sensitive file names.
 - Section 2 lists pattern leads labelled with catalog IDs from
-  references/checklist-core.md / checklist-extended.md. It includes a table of every JWT in the repository,
+  references/checklist-core.md / checklist-extended.md. Committed package-manager bundles (`.yarn/`,
+  `.pnp.cjs`) are left out of the leads and listed once in the focused checks. It includes a table of every JWT in the repository,
   with the algorithm, the claim names and the expiry, but never the signature.
 - Section 2 also lists internal details in docs, scripts and agent files:
   database schema, internal hosts, private repository layout and credential
   variable names (SECRET-09).
 - Section 3 covers CI and supply chain, including release integrity: update
-  cooldowns, shared CI code, kept checkout tokens, tools resolved at run time,
-  tag moves, SBOM and attestation steps, scanning and the disclosure policy.
+  cooldowns, manifests without a committed lock file, shared CI code, kept
+  checkout tokens, tools resolved at run time, unchecked downloads in scripts
+  and fastlane files, tag moves, SBOM and attestation steps, scanning and the
+  disclosure policy.
   Section 4 lists resolved dependency
   versions, and the advisory commands to run for each ecosystem. It doesn't run
   them, because they send package names to public databases.
@@ -115,6 +118,9 @@ NOISE_DIRS="node_modules Pods Carthage .build build DerivedData derived_data .gr
 TEST_GLOBS="**/Tests/** **/tests/** **/test/** **/__tests__/** **/*Tests/** **/*Tests*/** **/*Test/** **/TestTools/** **/*TestTools*/** **/*Mock*/** **/Mocks/** **/mocks/** **/androidTest/** **/testFixtures/** **/fixtures/** **/Fixtures/** **/__Snapshots__/** **/__snapshots__/** **/*.snap **/spec/** **/*_test.go **/*.test.* **/*.spec.*"
 # Excluded from general leads only; each gets a focused check below.
 FOCUSED_GLOBS="**/*.min.js **/*.map **/*.lock **/package-lock.json **/*.pbxproj **/*.svg"
+# Committed package-manager bundles (Yarn releases, plugins and PnP loaders): minified noise in
+# every lead section. The focused check lists them; verify them against the registry (SUPPLY-12).
+BUNDLE_GLOBS="**/.yarn/** **/.pnp.cjs **/.pnp.loader.mjs"
 
 NOISE_EXCLUDES=()
 for d in $NOISE_DIRS; do NOISE_EXCLUDES+=(":(exclude,glob)**/$d/**"); done
@@ -122,7 +128,7 @@ LEAD_EXCLUDES=("${NOISE_EXCLUDES[@]}")
 if [ "$INCLUDE_TESTS" -eq 0 ]; then
   for g in $TEST_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
 fi
-for g in $FOCUSED_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
+for g in $FOCUSED_GLOBS $BUNDLE_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
 
 GREP_NOISE=()
 for d in $NOISE_DIRS .git; do GREP_NOISE+=("--exclude-dir=$(basename "$d")"); done
@@ -131,6 +137,7 @@ if [ "$INCLUDE_TESTS" -eq 0 ]; then
   for d in Tests tests test __tests__ androidTest testFixtures fixtures Fixtures __Snapshots__ __snapshots__ spec TestTools Mocks mocks; do GREP_LEAD+=("--exclude-dir=$d"); done
 fi
 GREP_LEAD+=("--exclude=*.min.js" "--exclude=*.map" "--exclude=*.lock" "--exclude=package-lock.json" "--exclude=*.pbxproj" "--exclude=*.svg")
+GREP_LEAD+=("--exclude-dir=.yarn" "--exclude=.pnp.cjs" "--exclude=.pnp.loader.mjs")
 
 GIT_GREP_FLAGS=()
 [ "$UNTRACKED" -eq 1 ] && GIT_GREP_FLAGS+=("--untracked")

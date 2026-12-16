@@ -60,9 +60,9 @@ Count the source files first (`find` / `Glob`), then pick ONE track so you never
    ```
 3. **Read ONLY the matching platform guide(s):** `references/platforms/apple.md`, `android.md`, `web-js.md`, `cross-platform.md`, or `server.md`.
 4. **Distribution check:** Dry-run packaging (`npm pack --dry-run`, `swift package describe`, etc.) to verify what actually ships vs tracked source.
-5. **Walk the 160-check catalog by threat-model priority:** Read `references/checklist-core.md` (Secrets, Auth, Logging, Transport, Untrusted Content/XSS, AI) and `references/checklist-extended.md` (Storage, Sessions, Crashes, Native, Supply Chain, Distribution, Ledger format). For repos `> 50k` LOC, split by trust boundary across read-only sub-agents.
+5. **Walk the 160-check catalog by threat-model priority:** Read `references/checklist-core.md` (Secrets, Auth, Logging, Transport, Untrusted Content/XSS, AI) and `references/checklist-extended.md` (Storage, Sessions, Crashes, Native, Supply Chain, Distribution, Ledger format). For repos `> 50k` LOC, split by trust boundary across read-only sub-agents. Sub-agents may be unable to write files, so have each return its candidates and ledger rows as text. Keep a list of lanes (the IDs each owns, and whether it has handed back), and rerun or take over any lane that never hands back.
 6. **Verify every hop (Source -> Path -> Mitigations -> Sink)** and rate severity using `references/reporting.md` (distinguish Verified vs Conditional; avoid false positives like flagging publishable API keys as secrets).
-7. **Report + Ledger:** Write the report using `references/reporting.md` and save the full coverage ledger alongside it.
+7. **Report + Ledger:** Write the report using `references/reporting.md` and save the full coverage ledger alongside it. Before saving, check that every catalog ID has a row: a whole area missing means a lane never reported back.
 
 ### Track C: Single PR Pre-Merge Check
 

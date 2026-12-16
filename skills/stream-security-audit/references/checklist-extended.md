@@ -11,6 +11,8 @@ Continuation of [`checklist-core.md`](checklist-core.md).
   - `/tmp` and Downloads on desktop;
   - permissions on created files (umask).
 - **STORE-03 File names and paths from content.** Server or peer names used in paths allow traversal (`../../Library/Preferences/x.plist`), overwriting other files, or writing outside the intended folder. Path APIs may percent-decode names. Check containment after standardizing the path.
+  - Android "Dirty Stream": a `content://` URI's `OpenableColumns.DISPLAY_NAME` comes from the app that provides it; used in `File(dir, name)` it writes wherever the name points (IPC-04).
+  - When testing a payload, `..` only climbs out of directories that already exist: `dir/new/../x` fails if `new` doesn't exist yet. Count the levels from a folder that is really there; a failed payload is not a fix.
 - **STORE-04 Handling downloaded files.**
   - extension or type confusion when the saved file is opened;
   - on desktop, executables or scripts saved without the platform's quarantine mark (macOS `com.apple.quarantine`, Windows Mark-of-the-Web);
@@ -35,12 +37,14 @@ Continuation of [`checklist-core.md`](checklist-core.md).
   - push registration;
   - extension containers.
 
+  **Check:** after logout the in-memory token is cleared, and a request through the old client fails instead of going out with A's token. A logout with no connected user (the connection failed, or the app started offline) still deregisters push and clears data.
+
   Cross-user exposure on shared devices (families, kiosks, support staff) is a common, high-impact SDK bug.
 - **SESSION-02 In-flight work across logout.** Token-provider callbacks, request completions, retry and offline queues, and periodic workers can complete after logout and either:
   - write A's data into B's session; or
   - send B's queued actions with A's token, or A's with B's.
 
-  Look for a session generation or user-ID check before they act.
+  Look for a session generation or user-ID check before they act, including in retries after a token-expired error that re-read the current token.
 - **SESSION-03 Push registration.** Is the device registration removed or moved on logout and user switch? Otherwise B's device receives A's notifications.
 - **SESSION-04 Multiple clients and accounts.** Two client instances in one process (multi-account apps, extensions) sharing singletons, caches or database paths keyed by something other than the user.
 - **SESSION-05 Extensions and background processes.** Notification, share and widget extensions still holding a token, or data, for a user who has logged out of the main app.
@@ -53,7 +57,7 @@ Continuation of [`checklist-core.md`](checklist-core.md).
   - `PendingIntent` mutability, and implicit intents;
   - `FileProvider` paths and `grantUriPermissions`.
 - **IPC-03 Push payloads.** Notification service extensions and FCM handlers parse untrusted fields, may download URLs from them, and may store data in shared containers.
-- **IPC-04 Files from other apps.** Share extensions, document pickers, drag and drop, `content://` URIs: untrusted names, types and sizes.
+- **IPC-04 Files from other apps.** Share extensions, document pickers, drag and drop, `content://` URIs: untrusted names, types and sizes. The display name another app's provider returns is attacker-chosen; see STORE-03.
 - **IPC-05 Web messaging and isolation.**
   - `postMessage` handlers without origin checks, and `postMessage(data, '*')` with sensitive data;
   - iframes without `sandbox`;

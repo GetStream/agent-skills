@@ -51,7 +51,8 @@ Part of [`checklist-core.md`](checklist-core.md).
 - **AUTH-06 Credentials sent to the wrong host.** Look for:
   - a shared HTTP client, interceptor or cookie store that attaches auth to URLs taken from content: attachments, images, previews, avatars, model-provided URLs;
   - redirects across hosts;
-  - configurable base URLs.
+  - configurable base URLs;
+  - integrator hooks that add headers (a CDN or image-headers provider) that the SDK calls for every content URL, so the app's own credentials reach hosts a peer chose. Check whether the hook receives the URL, and whether the docs tell integrators to check the host.
 
   **Check:** trace every request path that takes a URL from content or configuration, and list the headers it sends. Verify redirect behavior with a local redirect server, not from documentation. **Report:** a token sent to a host a peer chose is High-shaped.
 - **AUTH-07 Token storage.**
@@ -137,7 +138,7 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - C casts (undefined behavior);
   - sizes from payloads used in allocations.
 - **INPUT-03 Date and time conversions.** Dates converted to integer nanoseconds or microseconds overflow for far-future or far-past values: 64-bit nanoseconds end in 2262. Look for user-settable timestamps (expiry; pin, mute or ban until; scheduled sends; reminders) flowing into custom date parsers.
-- **INPUT-04 Recursion depth.** Recursive decoders, renderers and evaluators with no depth limit on nested input (JSON, Markdown, expression trees, UI component trees). Secondary threads often have small stacks (512 KiB on Apple GCD threads). A generic "any JSON" type that recurses once per level can overflow at a few hundred levels, below the platform parser's own limit. Free-form custom-data fields are the usual vector.
+- **INPUT-04 Recursion depth.** Recursive decoders, renderers and evaluators with no depth limit on nested input (JSON, Markdown, expression trees, UI component trees). Secondary threads often have small stacks (512 KiB on Apple GCD threads). A generic "any JSON" type that recurses once per level can overflow at a few hundred levels, below the platform parser's own limit. Free-form custom-data fields are the usual vector. A depth or size limit that throws can be a denial of service of its own: when one over-deep field fails the decode of a whole list response (a channel list, query results), one peer's content hides the list from every member. Check that the limit drops the field or the item, not the response.
 - **INPUT-05 Resource budgets.** Huge strings and arrays, quadratic algorithms on attacker-sized input, unbounded caches. Check every axis:
   - total bytes downloaded or buffered;
   - decoded dimensions;
@@ -149,7 +150,7 @@ Data from the server or from other users must never crash, hang or corrupt the c
 
   Read the caps that exist before calling something unbounded. "Each download is capped, but nothing limits how many run at once" is a narrower finding.
 - **INPUT-06 Decompression and archives.** Gzip, zip and image bombs; zip slip (entry names with `..` or absolute paths).
-- **INPUT-07 Regular expressions.** Patterns built from input, and catastrophic backtracking on content: mentions, links, emoji, Markdown.
+- **INPUT-07 Regular expressions.** Patterns built from input, and catastrophic backtracking on content: mentions, links, emoji, Markdown. Inline-syntax regexes tried at every position of the text (a `matchAsPrefix` loop, or a sticky regex with no literal start character to skip ahead to) are quadratic even without nested quantifiers.
 - **INPUT-08 Unsafe deserialization.** Native object formats used on data that crosses a trust boundary:
   - Apple: `NSKeyedUnarchiver` without secure coding;
   - Java: `ObjectInputStream`, Jackson default typing;
@@ -168,7 +169,8 @@ Data from the server or from other users must never crash, hang or corrupt the c
 - **INPUT-11 Type confusion and object pollution.**
   - loosely typed payloads (string vs number vs object) that reach a crash path or a security decision;
   - JavaScript prototype pollution through deep-merge or set-by-path of payload JSON (`__proto__`);
-  - server payload fields that overwrite local-only state (mass assignment).
+  - server payload fields that overwrite local-only state (mass assignment), including free-form custom data (`extraData`, custom fields) flattened into the same map as local-only fields when it is saved to the database and read back, so a peer key named like a local field replaces it;
+  - unchecked generic casts on type-erased values (`as T` on `Any`, `dynamic` or `Map<String, Any>`, Kotlin unchecked casts) that throw, or fail later, when a peer sends another type.
 - **INPUT-12 Unicode.**
   - bidi overrides and zero-width characters in names and file names shown as trusted metadata;
   - normalization or case-folding differences between a check and a use (mention resolution, allowlists, file names);
@@ -196,7 +198,10 @@ Data from the server or from other users must never crash, hang or corrupt the c
   - one very long token or whitespace run in a code block;
   - a few hundred nested quotes;
   - 15 to 20 nested lists;
-  - a table with a wide header and thousands of short rows.
+  - a GFM table with a wide header and many one-cell rows: rows are padded to the header width, so the cell count grows with header width times rows;
+  - the same inputs with `\r` and `\r\n` line separators.
+
+  Send the probes through the SDK's own text pre-processing (newline rewriting, mention or link wrapping) as well as the raw renderer: pre-processing can neutralize a payload or let another one through, and a raw-renderer probe can overstate or miss the real cost.
 
   On the UI thread, these become a persistent crash or freeze of the screen that shows them.
 - **RENDER-07 Media decoding.** Bundled third-party decoders (GIF, WebP, APNG, video); huge dimensions or frame counts that exhaust memory; missing downsampling.

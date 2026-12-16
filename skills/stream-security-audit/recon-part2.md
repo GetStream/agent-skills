@@ -71,7 +71,10 @@ echo "### Storage"
 s "[STORE-01, AUTH-07] preferences / web storage / game prefs" 'UserDefaults|NSUserDefaults|SharedPreferences|localStorage\.|sessionStorage\.|AsyncStorage|PlayerPrefs|document\.cookie|MMKV'
 s "[STORE-01, STORE-07, AUTH-07] secure storage, protection classes, backup exclusion" 'kSecAttrAccessible[A-Za-z]*|kSecAttrSynchronizable|FileProtectionType|NSFileProtection[A-Za-z]*|NSPersistentStoreFileProtectionKey|completeFileProtection|isExcludedFromBackup|EncryptedSharedPreferences|AndroidKeyStore|MasterKey|flutter_secure_storage|Keychain|SecItemAdd'
 s "[STORE-02, STORE-07] shared containers / external storage / backup flags" 'containerURL\(forSecurityApplicationGroupIdentifier|suiteName:|getExternalStorage|getExternalFilesDir|Environment\.getExternalStorageDirectory|MODE_WORLD_(READ|WRIT)ABLE|allowBackup|fullBackupContent|dataExtractionRules'
-s "[STORE-03, INPUT-06] file write sinks and archive extraction" 'write\(to:|createFile\(atPath|moveItem\(|copyItem\(|removeItem\(|FileOutputStream|Files\.write|fs\.writeFile|writeFileSync|os\.WriteFile|ZipInputStream|ZipFile|extractall|SSZipArchive|ZIPFoundation|unzipItem|Archive\('
+s "[STORE-03, INPUT-06] file write sinks and archive extraction" 'write\(to:|createFile\(atPath|moveItem\(|copyItem\(|removeItem\(|FileOutputStream|Files\.write|fs\.writeFile|writeFileSync|os\.WriteFile|ZipInputStream|ZipFile|extractall|SSZipArchive|ZIPFoundation|unzipItem|Archive\(|saveTo\(|writeAsBytes|writeAsString'
+# Path resolution and copies: Dart File.copy and Uri.resolve, Java/Kotlin nio Path.resolve, Node path.resolve.
+# Kotlin data-class .copy( and Promise.resolve( are dropped as noise.
+s "[STORE-03] file copies and path resolution (check what the name or relative part comes from)" '\.copy\(|copyTo\(|\.resolve\(' '' '^[^:]*\.kts?:[0-9]+:.*\.copy\(|Promise\.resolve\('
 s "[STORE-03] file names derived from content (check containment)" 'lastPathComponent|standardizedFileURL|appendingPathComponent\([a-z]|fileURLWithPath:[^)]*relativeTo|path\.join\([^)]*(name|title|filename)|File\([a-zA-Z]+, *[a-z]+\.(name|title|fileName)|os\.path\.join\([^)]*(name|filename)|filepath\.Join\([^)]*(name|Name)'
 s "[STORE-04, STORE-08] temp, cache and download locations; quarantine" 'temporaryDirectory|NSTemporaryDirectory|cachesDirectory|getCacheDir|createTempFile|mkstemp|mktemp|tmpfile|os\.tmpdir|tempfile\.|downloadsDirectory|quarantine|LSQuarantine|Zone\.Identifier'
 s "[STORE-05] HTTP and media caches" 'URLCache|urlCache|requestCachePolicy|okhttp3\.Cache|HttpResponseCache|Cache-Control|diskCache|DiskCache|caches\.open|ImageCache|imageCache'
@@ -79,7 +82,7 @@ s "[STORE-06] clipboard" 'UIPasteboard|NSPasteboard|ClipboardManager|setPrimaryC
 s "[STORE-11, IPC-08] screen capture and overlays" 'FLAG_SECURE|filterTouchesWhenObscured|isCaptured|capturedDidChange|userDidTakeScreenshotNotification|privacySensitive'
 
 echo "### Session lifecycle"
-s "[SESSION-01, SESSION-02, AUTH-10] logout, user switch and cleanup paths" 'logout|logOut|signOut|disconnectUser|clearCache|clearAll|deleteAll|removeAll\(|resetState|revoke|invalidateToken|wipe' -i
+s "[SESSION-01, SESSION-02, AUTH-10] logout, user switch and cleanup paths" 'logout|logOut|signOut|disconnectUser|clearCache|clearAll|deleteAll|removeAll\(|resetState|revoke|invalidateToken|(^|[^a-z])wipe' -i
 s "[SESSION-03, IPC-03] push registration and push payloads" 'registerForRemoteNotifications|didRegisterForRemoteNotifications|deviceToken|addDevice|removeDevice|FirebaseMessaging|onNewToken|UNNotificationServiceExtension|onMessageReceived|PushProvider'
 
 echo "### Links, navigation, deep links"
@@ -123,6 +126,8 @@ echo "### Permissions and device capabilities"
 s "[IPC-07] capability requests" 'NS[A-Za-z]+UsageDescription|requestAuthorization|requestAccess\(|AVCaptureDevice|CLLocationManager|PHPhotoLibrary|CNContactStore|SFSpeechRecognizer|uses-permission|requestPermissions|navigator\.(geolocation|mediaDevices)'
 
 echo "### AI / LLM surfaces"
+# AI features often use the product's own names, not LLM API names: list files and folders named for them too.
+grep -iE '(^|/|_|-)ai(_|-|/)|assistant|typewriter|streaming|(^|[^a-z])llm' "$FILES" | emit "[AI-01..AI-10] files and folders named for AI or streamed-response features (read them even when the API-name leads are empty)"
 s "[AI-01, AI-02, AI-05] tool calls, approvals, actions" 'autoApprove|auto_approve|requiresApproval|requires_approval|needsApproval|approvalPolicy|toolChoice|tool_choice|function_call|userInitiated|dangerously' -i
 s "[AI-07, AI-08] prompts and message roles" 'systemPrompt|system_prompt|role[[:space:]]*[:=][[:space:]]*["'"'"']?(system|developer)|\.system\(|instructions[[:space:]]*[:=]'
 

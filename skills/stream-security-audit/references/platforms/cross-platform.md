@@ -17,7 +17,8 @@ Read with `../checklist.md`. Cross-platform SDKs usually wrap native SDKs: audit
 - `HttpClient.badCertificateCallback = (_, _, _) => true`, custom `SecurityContext`, `dio` interceptors logging bodies.
 - Platform channels (`MethodChannel`): handlers on the native side that accept arbitrary arguments.
 - `url_launcher` (`launchUrl`) with content URLs; `webview_flutter` JavaScript mode and `JavascriptChannel`s.
-- `dart:convert` `jsonDecode` of untrusted data + `as` casts (throws), `int.parse`, list indexing, `!` null assertion.
+- `dart:convert` `jsonDecode` of untrusted data + `as` casts (throws), `int.parse`, list indexing, `!` null assertion. `double.round()`, `toInt()`, `floor()` and `ceil()` throw `UnsupportedError` on Infinity and NaN, e.g. a size or duration divided by a zero from the payload.
+- Share and temp files (STORE-03, STORE-08): `share_plus` writes an `XFile.fromData` file to `<temp dir>/<uuid>/<name>`, with the name from `fileNameOverrides` or the `XFile`, without sanitizing it, before the share sheet opens (check the resolved version). `path_provider`'s `getTemporaryDirectory()` is `Library/Caches` on iOS and macOS (not `tmp`), and the cache dir on Android, so traversal payloads need a different depth per platform.
 - `flutter_markdown` / HTML widgets: link tap handlers and image builders.
 - Release logs: `print`/`debugPrint` still emit in release.
 

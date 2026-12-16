@@ -54,7 +54,10 @@ The server must enforce permissions; the SDK only reflects them. Findings here a
 - **SUPPLY-04 Code that runs at build or install time.** Package-manager lifecycle scripts, build plugins, codegen with network access, Run Script phases.
 - **SUPPLY-05 Privileged CI triggers.**
   - `pull_request_target`, `workflow_run` and comment-triggered jobs that check out or build untrusted code while holding secrets or write tokens;
-  - self-hosted runners on public repos.
+  - self-hosted runners on public repos;
+  - fork PR code running on a runner group that an IP allow list trusts (static-IP or self-hosted runners admitted by a registry, a backend or a firewall).
+
+  Runner labels and groups are readable without admin rights from a recent run: `gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs --jq '.jobs[] | [.name, (.labels | join(",")), .runner_group_name] | @tsv'`.
 - **SUPPLY-06 Script injection.** Event fields (titles, bodies, branch names, commit messages) interpolated into shell. Trace it through shared actions, reusable workflows and plugins (fastlane plugins, composite actions) at the version the lock file pins.
 - **SUPPLY-07 Unpinned third-party actions** in jobs that hold secrets or write tokens.
 - **SUPPLY-08 CI secrets and token scope.**
@@ -67,18 +70,22 @@ The server must enforce permissions; the SDK only reflects them. Findings here a
   - signing, provenance and attestations;
   - tag and branch protection;
   - release jobs triggered by mutable refs.
+
+  Environment protection is readable with `gh api repos/<owner>/<repo>/environments --jq '.environments[] | [.name, (.deployment_branch_policy | tostring)] | @tsv'` and `gh api repos/<owner>/<repo>/environments/<env>/deployment-branch-policies`.
 - **SUPPLY-11 Dependency confusion and typosquatting.** Internal package names that resolve from public registries; registry scoping; look-alike dependency names.
 - **SUPPLY-12 Committed binaries** of unknown origin: `.ipa`, `.apk`, `.jar`, `.so`, `.a`, `.xcframework`.
-- **SUPPLY-13 Waiting before adopting new versions.** A compromised release is usually found and pulled within days, so a short wait keeps it out. **Check:** the dependency update bot waits a few days before proposing a new version (Dependabot `cooldown`, Renovate `minimumReleaseAge`), for every ecosystem it covers, GitHub Actions included. Scripts and lanes that update lock files themselves need the same wait. A pin whose tag has moved, or that has no release at all, counts as new. Security updates may skip the wait. **Report:** Hardening.
+- **SUPPLY-13 Waiting before adopting new versions.** A compromised release is usually found and pulled within days, so a short wait keeps it out. **Check:** the dependency update bot waits a few days before proposing a new version (Dependabot `cooldown`, Renovate `minimumReleaseAge`), for every ecosystem it covers, GitHub Actions included. Scripts and lanes that update lock files themselves need the same wait. A pin whose tag has moved, or that has no release at all, counts as new. Security updates may skip the wait. A cooldown only matters where a lock file or an exact pin decides what builds: where nothing is locked, report the missing lock (SUPPLY-01) instead. **Report:** Hardening.
 - **SUPPLY-14 Shared CI code.** Reusable workflows, composite actions and CI plugins (fastlane plugins, Gradle convention plugins, shared scripts) run with the caller's secrets. **Check:** callers pin them to a commit SHA, like third-party actions (SUPPLY-07). Inside a shared workflow, a reference to its own actions or scripts at a branch (`@main`) makes the caller's pin incomplete: what runs can change without the caller noticing. **Report:** Hardening; with SUPPLY-07 when the job holds signing or publishing secrets.
 - **SUPPLY-15 Credentials limited to the job that publishes.** **Check:**
   - publishing secrets and `id-token: write` (OIDC trusted publishing) are granted only to the job that publishes, not at workflow level;
   - helper tools (SBOM generators, scanners, changelog and notification tools) run in jobs that hold no publishing credential;
-  - checkouts don't keep the token (`persist-credentials: false`), and a token is passed only to the step that needs it.
+  - checkouts don't keep the token (`persist-credentials: false`), and a token is passed only to the step that needs it;
+  - an environment with required reviewers protects only the secrets stored in that environment: an approval on a job that does nothing, while the publishing secrets are repository or organization secrets that other jobs read, protects nothing;
+  - snapshot and nightly workflows that pass release signing or publishing secrets to whatever ref they are dispatched on let anyone with write access publish from an unreviewed branch; limit them with an environment branch policy.
 
   **Report:** Hardening. With SUPPLY-16 or a third-party tool in the publishing job, describe the path from that tool to the credential.
 - **SUPPLY-16 Tools resolved at run time.** `npx -y tool@1.2.3`, `yarn dlx`, `pnpm dlx`, `uvx`, `pipx run`, `go run module@version`, `pip install tool` and `gem install tool` pin at most the top-level version; the tool's own dependencies are resolved from the registry on every run. **Check:** CI and release tooling is installed from a lock file (a manifest and lock file for the tool, `pip install --require-hashes`), or runs only in jobs with no credentials. **Report:** Hardening.
-- **SUPPLY-17 Release tags can't be moved.** SwiftPM, Go modules, Carthage, CocoaPods and git dependencies resolve versions by tag, so a moved tag serves different code under a released version. **Check:** a tag protection rule or ruleset blocks updating and deleting release tags, and no release workflow moves, deletes or re-creates a tag (look for force pushes and tag deletion in workflows and release scripts). **Report:** Hardening.
+- **SUPPLY-17 Release tags can't be moved.** SwiftPM, Go modules, Carthage, CocoaPods and git dependencies resolve versions by tag, so a moved tag serves different code under a released version. **Check:** a tag protection rule or ruleset blocks updating and deleting release tags, and no release workflow moves, deletes or re-creates a tag (look for force pushes and tag deletion in workflows and release scripts). Tag rulesets are readable with `gh api repos/<owner>/<repo>/rulesets --jq '.[] | select(.target == "tag")'`. **Report:** Hardening.
 - **SUPPLY-18 Review before merge.** **Check:**
   - the default and release branches require a pull request with an approving review, and block force pushes and deletion;
   - who can bypass that, and whether a release workflow pushes straight to the branch: a repository rule can't exempt the built-in GitHub Actions token, so such releases either push through a dedicated bot identity or stop pushing (commit nothing back, or open a pull request).
@@ -124,6 +131,7 @@ Report each root cause on its own, with its preconditions. They have different o
 - **DIST-02 Channel differences.** The same SDK can ship differently through each package manager: resources, compiler flags, optional modules, minimum OS. Note which channels each finding applies to.
 - **DIST-03 Exact dependencies.**
   - Record the resolution source (lock file, resolved file) and the revision of every first-party and security-relevant dependency. Audit those revisions, not whatever is cached locally.
+  - For first-party dependencies, also check the revision the released version resolves: the dependency's tag matching the version the published manifest requires. The development branch may pin a newer branch or commit than integrators get.
   - First-party dependencies used only by a debug or optional product still need a disposition, even if it's "excluded: debug-only, not reviewed".
 - **DIST-04 Advisories and applicability.**
   1. Run the ecosystem's advisory tool, and record its name and the database date.
@@ -150,15 +158,15 @@ Keep the ledger next to the report as `<report-name>-coverage.md`, private like 
 ```markdown
 | ID | Result | Evidence |
 |---|---|---|
-| AUTH-01 | Finding SEC-07 | `Sample/Credentials.kt:12`: sample token has no `exp`; README quick start uses it |
+| AUTH-01 | Finding F-07 | `Sample/Credentials.kt:12`: sample token has no `exp`; README quick start uses it |
 | AUTH-12 | N/A | The SDK runs no login flow |
-| LOG-01 | Finding SEC-03 | `HttpLogger.kt:48` logs request headers at info level, on by default |
+| LOG-01 | Finding F-03 | `HttpLogger.kt:48` logs request headers at info level, on by default |
 | TLS-02 | Clean | No custom trust handling: the OkHttp client keeps the platform trust manager (`NetworkModule.kt:30`) |
 | CRYPTO-07 | Not checked | No E2EE claims found; owner to confirm |
 ```
 
 Use one of these results:
-- `Finding SEC-n`, or `Hardening H-n`;
+- `Finding F-n`, or `Hardening H-n` (the report's own IDs; see reporting.md for why they don't look like catalog IDs);
 - `Rejected`, with the reason (also listed under "Reviewed and rejected" in the report);
 - `Clean`;
 - `N/A`, with why;
