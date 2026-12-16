@@ -7,7 +7,7 @@ Write what you find as Markdown notes in a scratch directory outside the audited
 ## Rules
 
 - **Every hit is a lead, not a finding.** Read the code before reporting anything.
-- **Never copy a secret.** For a matched key, token or password, write its first four characters, its length and where it is (`AKIA..., 20 chars, Config.swift:12`), never the whole value. Your search output shows the values in full: keep it out of the notes. Never print a JWT's signature, the third segment.
+- **Never copy a secret.** For a matched key, token or password, write its first four characters, its length and where it is (`AKIA..., 20 chars, Config.swift:12`), never the whole value. Your search output shows the values in full: keep it out of the notes. This holds for every line you record, whichever pattern found it: a lead for another check can sit on a line with a token. Never print a JWT's signature, the third segment.
 - **Never check a credential against a live service.** That includes the verification step of secret scanners: run them with it turned off, and with their update check turned off too.
 - **Record what you couldn't search.** If a search fails or times out, say so in the notes. A missing section is not a clean one.
 
@@ -20,7 +20,7 @@ Search the files git tracks, as they are on disk. With ripgrep:
 
 `git grep -nIE` searches exactly the tracked files. Ripgrep, and an agent search tool built on it, doesn't:
 
-- It skips every file that an ignore rule matches, even a committed one, such as a `.env` that was added to `.gitignore` after it was committed. `git ls-files -ci --exclude-standard` lists the tracked files that ignore rules match. Search them with `git grep -nIE -e '<pattern>' -- <files>`, for every pattern.
+- It skips every file that an ignore rule matches, even a committed one, such as a `.env` that was added to `.gitignore` after it was committed. `git ls-files -ci --exclude-standard` lists the tracked files that ignore rules match. For every pattern, name them as extra paths after `.` (ripgrep searches a file that it is given by name, whatever the ignore rules and your globs say), or search them with `git grep -nIE -e '<pattern>' -- <files>`.
 - It also obeys `.ignore` and `.rgignore` files, which the audited repository controls. Add `--no-ignore-dot`, or search the paths they hide with `git grep`.
 - It searches untracked files that aren't ignored. `git ls-files --others --exclude-standard` lists them: drop their hits unless the audit covers the worktree.
 
@@ -32,7 +32,11 @@ Each pattern entry in [`recon-patterns.md`](recon-patterns.md) names one of two 
   - minified bundles (`*.min.js`), source maps (`*.map`), lock files (`*.lock`, `package-lock.json`), `*.pbxproj` and `*.svg`, which have focused checks of their own;
   - committed package-manager bundles: `.yarn/`, `.pnp.cjs`, `.pnp.loader.mjs`.
 
-With ripgrep, pass each of them as `-g '!**/<folder>/**'` or `-g '!<file pattern>'`. If your tool can't leave out several paths at once, search wider and drop the hits in those paths as you read. Where an entry says to keep hits in some files only, narrowing the search to those files with globs is the same.
+With ripgrep, pass each of them as `-g '!**/<folder>/**'` or `-g '!<file pattern>'`; with `git grep`, as `':(exclude,glob)**/<folder>/**'` or `':(exclude,glob)**/<file pattern>'` after `-- .`. To keep the commands short with ripgrep, you can write the exclusions once to an ignore file in the scratch directory, in `.gitignore` syntax (`Tests/`, `*Tests*/`, `*.snap`), and pass it with `--ignore-file`. If your tool can't leave out several paths at once, search wider and drop the hits in those paths as you read.
+
+Where an entry says to keep hits in some files only, filter the output by path. If you narrow the search with include globs instead, put them before every exclusion glob: in ripgrep the last glob that matches a file wins, and an include glob also brings back a file that an ignore file leaves out.
+
+List files with `git -c core.quotePath=false ls-files`: without that setting, git prints a path that has a non-ASCII character in quotes and with escapes, and the file-name patterns miss it.
 
 For each pattern, record the number of hits and up to 25 of them as `path:line: text`. When there are more, add the files with the most hits. Write "no hits" for a pattern that found nothing, so the ledger can tell it was run.
 
@@ -42,7 +46,7 @@ For each pattern, record the number of hits and up to 25 of them as `path:line: 
 - Worktree state from `git status --porcelain`. If it isn't clean, decide whether the audit covers the commit or the worktree, and say which in the report.
 - Submodules (`git submodule status`) and Git LFS: `filter=lfs` in `.gitattributes`. Without `git-lfs` installed, LFS files are pointer files.
 - Tracked files that ignore rules match: `git ls-files -ci --exclude-standard`. Ripgrep skips them, so search them with `git grep` (see "Search scopes").
-- Resolution and lock files: the tracked ones (the "Resolution and lock files" pattern), and the gitignored ones from `git ls-files --others --ignored --exclude-standard --directory`. A gitignored lock file is a local resolution that the repository doesn't pin.
+- Resolution and lock files: the tracked ones (the "Resolution and lock files" pattern), and the gitignored ones: filter `git ls-files --others --ignored --exclude-standard --directory` with the same pattern. A gitignored lock file is a local resolution that the repository doesn't pin.
 
 ## 1. Inventory
 
@@ -66,7 +70,7 @@ For each pattern, record the number of hits and up to 25 of them as `path:line: 
 
 ## 2. Pattern leads
 
-Run every entry in the "Pattern leads" section of recon-patterns.md. Its headings follow the catalog: secrets, tokens and authentication, transport, storage, sessions, links, web content, parsing, crash-prone operations, memory and concurrency, crypto, logging, permissions, AI surfaces, internal details (SECRET-09), and focused checks for the files left out of the lead scope. Labels in brackets are catalog IDs from `references/checklist-core.md` and `references/checklist-extended.md`. Record a result for every catalog item in the coverage ledger, whether or not it has leads.
+Run every entry in the "Pattern leads" section of recon-patterns.md. Its headings follow the catalog: secrets, tokens and authentication, transport, storage, sessions, links, web content, parsing, crash-prone operations, memory and concurrency, crypto, logging, permissions, AI surfaces, internal details (SECRET-09), and focused checks for the files left out of the lead scope. Labels in brackets are catalog IDs from `references/checklist-core.md` and `references/checklist-extended.md`. Record a result for every catalog item in the coverage ledger (its format is at the end of `references/checklist-supply-and-ledger.md`), whether or not it has leads.
 
 ### Secrets
 
@@ -88,7 +92,9 @@ Both scanners read every file in the folder, not only the tracked ones: untracke
 
 Scanners don't decode JWTs, so list them with the JWT pattern. Keep the signature out of the output: print only the match (`-o`) and cut its third segment, for example with `| sed -E 's/\.[A-Za-z0-9_-]+$//'`.
 
-For each distinct JWT, decode its first two segments: the header and the claims, which are base64url-encoded JSON. Decode them with a one-line command, not by eye: `exp` decides AUTH-01. Base64url uses `-` and `_` where base64 uses `+` and `/`, and leaves out the `=` padding. Record:
+Count the distinct tokens before you cut: the same header and claims with another signature is another token, signed with another key. Without file names and line numbers in the output, `| sort -u | sed -E 's/\.[A-Za-z0-9_-]+$//' | sort | uniq -c` prints each header-and-claims pair once, with its number of signatures.
+
+For each distinct header-and-claims pair, decode its first two segments: the header and the claims, which are base64url-encoded JSON. Decode them with a one-line command, not by eye: `exp` decides AUTH-01. Base64url uses `-` and `_` where base64 uses `+` and `/`, and leaves out the `=` padding. Record:
 
 - `alg`; `none` means unsigned;
 - the claim names;
@@ -122,7 +128,7 @@ Run the "Supply chain and CI" patterns, then check:
 
 ## 4. Dependencies: resolved versions and advisories
 
-List the resolved versions from the lock files (in `Package.resolved`: each pin's identity, version or branch, revision and location). Vendored copies are invisible to advisory tools: check each against its upstream changelog and advisories.
+List the resolved versions from the lock files (in `Package.resolved`: each pin's identity, version or branch, revision and location). List a gitignored lock file apart from the tracked ones and mark it as local: it shows what this checkout resolved, not what the repository pins. Vendored copies are invisible to advisory tools: check each against its upstream changelog and advisories.
 
 Don't run the advisory tools during recon. They send package names and versions to public databases: fine for public dependencies, but ask first for private ones. When you run them, record the tool, its version and the database date in the report, then check applicability: is the vulnerable code compiled in and reachable?
 

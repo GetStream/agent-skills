@@ -2,16 +2,22 @@
 
 The searches that [`recon.md`](recon.md) runs. Each entry has catalog IDs, what it finds, and an extended regular expression. Every pattern works unchanged in ripgrep (`rg`), `git grep -E` and `grep -E`; the search tools of Claude Code and Cursor use ripgrep.
 
-Run each pattern with your own search tool, over the scope its entry names (scopes are defined in recon.md). Patterns are case-sensitive unless the entry says otherwise. A hit is a lead, not a finding: read the code before reporting anything.
+Run each pattern with your own search tool, over the scope its entry names (scopes are defined in recon.md). An entry that names no scope uses the lead scope. Patterns are case-sensitive unless the entry says otherwise. A hit is a lead, not a finding: read the code before reporting anything.
+
+Some entries have a second pattern:
+
+- "Drop hits that match": match it against the whole output line, `path:line:text`. It is case-sensitive, even when the entry is not.
+- "lines that also match": match it against the text of the line, not against its path.
 
 Your agent's search tool takes a pattern as it is written here. On a command line:
 
 - pass the pattern after `-e`: one pattern starts with a dash, which the tool would read as an option;
-- put it in single quotes, and write each `'` inside it as `'\''`. Several patterns contain both `'` and `"`. Nothing else needs escaping.
+- put it in single quotes, and write each `'` inside it as `'\''`. Several patterns contain both `'` and `"`. Nothing else needs escaping;
+- or don't retype it: read its line from this file into a variable, `P=$(sed -n '<line number>p' recon-patterns.md)`, and pass `-e "$P"`.
 
 ## 1. Inventory
 
-Entries marked **file names** match the list of the repository's files (`git ls-files`), not their contents.
+Entries marked **file names** match the list of the repository's files (`git -c core.quotePath=false ls-files`), not their contents.
 
 **[DIST-01] Manifests** (file names)
 ```text
@@ -442,7 +448,7 @@ Lead scope. Except for the hostnames, keep only hits in docs, scripts and agent 
 
 ## 3. Supply chain and CI
 
-"Workflow files" are the files under `.github/workflows/` and `.github/actions/`. "Release scripts" are the `*.sh`, `*.bash`, `*.zsh`, `*.rb`, `*.py`, `*.yml`, `*.yaml`, `*.js`, `*.mjs` and `*.ts` files under `.github/`, `scripts/`, `Scripts/`, `tools/`, `fastlane/`, `ci/`, `.circleci/` or `.buildkite/`, plus every `Makefile`, `Fastfile`, `Allurefile`, `Pluginfile`, `Dockerfile` and `Justfile`.
+"Workflow files" are the files under `.github/workflows/` and `.github/actions/`. "Release scripts" are the `*.sh`, `*.bash`, `*.zsh`, `*.rb`, `*.py`, `*.yml`, `*.yaml`, `*.js`, `*.mjs` and `*.ts` files in a folder named `.github`, `script`, `scripts`, `Scripts`, `tool`, `tools`, `fastlane`, `ci`, `.circleci` or `.buildkite`, at any depth, plus every `Makefile`, `Fastfile`, `Allurefile`, `Pluginfile`, `Dockerfile` and `Justfile`. Pick both sets from the list of tracked files and pass the files to the search. Don't pass the folder names: on a file system that ignores case, `scripts/` and `Scripts/` are one folder, and every hit comes twice.
 
 **[SUPPLY-05] Privileged triggers** (workflow files). Check for checkouts of untrusted refs and for comment-triggered commands.
 ```text
