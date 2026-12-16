@@ -1,16 +1,44 @@
 # Contributing
 
-This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code and Cursor plugins, the Gemini CLI extension (`gemini-extension.json`) and the GitHub Copilot plugin (`plugin.json` at the root), so only Stream skills go there. The four manifests carry the same version: bump them together. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+This repository holds the Stream skill pack. Every folder in `skills/` ships in the Claude Code, Cursor, GitHub Copilot and Antigravity plugins and the Gemini CLI extension, so only Stream skills go there. Conventions for writing and editing skills are in [`AGENTS.md`](AGENTS.md).
+
+## Manifests
+
+Each tool reads its own manifest:
+
+| Tool | Manifest | MCP server |
+|---|---|---|
+| Claude Code | `.claude-plugin/plugin.json` | in the manifest |
+| Cursor | `.cursor-plugin/plugin.json` | in the manifest |
+| Gemini CLI | `gemini-extension.json` | in the manifest |
+| GitHub Copilot | `plugin.json` | `mcp.json` |
+| Antigravity | `.antigravity-plugin/plugin.json` | `mcp_config.json` |
+
+The manifests share one version and one MCP server URL, and CI fails if any of them disagree (`scripts/check-manifests.mjs`). Change the MCP server URL in every row by hand. `mcp.json` and `mcp_config.json` look alike but serve different tools, so keep both. A new manifest goes in this table and in the lists at the top of `scripts/check-manifests.mjs`.
+
+## Releasing
+
+1. In a PR, run `node scripts/check-manifests.mjs X.Y.Z` to set the new version in every manifest, then merge once CI passes.
+2. Tag the merge commit and push the tag:
+
+   ```bash
+   git tag -a vX.Y.Z -m "Release X.Y.Z"
+   git push origin vX.Y.Z
+   ```
 
 ## Checking the plugin
 
 `README.md` is the plugin's listing page in Anthropic's plugin directory, and the directory's automated review reads it, so keep it about installing and using the plugin. Repository details belong in this file.
 
-CI runs the checks the directory applies to a submission (`.github/workflows/validate-plugin.yml`). To run them locally:
+CI (`.github/workflows/validate-plugin.yml`) runs the checks the directory applies to a submission, plus this repository's own. To run them locally:
 
 ```bash
 claude plugin validate . --profile directory --strict
+node scripts/check-skills.mjs
+node scripts/check-manifests.mjs
 ```
+
+Antigravity has its own validator, not run in CI. `agy plugin validate .` should report no errors. Its three warnings about `AGENTS.md`, `mcp.json` and the root `plugin.json` are expected: those files are for other tools, and Antigravity's packaging does not block on them. Don't move or delete them to clear the warnings.
 
 ## How it works
 
