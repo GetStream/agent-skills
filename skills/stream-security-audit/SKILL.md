@@ -2,7 +2,7 @@
 name: stream-security-audit
 description: "Security audit of an SDK, client library or package, on any platform and for any product: Stream's SDKs or any other (iOS/Swift, Android/Kotlin, web/JS/TS, React Native, Flutter, Unity, Electron, .NET, or server SDKs in Go/Python/Ruby/Node/Java/PHP/Rust). Walks a catalog of 160 explicit checks - secrets in code, samples, git history and packages; internal details in public repos; non-expiring tokens; tokens in logs, URLs and errors; weak transport; untrusted content from other users or from LLM output; unsafe links; data left after logout; remote crashes; vendored native code; CI, supply chain and release integrity - verifies each finding, separates what is proven from what depends on the server or integration, and writes a calibrated report with a coverage ledger. Use when asked to audit, pentest, threat-model, harden or find vulnerabilities or security issues in an SDK, library, framework or package, or to re-check an existing SDK security report. For a single PR, run its short pre-merge check."
 license: See LICENSE in repository root
-compatibility: "Read-only on the audited repository. Never modifies source files or sends exploit traffic to live services. Full multi-module audits optionally run recon.md in an external scratch dir; small packages (<= 15 source files) run directly in a single fast pass."
+compatibility: "Read-only on the audited repository. Never modifies source files or sends exploit traffic to live services. Full multi-module audits follow recon.md, searching with the agent's own tools; small packages (<= 15 source files) run directly in a single fast pass."
 metadata:
   author: GetStream
 ---
@@ -52,12 +52,7 @@ Count the source files first (`find` / `Glob`), then pick ONE track so you never
 ### Track B: Full SDK Repository Audit (`> 15` Source Files or Monorepo)
 
 1. **Scope:** Record commit SHA, branch, dirty state, shipped targets/artifacts, platforms, resolved dependency versions, and exclusions.
-2. **Recon:** Extract and run the recon script from `recon.md` in an external `umask 077` scratch directory, then delete the scratch script when done:
-   ```bash
-   umask 077
-   awk '/^````bash$/{f=1;next} /^````$/{f=0} f' <skill-dir>/recon.md <skill-dir>/recon-part2.md <skill-dir>/recon-part3.md > <scratch>/recon.sh
-   bash <scratch>/recon.sh <repo> [--untracked] [--history] > <scratch>/recon-output.md
-   ```
+2. **Recon:** Follow `recon.md`: a scope record, an inventory, the searches in `recon-patterns.md` run with your own search tool, CI and supply-chain checks, and the dependency list. No script, nothing installed, nothing written into the repository; notes go to a scratch directory outside it, and secret values are never copied.
 3. **Read ONLY the matching platform guide(s):** `references/platforms/apple.md`, `android.md`, `web-js.md`, `cross-platform.md`, or `server.md`.
 4. **Distribution check:** Dry-run packaging (`npm pack --dry-run`, `swift package describe`, etc.) to verify what actually ships vs tracked source.
 5. **Walk the 160-check catalog by threat-model priority:** Read `references/checklist-core.md` (Secrets, Auth, Logging, Transport, Untrusted Content/XSS, AI) and `references/checklist-extended.md` (Storage, Sessions, Crashes, Native, Supply Chain, Distribution, Ledger format). For repos `> 50k` LOC, split by trust boundary across read-only sub-agents. Sub-agents may be unable to write files, so have each return its candidates and ledger rows as text. Keep a list of lanes (the IDs each owns, and whether it has handed back), and rerun or take over any lane that never hands back.

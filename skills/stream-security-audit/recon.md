@@ -1,359 +1,139 @@
-# Recon script
+# Recon
 
-This plugin does not ship the recon script as code. When an audit starts, write
-the script below to a scratch directory outside the audited repository, run it
-from there with `bash`, and delete it when the audit ends. Do not commit it, and
-do not write it into the skill directory or the audited repository.
+Recon maps a repository's attack surface before the threat model: what it is, what it ships, and where the code that the catalog checks for lives. It is read-only. Run every search with your own tools: the file-search tool of your agent, or `rg`, `git grep` and `git log`. One-line commands and pipelines are fine (for example, keeping the files that match two patterns); don't write a script file, and don't install anything.
 
-To copy it exactly, extract the fenced block instead of retyping it:
+Write what you find as Markdown notes in a scratch directory outside the audited repository, one section per step below. They feed the threat model and the coverage ledger. Keep them private, like the report.
 
-```bash
-umask 077
-awk '/^````bash$/{f=1;next} /^````$/{f=0} f' <path-to>/recon.md <path-to>/recon-part2.md <path-to>/recon-part3.md > <scratch>/recon.sh
-bash <scratch>/recon.sh <repo> [--untracked] [--include-tests] [--history] > <scratch>/recon-output.md
-```
+## Rules
 
-What it does:
+- **Every hit is a lead, not a finding.** Read the code before reporting anything.
+- **Never copy a secret.** For a matched key, token or password, write its first four characters, its length and where it is (`AKIA..., 20 chars, Config.swift:12`), never the whole value. Never print a JWT's signature, the third segment.
+- **Never check a credential against a live service.** That includes the verification step of secret scanners: run them with it turned off.
+- **Record what you couldn't search.** If a search fails or times out, say so in the notes. A missing section is not a clean one.
 
-- Read-only. It runs `git` read commands, `grep` and `perl` on the repository and
-  prints Markdown to stdout. It fetches nothing and runs no build.
-- Section 0 records the scope: remote, commit, worktree state, submodules, LFS
-  and resolution files.
-- Section 1 inventories languages, manifests, vendored and native code,
-  executables and binaries, build plugins and install scripts, distribution
-  channels, CI files and sensitive file names.
-- Section 2 lists pattern leads labelled with catalog IDs from
-  references/checklist-core.md / checklist-extended.md. Committed package-manager bundles (`.yarn/`,
-  `.pnp.cjs`) are left out of the leads and listed once in the focused checks. It includes a table of every JWT in the repository,
-  with the algorithm, the claim names and the expiry, but never the signature.
-- Section 2 also lists internal details in docs, scripts and agent files:
-  database schema, internal hosts, private repository layout and credential
-  variable names (SECRET-09).
-- Section 3 covers CI and supply chain, including release integrity: update
-  cooldowns, manifests without a committed lock file, shared CI code, kept
-  checkout tokens, tools resolved at run time, unchecked downloads in scripts
-  and fastlane files, tag moves, SBOM and attestation steps, scanning and the
-  disclosure policy.
-  Section 4 lists resolved dependency
-  versions, and the advisory commands to run for each ecosystem. It doesn't run
-  them, because they send package names to public databases.
-- `--history` also searches git history for secrets, secret-looking assignments,
-  deleted sensitive files and JWTs. It skips refs with unreadable objects and
-  names them.
-- Secret values are masked as a prefix, the length and a sha256 fingerprint,
-  unless you pass `--show-secret-values`. Don't use that flag when the output
-  goes into notes or a report.
-- Exit status: 0 complete, 2 usage error, 3 some searches failed. The output
-  ends with a status line that names what was skipped.
+## Search scopes
 
-Every hit is a lead to triage, not a finding.
+Search the files git tracks, as they are on disk. With ripgrep:
 
-Companion script segments: [`recon-part2.md`](recon-part2.md), [`recon-part3.md`](recon-part3.md).
+- add `--hidden`: dotfiles and folders such as `.github/` and `.env` matter, and ripgrep skips them by default; then also leave out `.git/` (`-g '!.git/'`);
+- always pass a path, such as `.`: without one, ripgrep reads standard input when it isn't run in a terminal, and waits.
 
-````bash
-# Attack-surface recon for an SDK repository. Read-only. Prints Markdown to stdout.
-#
-# Usage: recon.sh [repo-path] [--untracked] [--include-tests] [--history]
-#                 [--show-secret-values] [--max N]
-#   --untracked           also search untracked (not ignored) files; by default only
-#                         tracked files are searched, as they are in the working tree
-#   --include-tests       also search test, fixture and mock paths for pattern leads
-#                         (secret search always includes them)
-#   --history             also search git history for high-confidence secrets and JWTs
-#                         (slow on long histories: minutes)
-#   --show-secret-values  print matched secret values in full (default: masked as
-#                         prefix + length + sha256 fingerprint)
-#   --max N               hits shown per pattern (default 25); counts are always complete
-#
-# Every hit is a lead, not a finding: read the code before reporting anything.
-# Exit status: 0 complete, 2 usage error, 3 some searches failed (see the end of the output).
-# Works with bash 3.2 (macOS) and GNU/BSD userlands; needs git (optional) and perl.
+Ripgrep skips gitignored files, which matches the tracked set closely; `git grep -nIE` matches it exactly.
 
-umask 077
+Each pattern entry in [`recon-patterns.md`](recon-patterns.md) names one of two scopes:
 
-REPO=""
-INCLUDE_TESTS=0
-HISTORY=0
-UNTRACKED=0
-SHOW_SECRETS=0
-MAX=25
+- **All files:** everything except build output and downloaded dependencies: `node_modules/`, `Pods/`, `Carthage/`, `.build/`, `build/`, `DerivedData/`, `.gradle/`, `.dart_tool/`, `out/`, `coverage/`, `.next/`, `vendor/bundle/`, `.swiftpm/`.
+- **Lead scope** (the default): all files, minus
+  - tests, fixtures, mocks and snapshots, at any depth, unless the user asks to include them: folders named `Tests`, `tests`, `test`, `__tests__`, `*Tests`, `*Tests*` (test harness apps), `*Test`, `TestTools`, `*TestTools*`, `*Mock*`, `Mocks`, `mocks`, `androidTest`, `testFixtures`, `fixtures`, `Fixtures`, `__Snapshots__`, `__snapshots__` and `spec`, and files named `*_test.go`, `*.test.*`, `*.spec.*` and `*.snap`;
+  - minified bundles, source maps, lock files, `*.pbxproj` and `*.svg`, which have focused checks of their own;
+  - committed package-manager bundles: `.yarn/`, `.pnp.cjs`, `.pnp.loader.mjs`.
 
-usage() { sed -n '1,17p' "$0"; }
-die_usage() { echo "recon.sh: $1" >&2; echo "Run with --help for usage." >&2; exit 2; }
+With ripgrep, pass each of them as `-g '!**/<folder>/**'` or `-g '!<file pattern>'`. If your tool can't leave out several paths at once, search wider and drop the hits in those paths as you read. Where an entry says to keep hits in some files only, narrowing the search to those files with globs is the same.
 
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --include-tests) INCLUDE_TESTS=1 ;;
-    --history) HISTORY=1 ;;
-    --untracked) UNTRACKED=1 ;;
-    --show-secret-values) SHOW_SECRETS=1 ;;
-    --max)
-      [ $# -ge 2 ] || die_usage "--max needs a value"
-      shift
-      case "$1" in ''|*[!0-9]*) die_usage "--max must be a positive integer, got '$1'" ;; esac
-      [ "$1" -gt 0 ] || die_usage "--max must be a positive integer, got '$1'"
-      MAX="$1" ;;
-    -h|--help) usage; exit 0 ;;
-    -*) die_usage "unknown option '$1'" ;;
-    *) [ -z "$REPO" ] || die_usage "more than one repository path given"; REPO="$1" ;;
-  esac
-  shift
-done
-[ -n "$REPO" ] || REPO="."
-cd "$REPO" 2>/dev/null || die_usage "cannot cd to '$REPO'"
-command -v perl >/dev/null 2>&1 || die_usage "perl is required (for secret masking)"
+For each pattern, record the number of hits and up to 25 of them as `path:line: text`. When there are more, add the files with the most hits. Write "no hits" for a pattern that found nothing, so the ledger can tell it was run.
 
-WORK=$(mktemp -d 2>/dev/null || mktemp -d -t recon) || { echo "recon.sh: cannot create a temp dir" >&2; exit 3; }
-trap 'rm -rf "$WORK"' EXIT
-trap 'rm -rf "$WORK"; exit 130' HUP INT TERM
-ERRORS="$WORK/errors"
-: > "$ERRORS"
-note_error() { echo "$1" >> "$ERRORS"; }
+## 0. Scope record
 
-USE_GIT=0
-if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then USE_GIT=1; fi
+- Remote (`git remote get-url origin`, without any credentials in the URL), branch, commit (`git rev-parse HEAD`) and commit date (`git log -1 --format=%cI`).
+- Worktree state from `git status --porcelain`. If it isn't clean, decide whether the audit covers the commit or the worktree, and say which in the report.
+- Submodules (`git submodule status`) and Git LFS: `filter=lfs` in `.gitattributes`. Without `git-lfs` installed, LFS files are pointer files.
+- Resolution and lock files: the tracked ones (the "Resolution and lock files" pattern), and the gitignored ones from `git ls-files --others --ignored --exclude-standard --directory`. A gitignored lock file is a local resolution that the repository doesn't pin.
 
-# Paths that never ship or are pure noise.
-NOISE_DIRS="node_modules Pods Carthage .build build DerivedData derived_data .gradle .dart_tool out coverage .next vendor/bundle spm_cache .swiftpm"
-TEST_GLOBS="**/Tests/** **/tests/** **/test/** **/__tests__/** **/*Tests/** **/*Tests*/** **/*Test/** **/TestTools/** **/*TestTools*/** **/*Mock*/** **/Mocks/** **/mocks/** **/androidTest/** **/testFixtures/** **/fixtures/** **/Fixtures/** **/__Snapshots__/** **/__snapshots__/** **/*.snap **/spec/** **/*_test.go **/*.test.* **/*.spec.*"
-# Excluded from general leads only; each gets a focused check below.
-FOCUSED_GLOBS="**/*.min.js **/*.map **/*.lock **/package-lock.json **/*.pbxproj **/*.svg"
-# Committed package-manager bundles (Yarn releases, plugins and PnP loaders): minified noise in
-# every lead section. The focused check lists them; verify them against the registry (SUPPLY-12).
-BUNDLE_GLOBS="**/.yarn/** **/.pnp.cjs **/.pnp.loader.mjs"
+## 1. Inventory
 
-NOISE_EXCLUDES=()
-for d in $NOISE_DIRS; do NOISE_EXCLUDES+=(":(exclude,glob)**/$d/**"); done
-LEAD_EXCLUDES=("${NOISE_EXCLUDES[@]}")
-if [ "$INCLUDE_TESTS" -eq 0 ]; then
-  for g in $TEST_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
-fi
-for g in $FOCUSED_GLOBS $BUNDLE_GLOBS; do LEAD_EXCLUDES+=(":(exclude,glob)$g"); done
+- Languages: count the tracked files by extension.
+- Manifests, vendored and third-party code, binary artifacts and dependencies, build plugins and install scripts, CI files, sensitive files, and agent and local-environment files: the "Inventory" patterns.
+- Native code: C, C++, Objective-C and assembly files (`.c`, `.cc`, `.cpp`, `.cxx`, `.h`, `.hpp`, `.m`, `.mm`, `.s`, `.S`), counted per directory two levels deep (`Sources/<module>`).
+- Symlinks and executables: `git ls-files -s` lists mode `120000` for a symlink and `100755` for an executable file.
+- Distribution channels (DIST-01, DIST-02, DIST-05): for each manifest, the command that shows what really ships. Run them in the distribution pass, not now.
 
-GREP_NOISE=()
-for d in $NOISE_DIRS .git; do GREP_NOISE+=("--exclude-dir=$(basename "$d")"); done
-GREP_LEAD=("${GREP_NOISE[@]}")
-if [ "$INCLUDE_TESTS" -eq 0 ]; then
-  for d in Tests tests test __tests__ androidTest testFixtures fixtures Fixtures __Snapshots__ __snapshots__ spec TestTools Mocks mocks; do GREP_LEAD+=("--exclude-dir=$d"); done
-fi
-GREP_LEAD+=("--exclude=*.min.js" "--exclude=*.map" "--exclude=*.lock" "--exclude=package-lock.json" "--exclude=*.pbxproj" "--exclude=*.svg")
-GREP_LEAD+=("--exclude-dir=.yarn" "--exclude=.pnp.cjs" "--exclude=.pnp.loader.mjs")
+| Manifest | What ships |
+|---|---|
+| `Package.swift` | `swift package describe --type json`: products, targets, resources. Note products that look like test support (`Test`, `Mock`, `Fixture`, `Stub`). |
+| `*.podspec` | `pod ipc spec <file>`: `resource_bundles`, `vendored_frameworks`, `script_phases` |
+| `package.json` | `npm pack --dry-run` per package; compare with `files`, `.npmignore` and `dist/` |
+| `build.gradle(.kts)` | `./gradlew assembleRelease` (or `jar`) and `unzip -l`; `publishToMavenLocal` for the POM |
+| `pyproject.toml`, `setup.py` | `python -m build`, then `unzip -l dist/*.whl` |
+| `*.gemspec` | `gem build`, then list `data.tar.gz` |
+| `Cargo.toml` | `cargo package --list` |
+| `*.csproj` | `dotnet pack`, then `unzip -l *.nupkg` |
+| `pubspec.yaml` | `flutter pub publish --dry-run` |
 
-GIT_GREP_FLAGS=()
-[ "$UNTRACKED" -eq 1 ] && GIT_GREP_FLAGS+=("--untracked")
+## 2. Pattern leads
 
-# search <scope: lead|all> <grep-flags> <regex>  -> path:line:text
-search() {
-  local scope="$1" flags="$2" re="$3" rc
-  if [ "$USE_GIT" -eq 1 ]; then
-    if [ "$scope" = all ]; then
-      git grep "${GIT_GREP_FLAGS[@]}" -nIE $flags -e "$re" -- . "${NOISE_EXCLUDES[@]}" 2>>"$WORK/stderr"
-    else
-      git grep "${GIT_GREP_FLAGS[@]}" -nIE $flags -e "$re" -- . "${LEAD_EXCLUDES[@]}" 2>>"$WORK/stderr"
-    fi
-    rc=$?
-  else
-    if [ "$scope" = all ]; then
-      grep -rnIE $flags "${GREP_NOISE[@]}" -e "$re" . 2>>"$WORK/stderr" | sed 's|^\./||'
-    else
-      grep -rnIE $flags "${GREP_LEAD[@]}" -e "$re" . 2>>"$WORK/stderr" | sed 's|^\./||'
-    fi
-    rc=${PIPESTATUS[0]}
-  fi
-  [ "$rc" -le 1 ] || note_error "search failed (exit $rc): ${re:0:80}"
-  return 0
-}
+Run every entry in the "Pattern leads" section of recon-patterns.md. Its headings follow the catalog: secrets, tokens and authentication, transport, storage, sessions, links, web content, parsing, crash-prone operations, memory and concurrency, crypto, logging, permissions, AI surfaces, internal details (SECRET-09), and focused checks for the files left out of the lead scope. Labels in brackets are catalog IDs from `references/checklist-core.md` and `references/checklist-extended.md`. Record a result for every catalog item in the coverage ledger, whether or not it has leads.
 
-# High-confidence credential formats: AWS, Google, Slack, GitHub, GitLab, Stripe, Anthropic, OpenAI,
-# Hugging Face, npm, PyPI, SendGrid, FCM legacy server keys, Google OAuth client secrets, Shopify,
-# Slack and Discord webhooks. Valid as both POSIX ERE and Perl.
-PROVIDER_RE='AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abposr]-[0-9A-Za-z-]{10,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|sk_live_[0-9A-Za-z]{16,}|rk_live_[0-9A-Za-z]{16,}|sk_test_[0-9A-Za-z]{16,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-(proj-)?[A-Za-z0-9_-]{32,}|hf_[A-Za-z0-9]{34}|npm_[A-Za-z0-9]{36}|pypi-AgE[A-Za-z0-9_-]{50,}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{100,}|GOCSPX-[A-Za-z0-9_-]{28}|shpat_[a-fA-F0-9]{32}|hooks\.slack\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+|discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+'
-export PROVIDER_RE
+### Secrets
 
-# Masks secret values: prefix(4) + length + sha256 fingerprint(8).
-mask() {
-  if [ "$SHOW_SECRETS" -eq 1 ]; then cat; return; fi
-  perl -MDigest::SHA=sha256_hex -pe '
-    BEGIN { $P = qr/$ENV{PROVIDER_RE}/; }
-    sub fp { my $v = shift; return substr($v, 0, 4) . "...[masked len=" . length($v) . " sha256:" . substr(sha256_hex($v), 0, 8) . "]"; }
-    s/(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/fp($1)/ge;
-    s/((?:_authToken|_auth|_password)\s*=\s*)(\S{8,})/$1 . fp($2)/ge;
-    s{([a-z][a-z0-9+.-]*://[^/\s:@"\x27\$\\(){}]+:)([^/\s:@"\x27\$\\(){}]{3,})(@)}{$1 . fp($2) . $3}ge;
-    s/($P)/fp($1)/ge;
-    s/((?i:api[_-]?secret|client[_-]?secret|secret[_-]?key|private[_-]?key|signing[_-]?key|password|passwd|secret|token)["\x27]?\s*[:=]\s*["\x27])([^"\x27\s]{8,})(["\x27])/$1 . fp($2) . $3/ge;
-    s/(-----BEGIN ([A-Z]+ )?PRIVATE KEY-----).*/$1 [key body not shown]/;
-  '
-}
+If [gitleaks](https://github.com/gitleaks/gitleaks) or [trufflehog](https://github.com/trufflesecurity/trufflehog) is installed, run it on the working tree. These established scanners know many more credential formats than our patterns.
 
-# emit <title>  (hits on stdin)
-emit() {
-  local title="$1" tmp count
-  tmp="$WORK/emit.$$.$RANDOM"
-  mask > "$tmp"
-  count=$(grep -c . "$tmp" | tr -d ' ')
-  if [ "$count" -gt 0 ]; then
-    echo "#### $title - $count hit(s)"
-    echo '```'
-    head -n "$MAX" "$tmp" | cut -c1-240
-    if [ "$count" -gt "$MAX" ]; then
-      echo "... ($((count - MAX)) more; top files:)"
-      cut -d: -f1 "$tmp" | sort | uniq -c | sort -rn | head -8
-    fi
-    echo '```'
-    echo
-  fi
-  rm -f "$tmp"
-}
+- gitleaks: `gitleaks dir <repo> --redact --no-banner`
+- trufflehog: `trufflehog filesystem <repo> --no-verification`. Without `--no-verification`, trufflehog sends every credential it finds to the provider to test it.
 
-# s <title> <regex> [extra grep flags] [filter-out regex]   (general leads)
-s() {
-  local title="$1" re="$2" flags="${3:-}" drop="${4:-}"
-  if [ -n "$drop" ]; then
-    search lead "$flags" "$re" | grep -vE "$drop" | emit "$title"
-  else
-    search lead "$flags" "$re" | emit "$title"
-  fi
-}
-# sa: same, over all files except build noise (tests, minified code, maps, project files included)
-sa() {
-  local title="$1" re="$2" flags="${3:-}" drop="${4:-}"
-  if [ -n "$drop" ]; then
-    search all "$flags" "$re" | grep -vE "$drop" | emit "$title"
-  else
-    search all "$flags" "$re" | emit "$title"
-  fi
-}
+Otherwise, run the Secrets patterns. Either way, run the JWT pattern too: scanners don't decode JWTs.
 
-# NUL-safe file listing, printed one per line (paths with newlines are not supported)
-list_files() {
-  if [ "$USE_GIT" -eq 1 ]; then
-    if [ "$UNTRACKED" -eq 1 ]; then
-      git ls-files -z --cached --others --exclude-standard | tr '\0' '\n'
-    else
-      git ls-files -z | tr '\0' '\n'
-    fi
-  else
-    find . -type f -not -path './.git/*' | sed 's|^\./||'
-  fi
-}
-FILES="$WORK/files"
-list_files | grep -vE '(^|/)(node_modules|Pods|Carthage|\.build|DerivedData|\.gradle|\.dart_tool|spm_cache)/' > "$FILES"
+### JWTs
 
-echo "# Recon: $(basename "$(pwd)")"
-echo
-echo "## 0. Scope record"
-echo
-if [ "$USE_GIT" -eq 1 ]; then
-  echo "- Remote: $(git remote get-url origin 2>/dev/null | sed -E 's#(https?://)[^/@]+@#\1#' || echo none)"
-  echo "- Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null); Commit: $(git rev-parse HEAD 2>/dev/null); Committed: $(git log -1 --format=%cI 2>/dev/null)"
-  MODIFIED=$(git status --porcelain --untracked-files=no 2>/dev/null | grep -c .)
-  UNTRACKED_N=$(git ls-files --others --exclude-standard 2>/dev/null | grep -c .)
-  echo "- Worktree: $MODIFIED modified tracked file(s), $UNTRACKED_N untracked file(s) (not ignored)"
-  if [ "$MODIFIED" -gt 0 ] || [ "$UNTRACKED_N" -gt 0 ]; then
-    echo "  - WARNING: the worktree is not clean. Searches read tracked files as they are on disk (uncommitted edits included)$([ "$UNTRACKED" -eq 1 ] && echo ' plus untracked files' || echo '; untracked files are NOT searched (use --untracked)'). Decide whether the audit covers HEAD or the worktree, and say so in the report."
-    git status --porcelain 2>/dev/null | head -15 | sed 's/^/    /'
-  fi
-  if [ -f .gitmodules ]; then
-    echo "- Submodules:"; git submodule status 2>/dev/null | head -20 | sed 's/^/    /'
-  else
-    echo "- Submodules: none"
-  fi
-  if grep -qs 'filter=lfs' .gitattributes; then
-    echo "- Git LFS: used ($(grep -c 'filter=lfs' .gitattributes) pattern(s)); $(command -v git-lfs >/dev/null 2>&1 && echo "$(git lfs ls-files 2>/dev/null | grep -c .) LFS file(s)" || echo 'git-lfs not installed: LFS contents may be pointer files')"
-  else
-    echo "- Git LFS: not used"
-  fi
-else
-  echo "- Not a git work tree: searching all files under $(pwd)"
-fi
-echo "- Searched: $([ "$USE_GIT" -eq 1 ] && echo "git-tracked files$([ "$UNTRACKED" -eq 1 ] && echo ' + untracked')" || echo 'all files'); tests in pattern leads: $([ "$INCLUDE_TESTS" -eq 1 ] && echo yes || echo no); secret values: $([ "$SHOW_SECRETS" -eq 1 ] && echo SHOWN || echo masked); hits per pattern: $MAX"
-LOCK_RE='(^|/)(Package\.resolved|Podfile\.lock|Cartfile\.resolved|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|pubspec\.lock|go\.sum|poetry\.lock|Pipfile\.lock|uv\.lock|Gemfile\.lock|Cargo\.lock|composer\.lock|packages\.lock\.json|gradle\.lockfile)$'
-echo "- Resolution / lock files:"
-grep -E "$LOCK_RE" "$FILES" | head -20 | sed 's/^/    /'
-if [ "$USE_GIT" -eq 1 ]; then
-  git ls-files -z --others --ignored --exclude-standard --directory 2>/dev/null | tr '\0' '\n' | grep -E "$LOCK_RE" | grep -vE '(^|/)(node_modules|Pods|\.build|DerivedData|spm_cache)/' | head -10 | sed 's/^/    (gitignored: a local resolution, not pinned by the repo) /'
-fi
-echo
+For each distinct JWT, decode its first two segments: the header and the claims, which are base64url-encoded JSON. Record:
 
-echo "## 1. Inventory"
-echo
-echo "### Languages (files by extension)"
-echo '```'
-grep -E '\.[A-Za-z0-9]+$' "$FILES" | sed -E 's/.*\.([A-Za-z0-9]+)$/\1/' | sort | uniq -c | sort -rn | head -15
-echo '```'
-echo
-echo "### Manifests"
-echo '```'
-grep -E '(^|/)(Package\.swift|Podfile|[^/]+\.podspec|Cartfile|build\.gradle(\.kts)?|settings\.gradle(\.kts)?|libs\.versions\.toml|gradle-wrapper\.properties|package\.json|pubspec\.yaml|go\.mod|requirements[^/]*\.txt|pyproject\.toml|Pipfile|setup\.py|setup\.cfg|Gemfile|[^/]+\.gemspec|[^/]+\.csproj|packages\.config|Directory\.Packages\.props|Cargo\.toml|composer\.json|CMakeLists\.txt|vcpkg\.json|conanfile\.(txt|py))$' "$FILES" | head -60
-echo '```'
-echo
-echo "### [NATIVE-01, SUPPLY-03] Likely vendored / third-party code (heuristic: confirm from docs, update scripts and licence files)"
-echo '```'
-{
-  grep -iE '(^|/)(LICEN[CS]E|COPYING)(\.[a-z]+)?$' "$FILES" | grep -vE '^(LICEN[CS]E|COPYING)' | sed 's|/[^/]*$||'
-  grep -iE '(^|/)(vendor|vendored|third[_-]?party|external|extern|deps)/' "$FILES" | awk -F/ '{for(i=1;i<=NF;i++) if (tolower($i) ~ /^(vendor|vendored|third[_-]?party|external|extern|deps)$/) {o=$1; for(j=2;j<=i+1&&j<=NF;j++) o=o"/"$j; print o; break}}'
-} | sort -u | head -30
-echo "# directories whose source files carry third-party licence headers:"
-search lead "-l" 'Permission is hereby granted, free of charge|Licensed under the Apache License|SPDX-License-Identifier|Redistribution and use in source and binary forms|GNU (Lesser )?General Public License' | grep -vE '(^|/)(LICEN[CS]E|COPYING|NOTICE)[^/]*$' | awk -F/ 'NF>2{print $1"/"$2"/"$3; next} {print $1"/"$2}' | sort | uniq -c | sort -rn | head -15
-echo "# vendoring mentioned in docs and build files:"
-if [ "$USE_GIT" -eq 1 ]; then
-  git grep -nIiE 'vendor(ed|ing)|third[- ]party|do not edit|update_[a-z]+ version' -- '*.md' 'Makefile' '*.mk' '*.txt' ':(exclude)CHANGELOG.md' ':(exclude,glob)**/CHANGELOG*' 2>/dev/null | cut -c1-200 | head -15
-fi
-echo "# C/C++/ObjC/assembly source files per top-level directory (native code surface):"
-grep -E '\.(c|cc|cpp|cxx|h|hpp|m|mm|s|S)$' "$FILES" | awk -F/ '{print (NF<3 ? $1 : $1"/"$2)}' | sort | uniq -c | sort -rn | head -10
-echo '```'
-echo
-echo "### [SUPPLY-02, SUPPLY-04, SUPPLY-12] Executed or opaque content (symlinks, executables, binaries, build plugins, install scripts)"
-echo '```'
-if [ "$USE_GIT" -eq 1 ]; then
-  echo "# symlinks:"; git ls-files -s 2>/dev/null | awk '$1=="120000"{sub(/^[^\t]*\t/,""); print}' | head -10
-  echo "# executable files: $(git ls-files -s 2>/dev/null | awk '$1=="100755"' | grep -c .)"; git ls-files -s 2>/dev/null | awk '$1=="100755"{sub(/^[^\t]*\t/,""); print}' | head -15
-fi
-echo "# binary artifacts and binary dependencies:"
-grep -iE '\.(xcframework|framework|a|so|dylib|dll|jar|aar|wasm|node|bundle)(/|$)' "$FILES" | sed -E 's#(\.(xcframework|framework|bundle))/.*#\1#' | sort -u | head -15
-search all "" '\.binaryTarget\(|vendored_frameworks|vendored_libraries|prebuilt|\.xcframework' | grep -E '^[^:]*(Package\.swift|\.podspec|build\.gradle(\.kts)?|package\.json|CMakeLists\.txt):' | head -10
-echo "# build plugins, codegen and install-time scripts:"
-search all "" '\.plugin\(|\.buildTool\(|\.prebuildCommand\(|script_phases|prepare_command|"(pre|post)?install"[[:space:]]*:|"prepare"[[:space:]]*:|"prepublish(Only)?"[[:space:]]*:|cmdclass|build_ext' | grep -E '^[^:]*(Package\.swift|\.podspec|package\.json|setup\.py|pyproject\.toml|build\.gradle(\.kts)?):' | head -15
-grep -E '(^|/)(build\.rs|buildSrc/|binding\.gyp)' "$FILES" | head -5
-echo '```'
-echo
-echo "### [DIST-01, DIST-02, DIST-05] Distribution channels and products (build or dry-run each, then compare with scope)"
-echo '```'
-grep -qE '(^|/)Package\.swift$' "$FILES" && {
-  echo "# SwiftPM: swift package describe --type json   (products, targets, resources)"
-  echo "  products: $(perl -0ne 'my @n = /\.(?:library|executable|plugin)\(\s*name:\s*"([^"]+)"/g; print join(", ", @n)' Package.swift 2>/dev/null)"
-  echo "  test-support-looking products: $(perl -0ne 'my @n = grep { /Test|Mock|Fixture|Stub/ } /\.library\(\s*name:\s*"([^"]+)"/g; print @n ? join(", ", @n) : "none"' Package.swift 2>/dev/null)"
-  echo "  resources declared: $(grep -cE '\.process\(|\.copy\(' Package.swift 2>/dev/null) ($(grep -oE '\.(process|copy)\("[^"]+"\)' Package.swift 2>/dev/null | tr '\n' ' '))"
-}
-grep -E '\.podspec$' "$FILES" | head -5 | while IFS= read -r f; do echo "# CocoaPods: pod ipc spec '$f'   (resource_bundles, vendored_frameworks, script_phases)"; done
-grep -qE '(^|/)package\.json$' "$FILES" && echo "# npm: npm pack --dry-run   (per package; compare with 'files', .npmignore, dist/)"
-grep -qE '(^|/)build\.gradle(\.kts)?$' "$FILES" && echo "# Android/JVM: ./gradlew assembleRelease (or jar) + unzip -l; publishToMavenLocal for the POM"
-grep -qE '(^|/)(pyproject\.toml|setup\.py)$' "$FILES" && echo "# Python: python -m build && unzip -l dist/*.whl"
-grep -qE '\.gemspec$' "$FILES" && echo "# Ruby: gem build *.gemspec && tar -xOf *.gem data.tar.gz | tar -tz"
-grep -qE '(^|/)Cargo\.toml$' "$FILES" && echo "# Rust: cargo package --list"
-grep -qE '\.csproj$' "$FILES" && echo "# .NET: dotnet pack && unzip -l *.nupkg"
-grep -qE '(^|/)pubspec\.yaml$' "$FILES" && echo "# Flutter/Dart: flutter pub publish --dry-run"
-echo '```'
-echo
-echo "### CI, release and security docs"
-echo '```'
-grep -E '^(\.github/workflows/|\.github/actions/|\.gitlab-ci\.yml|\.circleci/|bitrise\.yml|codemagic\.yaml|azure-pipelines\.yml|Jenkinsfile|\.buildkite/|fastlane/(Fastfile|Appfile|Matchfile|Pluginfile|Gemfile)|\.travis\.yml|SECURITY\.md|\.github/SECURITY\.md|\.github/dependabot\.yml|renovate\.json|lefthook\.yml|\.pre-commit-config\.yaml|Makefile|Dangerfile)' "$FILES" | head -50
-echo '```'
-echo
-echo "### Sensitive or binary files committed"
-grep -iE '\.(p12|p8|pem|key|jks|keystore|pfx|cer|der|mobileprovision|provisionprofile|env|ipa|apk|aab|xcarchive|jar|aar|so|dylib|a|dll|exe|zip|tgz|tar\.gz|7z)$|(^|/)(google-services\.json|GoogleService-Info\.plist|credentials\.json|service[-_]account[^/]*\.json|\.env(\.[a-z]+)?|\.npmrc|\.pypirc|id_rsa|id_ed25519)$' "$FILES" | emit "[SECRET-01..06, SUPPLY-12] sensitive/binary file names"
-grep -E '(^|/)(AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md|SKILL\.md)$|(^|/)\.(claude|cursor|windsurf|codex)/|\.mdc$|(^|/)(docker-compose[^/]*|compose)\.ya?ml$|(^|/)\.devcontainer/' "$FILES" | emit "[SECRET-09] agent instructions, skills and local-environment files (in a public repository, read them in full)"
+- `alg`; `none` means unsigned;
+- the claim names;
+- `exp`, as a date, or "none: never expires";
+- the lifetime, `exp - iat`, when both are there;
+- where the token appears.
 
-echo "## 2. Pattern leads"
-echo
-echo "Labels in brackets are catalog IDs from references/checklist-core.md / checklist-extended.md. Record a result for every catalog item in the coverage ledger, whether or not it has leads here."
-echo
-echo "### Secrets (all files incl. tests, maps and project files; values masked unless --show-secret-values)"
-sa "[SECRET-01..06] private keys" '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
-sa "[SECRET-01..06] cloud, provider, CI and registry tokens; webhook URLs" "$PROVIDER_RE"
-sa "[SECRET-01..06] credentials embedded in URLs (scheme://user:password@host)" '[a-z][a-z0-9+.-]*://[^/[:space:]:@"'"'"'$\\(){}]+:[^/[:space:]:@"'"'"'$\\(){}]{3,}@' '' '://(user|username|USER|USERNAME|name):(pass|password|PASSWORD|secret)@'
-sa "[SECRET-06] registry and machine credentials in config files" '_authToken|_auth[[:space:]]*=|_password[[:space:]]*=|^machine[[:space:]]+[^[:space:]]+[[:space:]]+(login|password)'
-sa "[SECRET-01, SECRET-03, SECRET-07] secret-looking assignments" '(api[_-]?secret|client[_-]?secret|secret[_-]?key|private[_-]?key|signing[_-]?key|password|passwd)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'[:space:]]{8,}["'"'"']' -i 'placeholder|YOUR_|<[a-z_]+>|example|dummy|changeme|xxxx|\*\*\*\*'
-sa "[SECRET-03, AUTH-01] JWT locations (claims are decoded in the next table)" 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+Then answer for each token, from the code around it: real or fixture? Which environment and key? What does it grant? A token without `exp` is a permanent credential until its key is rotated (AUTH-01).
 
-````
+## 3. Supply chain and CI
+
+Run the "Supply chain and CI" patterns, then check:
+
+- **[SUPPLY-15] Checkouts that keep the token.** In each workflow file, compare the number of `actions/checkout@` steps with the number of `persist-credentials: false` lines. Count per checkout: one hardened job doesn't cover another job in the same file.
+- **[SUPPLY-20] Scanning.** Note when no workflow uses `actions/dependency-review-action` or `github/codeql-action`. CodeQL's default setup doesn't appear in the repository: check the Security tab, and the organization's required workflows and rulesets.
+- **[SUPPLY-13, SUPPLY-20] Update bot.** In `.github/dependabot.yml`, list the `package-ecosystem` values and count the update entries that have a `cooldown:`. In a Renovate config, look for `minimumReleaseAge` or `stabilityDays`. Note when there is no config at all.
+- **[DIST-10] Disclosure.** Note when the repository has no `SECURITY.md`.
+- **[SUPPLY-01, SUPPLY-13] Lock files.** For each `package.json`, `pubspec.yaml`, `Gemfile`, `Podfile`, `Cargo.toml`, `go.mod` and `pyproject.toml`, look for its lock file next to it or at the repository root. A missing lock file is normal for a library's own manifest, and a finding for the apps, samples and CI tooling the repository builds and distributes.
+
+  | Manifest | Lock files |
+  |---|---|
+  | `package.json` | `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `npm-shrinkwrap.json` |
+  | `pubspec.yaml` | `pubspec.lock` |
+  | `Gemfile` | `Gemfile.lock` |
+  | `Podfile` | `Podfile.lock` |
+  | `Cargo.toml` | `Cargo.lock` |
+  | `go.mod` | `go.sum` |
+  | `pyproject.toml` | `poetry.lock`, `uv.lock`, `pdm.lock`, `Pipfile.lock` |
+
+- **[SUPPLY-17, SUPPLY-18, DIST-10] Repository settings** aren't in the files. Read them with `gh api repos/<owner>/<repo>/rules/branches/<branch>`, `gh api repos/<owner>/<repo>/rulesets` and the repository's Security tab: branch rules and required reviews, tag rules, and private vulnerability reporting.
+
+## 4. Dependencies: resolved versions and advisories
+
+List the resolved versions from the lock files (in `Package.resolved`: each pin's identity, version or branch, revision and location). Vendored copies are invisible to advisory tools: check each against its upstream changelog and advisories.
+
+Don't run the advisory tools during recon. They send package names and versions to public databases: fine for public dependencies, but ask first for private ones. When you run them, record the tool, its version and the database date in the report, then check applicability: is the vulnerable code compiled in and reachable?
+
+| Ecosystem | Advisory check |
+|---|---|
+| SwiftPM, CocoaPods, Dart | `osv-scanner --lockfile=<lock file>` |
+| npm | `npm audit --omit=dev --json` in the package's folder, or `osv-scanner` |
+| Gradle | `./gradlew <module>:dependencies --configuration releaseRuntimeClasspath`; `osv-scanner scan source -r .` |
+| Go | `govulncheck ./...`, which reports only vulnerable functions the code calls |
+| Rust | `cargo audit` |
+| Ruby | `bundle audit check --update` |
+| Python | `pip-audit -r <requirements or lock file>` |
+| PHP | `composer audit` |
+| .NET | `dotnet list package --vulnerable --include-transitive` |
+
+## 5. Git history (SECRET-04)
+
+When the audit covers history, which takes minutes on a long one:
+
+- With gitleaks: `gitleaks git <repo> --redact --no-banner`. With trufflehog: `trufflehog git file://<repo> --no-verification`.
+- Otherwise, run each "Git history" pattern of recon-patterns.md with `git log --all --oneline -E -G'<pattern>'`. It lists the commits that added or removed a match, on every branch and tag.
+- Either way, list the sensitive files that were deleted but stay in history: `git log --all --diff-filter=D --name-only --pretty=format:`, matched against the "Deleted sensitive files" pattern.
+
+If `git log --all` fails on unreadable objects, record the error, search `HEAD` alone, and say in the notes that the other refs were not searched (`git fsck` shows the damage).
+
+## Done
+
+End the notes with the recon status: complete, or the searches that failed. Then record the scope, run the distribution pass, build the threat model, and trace each relevant lead from an attacker-controlled source to its sink.

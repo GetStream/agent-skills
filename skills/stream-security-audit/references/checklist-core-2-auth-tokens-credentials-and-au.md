@@ -10,7 +10,7 @@ Part of [`checklist-core.md`](checklist-core.md).
   - a connect API that accepts a static token only when it never expires, while expiring tokens need a refresh callback. That makes "static, non-expiring" the easy path that quick starts teach.
 
   **Check:**
-  - recon's JWT table: claims and `exp`, never the signature;
+  - recon's JWT notes: claims and `exp`, never the signature;
   - the defaults of every token helper;
   - what the quick-start docs and samples pass to connect.
 
