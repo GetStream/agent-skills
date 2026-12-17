@@ -1,6 +1,6 @@
 # Android (Kotlin, Java, Jetpack Compose, Views)
 
-Read with `../checklist.md`.
+Read with the check catalog (`../checklist-core.md`, `../checklist-core-2-auth-tokens-credentials-and-au.md`, `../checklist-extended.md` and `../checklist-supply-and-ledger.md`).
 
 ## Credentials and storage
 - `SharedPreferences` / DataStore are plain files in the app sandbox. Tokens there are a finding when the SDK claims secure storage or the token is long-lived; prefer Android Keystore-backed encryption (`EncryptedSharedPreferences` is deprecated in newer security-crypto versions - check what the SDK uses and whether it handles Keystore failures).

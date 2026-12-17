@@ -1,6 +1,6 @@
 # SDK security check catalog
 
-Platform-agnostic. Each item has an ID, a description of what to look for and, where it isn't obvious, how to check it and when it becomes a reportable vulnerability. Platform APIs and grep targets are in `platforms/*.md`. The recon script (recon.md) labels its leads with these IDs.
+Platform-agnostic. Each item has an ID, a description of what to look for and, where it isn't obvious, how to check it and when it becomes a reportable vulnerability. Platform APIs and grep targets are in `platforms/*.md`. The recon searches (recon-patterns.md) are labelled with these IDs.
 
 **How to use it.** Walk every item, in the order the threat model suggests, and record a result for each one in the coverage ledger (end of this file):
 - a finding or hardening ID;
@@ -72,7 +72,7 @@ Only secrets are findings. Never test a credential you find against a live servi
   - a real credential with meaningful access is a vulnerability, with Exposure "Sample only";
   - credentials for a public demo environment: say what they grant (usually Low, or hardening);
   - placeholders and fake fixtures are Clean.
-- **SECRET-04 Secrets in git history.** Removed files and edited lines stay in history, in forks and in every clone. **Check:** the recon script with `--history`, plus deleted `.env` files, keystores, `.p8`/`.p12` files and service-account JSON. **Report:** as SECRET-01 or SECRET-03, unless the owner confirms rotation. Recommend rotation; rewriting history is not enough.
+- **SECRET-04 Secrets in git history.** Removed files and edited lines stay in history, in forks and in every clone. **Check:** the history step of recon.md (gitleaks, trufflehog without verification, or `git log -G` with the recon patterns), plus deleted `.env` files, keystores, `.p8`/`.p12` files and service-account JSON. **Report:** as SECRET-01 or SECRET-03, unless the owner confirms rotation. Recommend rotation; rewriting history is not enough.
 - **SECRET-05 Secrets in published artifacts.** Look for:
   - source maps with `sourcesContent`;
   - `.env` or config files in npm tarballs, wheels and gems;
