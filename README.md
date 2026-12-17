@@ -77,7 +77,7 @@ Use `/stream` for generic routing and CLI operations, or invoke a product skill 
 
 Skills are Markdown instructions and supporting files. The Stream MCP server is hosted by Stream at `https://mcp.getstream.io/mcp`.
 
-The plugins do not include the `getstream` CLI, which skills use for data queries, app config, and SDK docs (`getstream docs`). When a skill needs it and it is not installed, the `stream` skill asks you, then runs Stream's install script (`curl -fsSL https://getstream.io/cli/cli.sh | sh`). Tool permissions are managed by your agent harness.
+The plugins do not include the `getstream` CLI, which skills use for data queries, app config, and SDK docs (`getstream docs`). When a skill needs it and it is not installed, the `stream` skill asks you, then runs Stream's install script (`curl -fsSL https://getstream.io/cli.sh | bash`). Tool permissions are managed by your agent harness.
 
 ## Network access and privacy
 

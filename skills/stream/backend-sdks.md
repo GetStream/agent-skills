@@ -14,7 +14,7 @@ All Stream products (Chat, Video, Activity Feeds v3, Moderation) share **one uni
 | **Java** | `io.getstream:stream-sdk-java` | `new StreamSDKClient(apiKey, apiSecret)` (`io.getstream.services.framework.StreamSDKClient`, not `Stream`) | `chat/java`, `video/api`, `activity-feeds/java`, `moderation/java` |
 | **Ruby** | `getstream-ruby` (`require 'getstream_ruby'`) | `GetStream::Ruby.client` / `Client.new` (check `$d` for `video`, `feeds`, `moderation`) | `chat/ruby`, `video/api`, `activity-feeds/ruby`, `moderation/ruby` |
 | **PHP** | `getstream/getstream-php` (vendor is `getstream`, not `get-stream`) | `(new ClientBuilder())->apiKey($k)->apiSecret($s)->build*Client()` (`GetStream\FeedsV3Client` for Feeds, not `FeedsClient`) | `chat/php`, `video/api`, `activity-feeds/php`, `moderation/php` |
-| **.NET / C#** | `getstream-net` (`using GetStream;`) | `new ClientBuilder().ApiKey(k).ApiSecret(s).BuildChatClient()` / `BuildVideoClient()` / `BuildFeedsClient()` / `BuildModerationClient()` | `chat/dotnet-csharp`, `video/api`, `activity-feeds/dotnet`, `moderation/dotnet-csharp` |
+| **.NET / C#** | `getstream-net` (`using GetStream;`) | `new ClientBuilder().ApiKey(k).ApiSecret(s).BuildChatClient()` / `BuildVideoClient()` / `BuildFeedsClient()` (`FeedsV3Client`, not `FeedsClient`) / `BuildModerationClient()` | `chat/dotnet-csharp`, `video/api`, `activity-feeds/dotnet`, `moderation/dotnet-csharp` |
 
 ## 2. Fast Docs Lookup (Keep to 2-4 Calls Total)
 

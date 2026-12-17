@@ -2,7 +2,7 @@
 
 **Internal. Not shipped to customers.**
 
-Representative legacy integrations used to exercise the `stream-backend` migration workflow before pointing it at anyone's real code. They are written to look like customer code rather than a happy path: split across modules, responses actually read, and a spread of operations including the ones that change behavior.
+Representative legacy integrations used to exercise the `stream-chat/migrations/legacy-backend.md` migration workflow before pointing it at anyone's real code. They are written to look like customer code rather than a happy path: split across modules, responses actually read, and a spread of operations including the ones that change behavior.
 
 | Fixture | Language | Legacy package | Exercises |
 |---|---|---|---|

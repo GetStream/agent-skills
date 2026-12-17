@@ -10,7 +10,7 @@ getstream docs search chat/unreal "<symbol or topic>" --limit 6
 ## Non-Negotiable Unreal Pitfalls
 
 1. **Scope, beta & engine versions:** Unreal has **Chat only** (no Video or Feeds SDK). The plugin is **beta** (`IsBetaVersion: true`) and supports **UE 5.7 and 5.8** (5.2-5.6 have no release). Always state beta status and any unsupported/undocumented features honestly instead of guessing.
-2. **Never translate JS/Unity/REST into C++:** Some `/chat/docs/unreal/` pages carry JS snippets for concepts. **Every Unreal C++ class, `UPROPERTY`, delegate, and method you write MUST be verified verbatim in `chat/unreal` docs (or installed plugin headers)** - never invent C++ symbols.
+2. **Never translate JS/Unity/REST into C++ or scrape GitHub over HTTP:** Some `/chat/docs/unreal/` pages carry JS snippets for concepts. **Every Unreal C++ class, `UPROPERTY`, delegate, and method you write MUST be verified verbatim in `chat/unreal` docs (or installed plugin headers)** - never invent C++ symbols and never fetch GitHub over HTTP when `getstream docs chat/unreal` is available. Core plugin headers are `"StreamChatClientComponent.h"`, `"Channel/ChatChannel.h"`, `"Channel/ChannelProperties.h"`, `"Channel/Message.h"`, and `"User/User.h"`.
 3. **Headline trap (`ApiKey` BEFORE `BeginPlay`):** `UStreamChatClientComponent` captures `ApiKey` for REST in `BeginPlay()` and for WebSocket in `ConnectUser()`. Setting `Client->ApiKey` *after* `Super::BeginPlay()` connects the WebSocket fine, then fails every REST call with HTTP 401 (`api_key=`). Set `ApiKey` in one of three places:
    - In the owning actor's constructor (`Client->ApiKey = ...`), OR
    - **Above `Super::BeginPlay()`** (required if read from a `Config` `UPROPERTY`), OR
