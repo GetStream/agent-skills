@@ -52,7 +52,7 @@ Report broken or missing docs with `getstream docs --feedback "<what was wrong o
 
 ## 3. Stream CLI Reference (`getstream`)
 
-Install if missing: `curl -fsSL https://getstream.io/cli/cli.sh | sh` (or `npm i -g @stream-io/cli`, `brew install getstream/tap/getstream`). Run `getstream <cmd> -h` before guessing flags.
+Install if missing: `curl -fsSL https://getstream.io/cli.sh | bash` (or `npm i -g @stream-io/cli`, `brew install getstream/tap/getstream`). Run `getstream <cmd> -h` before guessing flags.
 
 ### Auth, App Setup & Credentials
 ```bash
