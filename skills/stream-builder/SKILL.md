@@ -1,14 +1,17 @@
 ---
 name: stream-builder
-description: Compatibility entrypoint for requests naming stream-builder. Routes app work to the appropriate platform skill.
+description: Deprecated compatibility shim for older CLI versions. Do not select unless explicitly named; use the stream skill and product skills instead.
 license: See LICENSE in repository root
 metadata:
   author: GetStream
 ---
 
-# Stream Builder (compatibility)
+# Stream Builder (deprecated)
 
-Refer to stream skill and follow its platform routing.
-Use the skill for the app's platform, with `stream-react` as the default for
-web or generic app work. Install a missing skill with `getstream skills <name>`,
-then follow that skill.
+`stream-builder` is deprecated and kept temporarily only for older `getstream`
+CLI versions (`<= v1.25.2`).
+
+Follow the `stream` router skill and route to the matching product skill
+(`stream-chat`, `stream-video`, `stream-feeds`, `stream-moderation`, or
+`stream-agents`). Install missing product skills with
+`getstream skills <name>` (or `getstream skills` for the full pack).
