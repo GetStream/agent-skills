@@ -2,7 +2,7 @@
 
 The searches that [`recon.md`](recon.md) runs. Each entry has catalog IDs, what it finds, and an extended regular expression. Every pattern works unchanged in ripgrep (`rg`), `git grep -E` and `grep -E`; the search tools of Claude Code and Cursor use ripgrep.
 
-Run each pattern with your own search tool, over the scope its entry names (scopes are defined in recon.md). An entry that names no scope uses the lead scope. Patterns are case-sensitive unless the entry says otherwise. A hit is a lead, not a finding: read the code before reporting anything.
+Run each pattern with your own search tool, over the scope its entry names (scopes are defined in recon.md). An entry marked **file names** uses the all-files scope, so tests, fixtures and lock files count; any other entry that names no scope uses the lead scope. Patterns are case-sensitive unless the entry says otherwise. A hit is a lead, not a finding: read the code before reporting anything.
 
 Some entries have a second pattern:
 

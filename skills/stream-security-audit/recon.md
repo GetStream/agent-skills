@@ -36,6 +36,8 @@ With ripgrep, pass each of them as `-g '!**/<folder>/**'` or `-g '!<file pattern
 
 Where an entry says to keep hits in some files only, filter the output by path. If you narrow the search with include globs instead, put them before every exclusion glob: in ripgrep the last glob that matches a file wins, and an include glob also brings back a file that an ignore file leaves out.
 
+**Not a git repository** (an unpacked source archive, for example): list files with `find . -type f`, search with `grep -rnIE` (scopes as `--exclude-dir=<folder>` and `--exclude=<file pattern>`) or with ripgrep and `--no-ignore`, and skip the git-only steps (the tracked and ignored file lists, submodules, file modes, step 5). Say in the scope record that every file on disk was searched and history was not.
+
 List files with `git -c core.quotePath=false ls-files`: without that setting, git prints a path that has a non-ASCII character in quotes and with escapes, and the file-name patterns miss it.
 
 For each pattern, record the number of hits and up to 25 of them as `path:line: text`. When there are more, add the files with the most hits. Write "no hits" for a pattern that found nothing, so the ledger can tell it was run.
@@ -140,7 +142,7 @@ Don't run the advisory tools during recon. They send package names and versions 
 | Go | `govulncheck ./...`, which reports only vulnerable functions the code calls |
 | Rust | `cargo audit` |
 | Ruby | `bundle audit check --update` |
-| Python | `pip-audit -r <requirements or lock file>` |
+| Python | `pip-audit -r <requirements file>`, which reads only the requirements format; `osv-scanner --lockfile=<lock file>` for `poetry.lock`, `uv.lock`, `pdm.lock` and `Pipfile.lock` |
 | PHP | `composer audit` |
 | .NET | `dotnet list package --vulnerable --include-transitive` |
 

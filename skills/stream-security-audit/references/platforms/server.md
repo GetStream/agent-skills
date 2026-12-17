@@ -37,7 +37,7 @@ Server SDKs hold the product's **secret** (API secret, signing key) and run in t
 - **PHP**: loose comparison (`==`) of signatures/tokens, `unserialize`, `extract()`.
 
 ## Distribution and release artifacts
-- Python: `python -m build`, then `unzip -l dist/*.whl` and `tar -tzf dist/*.tar.gz`; `pip-audit -r requirements.txt` or on the lock file.
+- Python: `python -m build`, then `unzip -l dist/*.whl` and `tar -tzf dist/*.tar.gz`; `pip-audit -r requirements.txt`, or `osv-scanner --lockfile=<lock file>` for `poetry.lock`, `uv.lock`, `pdm.lock` and `Pipfile.lock` (`pip-audit -r` reads only the requirements format).
 - Ruby: `gem build *.gemspec` then `tar -xOf *.gem data.tar.gz | tar -tz`; `bundle audit check --update` (record the date).
 - Node: see `web-js.md` (`npm pack --dry-run`, `npm audit --omit=dev`).
 - Go: modules ship as source, so check `go.mod` and `go.sum`, and run `govulncheck ./...`. It reports only vulnerabilities whose functions are actually called, which is the applicability check you want.
