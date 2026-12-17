@@ -1,41 +1,61 @@
-# AGENTS.md - Codex entrypoint for the Stream skill pack
+# AGENTS.md - Authoring Guide & Codex Entrypoint for Stream Agent Skills
 
-This repository contains the Stream skill pack. Skill source lives under `skills/`.
+This repository holds the Stream skill pack, organized by **Stream product**. Skill source lives under `skills/`.
 
-**Router:** [`skills/stream/SKILL.md`](skills/stream/SKILL.md) - Stream overview, CLI discovery, and routing to platform skills. SDK documentation is available through `getstream docs`. Each platform skill contains its own integration guidance and supporting files.
+**Router:** [`skills/stream/SKILL.md`](skills/stream/SKILL.md) - product routing, `getstream` CLI commands, universal `getstream docs` lookup, and 7-language server SDK quick reference.
 
-## Sub-skills
+## Product Skills
 
-| Sub-skill | Use for |
+| Skill | Scope |
 |---|---|
-| [`skills/stream-agents/SKILL.md`](skills/stream-agents/SKILL.md) | **Default for Stream Agents.** Build, configure, debug, test, evaluate, and deploy text, voice, and video AI agents across all 12 client and server SDKs, `agent.yaml` folders, `RunDispatch` tool workers, MCP/HTTP connectors, telephony, guardrails, routers, self-hosting, and `getstream agents` CLI |
-| [`skills/stream-react/SKILL.md`](skills/stream-react/SKILL.md) | **Default for web React/Next.js.** Scaffold, enhance, audit, or migrate a React/Next.js app with Chat/Video/Feeds/Moderation, including AI assistants and voice agents built on Stream Agents (`@stream-io/stream-agents-react`, generative UI with A2UI / OpenUI) |
-| [`skills/stream-react-native/SKILL.md`](skills/stream-react-native/SKILL.md) | Build, integrate, audit, or upgrade Stream Chat/Video/Feeds in React Native or Expo apps, including AI assistants built on Stream Agents (`@stream-io/stream-agents-react-native`), design matching, and Sendbird migration |
-| [`skills/stream-swift/SKILL.md`](skills/stream-swift/SKILL.md) | Build or integrate Stream Chat/Video/Feeds in Swift/SwiftUI/UIKit/iOS apps, including AI assistants and voice agents built on Stream Agents (`StreamAgentsUI`, `StreamAgentsVoice`) |
-| [`skills/stream-android/SKILL.md`](skills/stream-android/SKILL.md) | Build or integrate Stream Chat/Video/Feeds in Android/Jetpack Compose apps, including AI assistants and voice agents built on Stream Agents (`stream-agents-android-ui`, `stream-agents-android-voice`) |
-| [`skills/stream-flutter/SKILL.md`](skills/stream-flutter/SKILL.md) | Build or integrate Stream Chat, Video, and Feeds in Flutter apps (stream_chat_flutter, stream_chat_flutter_core, stream_video_flutter, stream_feeds), including AI assistants and voice agents built on Stream Agents (`stream_agents_ui`, `stream_agents_voice`, generative UI with A2UI / OpenUI) |
-| [`skills/stream-unity/SKILL.md`](skills/stream-unity/SKILL.md) | Build or integrate Stream Chat and Stream Video in Unity Engine projects (C#). Chat + Video - no Feeds SDK for Unity |
-| [`skills/stream-unreal/SKILL.md`](skills/stream-unreal/SKILL.md) | Build or integrate Stream Chat in Unreal Engine 5.7/5.8 projects (C++ and Blueprint). Chat only - no Video or Feeds SDK for Unreal |
-| [`skills/stream-feeds-migration/SKILL.md`](skills/stream-feeds-migration/SKILL.md) | Generate the v2 -> v3 Activity Feeds sync mapping by sampling the v2 app's live activities and reactions, and by reading the app's v2 integration code when it is available. No CLI and no project required - it emits a config object |
-| [`skills/stream-security-audit/SKILL.md`](skills/stream-security-audit/SKILL.md) | Security audit of an SDK, library or package on any platform, Stream's or any other: a 160-check catalog, verified findings, a calibrated report and a coverage ledger. Read-only; no exploit traffic to live services |
-| [`skills/stream-backend/SKILL.md`](skills/stream-backend/SKILL.md) | Build greenfield server-side Stream backends (Node, Go, Python, Ruby, PHP, Java, .NET) or migrate a legacy hand-written SDK (`stream-chat-go`, `stream-chat-python`, ...) to the generated OpenAPI SDK |
-| [`skills/stream-builder/SKILL.md`](skills/stream-builder/SKILL.md) | Compatibility entrypoint forwarding legacy `stream-builder` requests to `stream` and the matching platform skill |
-| [`skills/stream-docs/SKILL.md`](skills/stream-docs/SKILL.md) | Compatibility entrypoint forwarding legacy `stream-docs` lookups to `getstream docs` |
-
-Shared runbooks under `skills/stream/`: [`moderation.md`](skills/stream/moderation.md), [`cli-shared-rules.md`](skills/stream/cli-shared-rules.md), [`sendbird-data-migration.md`](skills/stream/sendbird-data-migration.md), [`integration-review.md`](skills/stream/integration-review.md).
+| [`skills/stream/SKILL.md`](skills/stream/SKILL.md) | Platform router, `getstream` CLI reference, `getstream docs` IDs, shared CLI safety rules, and 7-language server SDK quick reference |
+| [`skills/stream-chat/SKILL.md`](skills/stream-chat/SKILL.md) | Stream Chat across 7 Client SDKs (React, RN, Swift, Android, Flutter, Unity, Unreal) and 7 Server SDKs, plus design matching, Sendbird migration, and legacy server SDK migration |
+| [`skills/stream-video/SKILL.md`](skills/stream-video/SKILL.md) | Stream Video & Audio calling, livestreams, audio rooms, CallKit/VoIP ringing, and read-only pre-launch reviews across 6 Client SDKs and 7 Server SDKs (`video/api`) |
+| [`skills/stream-feeds/SKILL.md`](skills/stream-feeds/SKILL.md) | Stream Activity Feeds v3 across 5 Client SDKs and 7 Server SDKs, plus Feeds v2 -> v3 migration |
+| [`skills/stream-moderation/SKILL.md`](skills/stream-moderation/SKILL.md) | Stream Moderation across 7 Server SDKs and CLI: flagging, review actions, automod, blocklists, and raw-body HMAC-SHA256 webhooks |
+| [`skills/stream-agents/SKILL.md`](skills/stream-agents/SKILL.md) | Stream Agents across all 12 Client and Server SDKs + `getstream agents` CLI |
+| [`skills/stream-security-audit/SKILL.md`](skills/stream-security-audit/SKILL.md) | Read-only security audit of any SDK, library, or package (160-check catalog) |
+| [`skills/stream-builder/SKILL.md`](skills/stream-builder/SKILL.md) | Deprecated compatibility shim kept temporarily for older CLI versions (`<= v1.25.2`); skipped by newer CLIs and scheduled for removal |
+| [`skills/stream-docs/SKILL.md`](skills/stream-docs/SKILL.md) | Deprecated compatibility shim kept temporarily for older CLI versions (`<= v1.25.2`); skipped by newer CLIs and scheduled for removal |
 
 ---
 
-## Working on this repository
+## Core Authoring Principles (Non-Negotiable)
 
-- Keep skill instructions focused on workflows, observed integration pitfalls, command/docs pointers, and concrete verification. Use plain wording.
-- Use `getstream -h`, `getstream <command> -h`, and `getstream docs` for CLI and SDK reference details. Avoid duplicating that material in skills.
-- Tool permissions belong to the agent harness; avoid adding approval scripts or permission rules to skill prose.
-- In skill instructions, refer to files within the same skill by raw relative path: "Read migration.md".
-- For a file in another skill, name the skill and path: "Read stream skill's migration.md".
-- For another skill's SKILL.md, name only the skill: "Refer to stream skill".
-- `getstream skills` installs every skill under `skills/` into the user's project, next to the skills they keep there. Name a new skill `stream-<name>` so it never collides with one of theirs.
-- When moving or removing skill files, update their callers, the skills table in README.md, and the contents list in CONTRIBUTING.md, then check local links. Run affected helper scripts when needed to verify behavior and report what was checked.
-- **ASCII only:** all files in this repo must contain ASCII characters only. No em/en dashes, smart quotes, ellipsis chars, arrows, checkmarks, or other non-ASCII glyphs - use plain ASCII equivalents (`-`, `'`, `"`, `...`, `->`, `OK`, etc.).
+### 1. CLI and Live Docs Are Leading
+- **Official docs fetched via `getstream docs` are the single source of truth.** Every SDK class name, hook, prop, CSS variable, REST payload shape, and major-version breaking change belongs in the docs on `getstream.io` (and is fetched locally via `getstream docs <id>` / `getstream docs search <id> "<symbol>" --limit 6` + `$d/INDEX.md`), NOT copied into skills.
+- If a reference table, migration matrix, or runnable helper script is missing from the docs, **add it to `getstream.io` docs (or the `getstream` CLI)** and point the skill to it - do not paste it into `skills/`.
+
+### 2. No SDK Code Examples in Skills (Anti-Pattern)
+- **Do NOT put multi-line SDK code examples in skills** (`ts`, `tsx`, `js`, `jsx`, `swift`, `kotlin`, `dart`, `go`, `python`, `java`, `ruby`, `php`, `cs`, `csharp`, `cpp`). Code snippets in skills inevitably drift out of sync when SDKs release new majors (e.g., `stream-chat-react` v14 -> v15, `stream-chat` v9 -> v10) and actively mislead coding agents into generating broken code.
+- **Allowed fenced blocks in skills:**
+  - `bash` / `sh` blocks for `getstream` CLI commands and local verification commands.
+  - Inline backtick symbol names (e.g. `` `StreamVideoClient.getOrCreateInstance(...)` ``, `` `MessageComposer` ``) when naming a trap or invariant.
+  - Tiny `yaml` / `json` structural contracts only where no CLI doc page exists.
+- `scripts/check-skills.mjs` enforces this rule in CI and fails on disallowed SDK code fences.
+
+### 3. Four-Part Litmus Test (Every Line Must Earn Its Place)
+Only add a line to a skill if removing it would cause an agent to make a real mistake **even after reading `getstream docs`**. A skill file should contain ONLY:
+1. **Routing & doc lookup:** Exact `getstream docs <id>` slugs, package names, and (at most 1-2) high-value entry file hints inside `$d`.
+2. **Non-negotiable traps & invariants:** Lifecycle singletons, StrictMode leaks, raw-body HMAC verification, security boundaries, and silent runtime pitfalls.
+3. **Platform honesty gates:** Explicitly naming unsupported platforms or missing SDKs (e.g., no Unity Video on WebGL/UWP, no Unreal Video SDK, no Unity/Unreal Feeds SDK).
+4. **CLI workflows:** Exact `getstream` commands for inspection, auth, tokens, webhooks, ingress, imports, and agents.
+
+### 4. Uniform Structure, Budgets & Hygiene (Enforced by `scripts/check-skills.mjs`)
+- **Exact 4-section template** for every product `SKILL.md` (`stream-chat`, `stream-video`, `stream-feeds`, `stream-moderation`, `stream-agents`):
+  1. `## 1. Quickstart & Docs Lookup`
+  2. `## 2. Non-Negotiable Rules`
+  3. `## 3. CLI & Debugging`
+  4. `## 4. Specialized Workflows`
+- **Hard size budgets:**
+  - Every `SKILL.md` `<= 8 KB`
+  - Every flat platform guide under `sdks/<platform>.md` `<= 5 KB` (no nested subdirectories under `sdks/`)
+  - Consistent platform filenames across products: `react.md`, `react-native.md`, `swift.md`, `android.md`, `flutter.md`, `unity.md`, `unreal.md`
+  - No single file over `25 KB` (target `<= 15 KB` once migration tables live in docs)
+- **Zero broken links & zero orphaned files:** Every non-`SKILL.md` file inside a skill must be reachable via relative markdown links from its `SKILL.md`.
+- **Internal references:** Refer to files in the same skill by relative path (`sdks/react.md`), files in another skill by `<skill> -> <path>`, and another skill's `SKILL.md` by skill name only.
+- **ASCII only:** All files in this repository must contain plain ASCII characters only (no em/en dashes, smart quotes, arrows, or checkmarks - use `-`, `'`, `"`, `...`, `->`, `OK`).
+- **Keep manifests and docs aligned:** When adding, renaming, or removing skills, update `README.md`, `CONTRIBUTING.md`, and run `node scripts/check-skills.mjs` + `node scripts/check-manifests.mjs`.
+- **Tool permissions:** Permissions belong to the agent harness; do not add approval scripts or permission rules to skill prose.
 
 Installation instructions are in [`README.md`](README.md#install).

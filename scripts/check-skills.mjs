@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Fast zero-dependency CI contract check for Stream Agent Skills.
- * Guards against API drift, oversized skills, stale CLI docs paths, and
- * missing Agents CLI command coverage on every PR.
+ * Enforces the uniform product-skill layout, 4-section SKILL.md template,
+ * docs-first / no-SDK-code-examples rule, size budgets, ASCII hygiene,
+ * link integrity, zero orphan files, SDK/doc-ID contracts, and CLI coverage.
  */
 
 import fs from "node:fs";
@@ -11,18 +12,39 @@ import path from "node:path";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const SKILLS_DIR = path.join(ROOT, "skills");
 
+const PRODUCT_SKILLS = [
+  "stream-chat",
+  "stream-video",
+  "stream-feeds",
+  "stream-moderation",
+  "stream-agents",
+];
+const CORE_SKILLS = ["stream", ...PRODUCT_SKILLS];
+
+const REQUIRED_PRODUCT_H2 = [
+  "## 1. Quickstart & Docs Lookup",
+  "## 2. Non-Negotiable Rules",
+  "## 3. CLI & Debugging",
+  "## 4. Specialized Workflows",
+];
+
+// Allowed fenced code block languages in skills (CLI commands + small structural contracts only).
+// SDK code snippets (ts, tsx, js, swift, kotlin, dart, go, python, java, ruby, php, cs, cpp)
+// are forbidden because they drift out of sync with live docs.
+const ALLOWED_FENCE_LANGS = new Set(["", "bash", "sh", "shell", "zsh", "text", "yaml", "yml", "json"]);
+
 function read(rel) {
   const p = path.join(ROOT, rel);
   return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
 }
 
-function readAllMd(dir) {
-  let out = "";
+function listMdFiles(dir) {
+  const out = [];
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) out += "\n" + readAllMd(p);
-    else if (entry.name.endsWith(".md")) out += "\n" + fs.readFileSync(p, "utf8");
+    if (entry.isDirectory()) out.push(...listMdFiles(p));
+    else if (entry.name.endsWith(".md")) out.push(p);
   }
   return out;
 }
@@ -32,85 +54,239 @@ const assert = (name, ok, detail) => {
   if (!ok) failures.push(`${name}: ${detail}`);
 };
 
-const streamAgentsSkill = read("skills/stream-agents/SKILL.md");
+// 1. Uniform 4-section template, size budgets, code-fence policy, ASCII, links & orphans
+let coreTotalBytes = 0;
+let coreFileCount = 0;
+
+for (const skill of CORE_SKILLS) {
+  const skillDir = path.join(SKILLS_DIR, skill);
+  const skillMdPath = path.join(skillDir, "SKILL.md");
+  assert(
+    `exists:${skill}`,
+    fs.existsSync(skillMdPath),
+    `skills/${skill}/SKILL.md is missing`,
+  );
+  if (!fs.existsSync(skillMdPath)) continue;
+
+  const content = fs.readFileSync(skillMdPath, "utf8");
+  const bytes = Buffer.byteLength(content, "utf8");
+  assert(
+    `size:${skill}/SKILL.md`,
+    bytes <= 8 * 1024,
+    `skills/${skill}/SKILL.md must be <= 8 KB (got ${(bytes / 1024).toFixed(1)} KB)`,
+  );
+
+  // Enforce exact 4-section template on all 5 product SKILL.md files
+  if (PRODUCT_SKILLS.includes(skill)) {
+    const h2s = content
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("## "));
+    const matchesTemplate =
+      h2s.length === REQUIRED_PRODUCT_H2.length &&
+      REQUIRED_PRODUCT_H2.every((heading, i) => h2s[i] === heading);
+    assert(
+      `template:${skill}`,
+      matchesTemplate,
+      `skills/${skill}/SKILL.md H2 headings must match [${REQUIRED_PRODUCT_H2.join(" | ")}], got [${h2s.join(" | ")}]`,
+    );
+  }
+
+  // Enforce flat sdks/*.md guides (<= 5 KB each, no nested subdirs)
+  const sdksDir = path.join(skillDir, "sdks");
+  if (fs.existsSync(sdksDir)) {
+    for (const entry of fs.readdirSync(sdksDir, { withFileTypes: true })) {
+      assert(
+        `flat-sdks:${skill}/${entry.name}`,
+        !entry.isDirectory() && entry.name.endsWith(".md"),
+        `skills/${skill}/sdks/ must contain flat *.md files only (found ${entry.name})`,
+      );
+      if (!entry.isDirectory() && entry.name.endsWith(".md")) {
+        const sdkBytes = fs.statSync(path.join(sdksDir, entry.name)).size;
+        assert(
+          `size:${skill}/sdks/${entry.name}`,
+          sdkBytes <= 5 * 1024,
+          `skills/${skill}/sdks/${entry.name} must be <= 5 KB (got ${(sdkBytes / 1024).toFixed(1)} KB)`,
+        );
+      }
+    }
+  }
+
+  // Per-file checks: max size, ASCII, no SDK code fences, links, orphans
+  const mdFiles = listMdFiles(skillDir);
+  coreFileCount += mdFiles.length;
+  const graph = new Map();
+
+  for (const filePath of mdFiles) {
+    const rel = path.relative(ROOT, filePath);
+    const text = fs.readFileSync(filePath, "utf8");
+    const fileBytes = Buffer.byteLength(text, "utf8");
+    coreTotalBytes += fileBytes;
+
+    assert(
+      `max-file-size:${rel}`,
+      fileBytes <= 15 * 1024,
+      `${rel} must be <= 15 KB (got ${(fileBytes / 1024).toFixed(1)} KB)`,
+    );
+
+    const nonAscii = text.match(/[^\x00-\x7F]/);
+    assert(
+      `ascii:${rel}`,
+      !nonAscii,
+      `${rel} contains non-ASCII character ${nonAscii ? JSON.stringify(nonAscii[0]) : ""}`,
+    );
+
+    // Enforce docs-first / no-SDK-code-examples rule (including indented fences)
+    const fenceRe = /^\s*```([a-zA-Z0-9_+#.-]*)\s*$/gm;
+    let inFence = false;
+    let fm;
+    const badLangs = [];
+    while ((fm = fenceRe.exec(text)) !== null) {
+      if (!inFence) {
+        inFence = true;
+        const lang = (fm[1] || "").toLowerCase();
+        if (!ALLOWED_FENCE_LANGS.has(lang)) {
+          badLangs.push(lang);
+        }
+      } else {
+        inFence = false;
+      }
+    }
+    assert(
+      `no-sdk-code-blocks:${rel}`,
+      badLangs.length === 0,
+      `${rel} contains disallowed SDK code fence(s) [${[...new Set(badLangs)].join(", ")}] - move examples to getstream.io docs and reference via getstream docs`,
+    );
+
+    // Strip fenced code blocks and inline code spans before checking markdown links
+    const stripped = text
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/`[^`\n]+`/g, "");
+    const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
+    const edges = [];
+    let m;
+    while ((m = linkRe.exec(stripped)) !== null) {
+      const target = m[1].trim().split("#")[0];
+      if (
+        !target ||
+        target.startsWith("http://") ||
+        target.startsWith("https://") ||
+        target.startsWith("mailto:")
+      ) {
+        continue;
+      }
+      const resolved = path.resolve(path.dirname(filePath), target);
+      assert(
+        `link:${rel}`,
+        fs.existsSync(resolved),
+        `${rel} has broken relative link -> ${m[1]}`,
+      );
+      if (fs.existsSync(resolved) && resolved.endsWith(".md")) {
+        edges.push(resolved);
+      }
+    }
+    graph.set(filePath, edges);
+  }
+
+  // BFS reachability from SKILL.md to catch orphaned files
+  const visited = new Set([skillMdPath]);
+  const queue = [skillMdPath];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    for (const next of graph.get(cur) || []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const orphans = mdFiles
+    .filter((f) => !visited.has(f))
+    .map((f) => path.relative(ROOT, f));
+  assert(
+    `orphans:${skill}`,
+    orphans.length === 0,
+    `orphaned file(s) not linked from skills/${skill}/SKILL.md: ${orphans.join(", ")}`,
+  );
+}
+
+assert(
+  "core-pack-budget",
+  coreTotalBytes <= 175 * 1024,
+  `total core skills size must be <= 175 KB (got ${(coreTotalBytes / 1024).toFixed(1)} KB across ${coreFileCount} files)`,
+);
+
+// 2. Cross-SDK API & CLI doc-ID contracts
 const streamSkill = read("skills/stream/SKILL.md");
-const agentsMap = read("skills/stream/agents-docs-map.md");
-const reactAgents = read("skills/stream-react/stream-agents.md");
-const rnAgents = read("skills/stream-react-native/stream-agents.md");
-const swiftAgents = read("skills/stream-swift/stream-agents.md");
-const swiftSkill = read("skills/stream-swift/SKILL.md");
-const swiftDocsMap = read("skills/stream-swift/docs-map.md");
-const flutterSkill = read("skills/stream-flutter/SKILL.md");
-const flutterDocsMap = read("skills/stream-flutter/docs-map.md");
+const streamChatSkill = read("skills/stream-chat/SKILL.md");
+const streamAgentsSkill = read("skills/stream-agents/SKILL.md");
+const reactAgents = read("skills/stream-agents/sdks/react.md");
+const rnAgents = read("skills/stream-agents/sdks/react-native.md");
+const swiftAgents = read("skills/stream-agents/sdks/swift.md");
+const flutterAgents = read("skills/stream-agents/sdks/flutter.md");
 const claudePlugin = read(".claude-plugin/plugin.json");
 const cursorPlugin = read(".cursor-plugin/plugin.json");
 
-// 1. Dedicated stream-agents skill exists and stays lean (<= 12 KB)
-const agentsSkillBytes = Buffer.byteLength(streamAgentsSkill, "utf8");
-assert(
-  "stream-agents-lean",
-  agentsSkillBytes > 0 && agentsSkillBytes <= 12 * 1024,
-  `skills/stream-agents/SKILL.md must exist and be <= 12 KB (got ${agentsSkillBytes} B)`,
-);
-
-// 2. Per-SDK CLI docs references & INDEX.md (never _index.md for agents archives)
 assert(
   "per-sdk-cli-docs",
-  !/agents\/swift.*does not exist|no per-SDK doc IDs/i.test(agentsMap) &&
-    /getstream docs agents\//.test(agentsMap + streamSkill + streamAgentsSkill),
+  !/agents\/swift.*does not exist|no per-SDK doc IDs/i.test(streamAgentsSkill) &&
+    /getstream docs agents\//.test(streamSkill + streamAgentsSkill),
   "skills must route to per-SDK `getstream docs agents/<sdk>`",
 );
 assert(
   "agents-index-filename",
-  !/_index\.md/.test(agentsMap + streamAgentsSkill),
+  !/_index\.md/.test(streamAgentsSkill),
   "Agents CLI docs archives use INDEX.md, not _index.md",
 );
-
-// 3. Cross-SDK API contracts
+assert(
+  "chat-game-doc-ids",
+  !/chat-sdk\/(unity|unreal)/.test(streamSkill + streamChatSkill) &&
+    streamChatSkill.includes("chat/unity") &&
+    streamChatSkill.includes("chat/unreal"),
+  "Unity/Unreal Chat doc IDs must be chat/unity and chat/unreal (never chat-sdk/*)",
+);
 assert(
   "go-module",
-  !/github\.com\/GetStream\/agents-go\b/.test(agentsMap + streamSkill + streamAgentsSkill),
+  !/github\.com\/GetStream\/agents-go\b/.test(streamSkill + streamAgentsSkill) &&
+    streamAgentsSkill.includes("github.com/GetStream/stream-agents-go"),
   "Go module must be github.com/GetStream/stream-agents-go (not agents-go)",
 );
 assert(
   "swift-spm-repo",
-  !/github\.com\/GetStream\/Agents\.git/.test(swiftAgents + swiftSkill) &&
+  !/github\.com\/GetStream\/Agents\.git/.test(swiftAgents) &&
     /stream-agents-swift\.git/.test(swiftAgents),
-  "stream-swift must use stream-agents-swift.git (not GetStream/Agents.git)",
+  "stream-agents/sdks/swift.md must use stream-agents-swift.git",
 );
 assert(
   "js-client-class",
-  !/npm install @stream-io\/stream-agents @stream-io\/stream-agents-react stream-chat/.test(reactAgents) &&
+  !/npm install @stream-io\/stream-agents @stream-io\/stream-agents-react stream-chat/.test(
+    reactAgents,
+  ) &&
     !/new Client\(\{/.test(rnAgents) &&
     /StreamAgents/.test(reactAgents),
-  "React/RN skills must use new StreamAgents without installing stream-chat",
+  "React/RN Agents guides must use StreamAgents without installing stream-chat",
 );
 assert(
   "rn-voice-view",
-  !/real-time call with the agent isn't documented for React Native/i.test(rnAgents) &&
-    /VoiceView/.test(rnAgents),
-  "stream-react-native must document real-time VoiceView",
+  !/real-time call with the agent isn't documented for React Native/i.test(
+    rnAgents,
+  ) && /VoiceView/.test(rnAgents),
+  "stream-agents/sdks/react-native.md must document real-time VoiceView",
 );
-
-// 4. Swift & Flutter skills stay CLI-first
 assert(
   "swift-flutter-cli-first",
-  /getstream docs agents\/swift/.test(swiftSkill) &&
-    /getstream docs agents\/swift/.test(swiftDocsMap) &&
-    /getstream docs agents\/flutter/.test(flutterSkill) &&
-    /getstream docs agents\/flutter/.test(flutterDocsMap) &&
-    !/Fetch the `\.md` page\(s\) with WebFetch/i.test(swiftSkill + flutterSkill),
-  "stream-swift and stream-flutter must prefer `getstream docs` over WebFetch",
+  /getstream docs agents\/swift/.test(swiftAgents) &&
+    /getstream docs agents\/flutter/.test(flutterAgents),
+  "Swift and Flutter Agents guides must route to `getstream docs agents/<sdk>`",
 );
 
-// 5. Plugin manifests advertise Stream Agents
+// 3. Plugin manifests advertise Stream Agents
 assert(
   "plugin-manifests-agents",
   /Stream Agents/i.test(claudePlugin) && /Stream Agents/i.test(cursorPlugin),
   ".claude-plugin/plugin.json and .cursor-plugin/plugin.json must advertise Stream Agents",
 );
 
-// 6. All 24 tracked Agents CLI commands covered across skills
+// 4. All 24 tracked CLI commands covered across skills/
 const ALL_CLI_CMDS = [
   "getstream status",
   "getstream login",
@@ -137,12 +313,104 @@ const ALL_CLI_CMDS = [
   "getstream api",
   "getstream skills",
 ];
-const allSkillText = readAllMd(SKILLS_DIR);
+const allSkillText = listMdFiles(SKILLS_DIR)
+  .map((f) => fs.readFileSync(f, "utf8"))
+  .join("\n");
 const missingCmds = ALL_CLI_CMDS.filter((cmd) => !allSkillText.includes(cmd));
 assert(
   "cli-command-coverage",
   missingCmds.length === 0,
   `missing CLI commands in skills/: ${missingCmds.join(", ")}`,
+);
+
+// 5. Verify top-level repo docs stay ASCII-only
+for (const doc of ["AGENTS.md", "CONTRIBUTING.md", "README.md"]) {
+  const txt = read(doc);
+  const nonAscii = txt.match(/[^\x00-\x7F]/);
+  assert(
+    `ascii:${doc}`,
+    !nonAscii,
+    `${doc} contains non-ASCII character ${nonAscii ? JSON.stringify(nonAscii[0]) : ""}`,
+  );
+}
+
+// 6. Verify every explicit `getstream docs [search] <id>` slug in core skills is canonical
+const CANONICAL_DOC_IDS = new Set([
+  "platform",
+  "cli",
+  "agents",
+  "chat-sdk/react",
+  "chat-sdk/react-native",
+  "chat-sdk/ios",
+  "chat-sdk/android",
+  "chat-sdk/flutter",
+  "chat/unity",
+  "chat/unreal",
+  "chat/javascript",
+  "chat/go-golang",
+  "chat/python",
+  "chat/java",
+  "chat/ruby",
+  "chat/php",
+  "chat/dotnet-csharp",
+  "video/react",
+  "video/react-native",
+  "video/ios",
+  "video/android",
+  "video/flutter",
+  "video/unity",
+  "video/api",
+  "activity-feeds/react",
+  "activity-feeds/react-native",
+  "activity-feeds/ios",
+  "activity-feeds/android",
+  "activity-feeds/flutter",
+  "activity-feeds/node",
+  "activity-feeds/go",
+  "activity-feeds/python",
+  "activity-feeds/java",
+  "activity-feeds/ruby",
+  "activity-feeds/php",
+  "activity-feeds/dotnet",
+  "moderation/node",
+  "moderation/go-golang",
+  "moderation/python",
+  "moderation/java",
+  "moderation/ruby",
+  "moderation/php",
+  "moderation/dotnet-csharp",
+  "agents/react",
+  "agents/react-native",
+  "agents/swift",
+  "agents/kotlin",
+  "agents/flutter",
+  "agents/typescript",
+  "agents/python",
+  "agents/go",
+  "agents/ruby",
+  "agents/php",
+  "agents/dotnet",
+  "agents/rust",
+]);
+const badDocIds = new Set();
+for (const skill of CORE_SKILLS) {
+  for (const filePath of listMdFiles(path.join(SKILLS_DIR, skill))) {
+    const txt = fs.readFileSync(filePath, "utf8");
+    const re = /getstream docs(?:\s+search)?\s+([a-z0-9-]+(?:\/[a-z0-9-]+)?)(?=[\s`"')])/g;
+    let m;
+    while ((m = re.exec(txt)) !== null) {
+      const slug = m[1];
+      if (slug === "list" || slug === "search" || slug.startsWith("--")) continue;
+      if (!CANONICAL_DOC_IDS.has(slug)) {
+        badDocIds.add(`${path.relative(ROOT, filePath)} -> ${slug}`);
+      }
+    }
+  }
+}
+assert(
+  "canonical-doc-ids",
+  badDocIds.size === 0,
+  `unknown/non-canonical getstream docs id(s): ${[...badDocIds].join(", ")}`,
 );
 
 if (failures.length > 0) {
@@ -151,4 +419,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`OK: all skill contracts passed (stream-agents=${(agentsSkillBytes / 1024).toFixed(1)} KB, 24/24 CLI commands covered)`);
+console.log(
+  `OK: all skill contracts passed (${CORE_SKILLS.length} core skills, ${coreFileCount} files, ${(coreTotalBytes / 1024).toFixed(1)} KB total, 0 SDK code blocks, 24/24 CLI commands covered)`,
+);
