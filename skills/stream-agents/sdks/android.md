@@ -18,7 +18,7 @@ getstream docs search agents/kotlin "<symbol>" --limit 6
 
 ## Non-Negotiable Android Pitfalls
 
-1. **One `StreamAgents` per app** in `Application.onCreate` with `context = applicationContext` (missing `context` breaks resumed sessions). Call `setUser` at sign-in/cold start and `clearUser()` on sign-out. Hand over existing Video via `agents.use(StreamVideo.instance())`; alias colliding Chat names (`User`, `TokenProvider`, `MessageList`, `MessageComposer`).
+1. **One `StreamAgents` per app** in `Application.onCreate` with `context = applicationContext` (missing `context` breaks resumed sessions). Call `setUser` at sign-in/cold start (`User.name` is non-null `String`, default `""`, never pass `String?`) and `clearUser()` on sign-out. Hand over existing Video via `agents.use(StreamVideo.instance())`; alias colliding Chat names (`User`, `TokenProvider`, `MessageList`, `MessageComposer`).
 2. **State lifecycle & insets:** Use `rememberAgentSessionState { ... }` or `AgentSessionState.create(scope = viewModelScope)` in a `ViewModel` (required for `AIUIHost`). Pass `closeOnDispose = false` for resumable chats, `contentWindowInsets` inside an existing `Scaffold`, and `ComposeView` in XML apps.
 3. **Customization order:** `StreamAITheme` + `stream_ai_*` strings -> `AgentSessionComponentFactory` slots -> `MessageList` + `MessageComposer` -> custom UI on `AgentSessionState`.
 4. **Conversation list:** Query `agents.sessions.query`/`search` (filter non-null `conversationId`) and pass `key = sessionId ?: "new-session"`. Delete unused new sessions in `ViewModel.onCleared()` when `!state.hasMessages`.
