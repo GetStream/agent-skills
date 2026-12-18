@@ -53,8 +53,8 @@ For shared server init & JWT minting, read `stream` -> `backend-sdks.md`. Report
 3. **Built-in feed groups already exist:** `user`, `timeline`, `notification`, `foryou`, `story`, `stories` are pre-provisioned. Do not recreate them; confirm before creating custom feed groups (`stream` -> `cli-shared-rules.md`).
 4. **Real Comments API & notifications:** Use `addComment` (first-class threaded comments), never comments stored as reactions. Set `createNotificationActivity` / `create_notification_activity: true` when notifications are wanted.
 5. **Platform lifecycle specifics:**
-   - **React / RN:** Use `useCreateFeedsClient({ apiKey, user, tokenOrProvider })` once at app root and wrap in `<StreamFeeds client={client}>`. In TypeScript, `Attachment` objects passed to `addActivity` require `custom: {}` alongside `type` / `image_url`.
-   - **Swift / iOS:** `FollowResponse.targetFeed.feed` is a `FeedId` (compare `FeedId` values or `.rawValue`, not raw `String` against `FeedId`).
+   - **React / RN:** Use `useCreateFeedsClient({ apiKey, user, tokenOrProvider })` once at app root and wrap in `<StreamFeeds client={client}>`. In TypeScript, `Attachment` objects passed to `addActivity` require `custom: {}` alongside `type` / `image_url`, and `useFeedActivities().loadNextPage()` takes 0 arguments (set page size on `feed.getOrCreate({ limit })`).
+   - **Swift / iOS:** Construct `UserToken` from a `String` variable with `UserToken(rawValue: token)` (never unlabeled `UserToken(token)`). `FollowResponse.targetFeed.feed` is a `FeedId` (compare `FeedId` values or `.rawValue`, not raw `String` against `FeedId`).
    - **Android:** `FeedsClient` is bound to **one user for its lifetime** (no `instance()` singleton, no `connectUser` swap) - hold it in `Application`/DI and `disconnect()` + rebuild to switch users (`sdks/android.md`).
    - **Flutter:** Package is `stream_feeds` (v3); check `Result<T>` on every call; pass `followingLimit`/`followerLimit` in `FeedQuery` before reading follow lists; never trigger `queryMore*` unconditionally in `itemBuilder` (`sdks/flutter.md`).
 
