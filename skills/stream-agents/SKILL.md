@@ -12,10 +12,11 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-Fetch the **single-SDK filtered archive** for the language you are writing (every page `<= 25 KB`; `search` is case-insensitive, auto-caches `<id>`, and accepts only `--limit <n>`):
+Fetch the **single-SDK filtered archive** for the language you are writing (every page `<= 25 KB`; `search` is case-insensitive and auto-caches `<id>`). Use `--outline` and `--section` to read only the sections you need:
 
 ```bash
-d=$(getstream docs agents/<sdk>)
+getstream docs agents/<sdk> --outline
+getstream docs agents/<sdk> <page> --section "<heading>"
 getstream docs search agents/<sdk> "<symbol or topic>" --limit 6
 ```
 

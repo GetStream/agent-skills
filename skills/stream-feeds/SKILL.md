@@ -12,10 +12,11 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-`<id>` is ALWAYS the first positional argument; `search` is case-insensitive, auto-caches `<id>`, and accepts only `--limit <n>`. Never fetch `getstream.io` over HTTP when the CLI is available:
+`<id>` is ALWAYS the first positional argument; `search` is case-insensitive and auto-caches `<id>`. Never fetch `getstream.io` over HTTP when the CLI is available. Use `--outline`, `--section`, and `--lang` to read only the slice you need:
 
 ```bash
-d=$(getstream docs <id>)
+getstream docs <id> --outline
+getstream docs <id> <page> --section "<heading>" --lang <lang>
 getstream docs search <id> "<symbol or topic>" --limit 6
 ```
 

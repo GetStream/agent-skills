@@ -12,10 +12,11 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-`<id>` is ALWAYS the first positional argument; `search` is case-insensitive, auto-caches `<id>`, and accepts only `--limit <n>`. Never fetch `getstream.io` over HTTP when the CLI is available:
+`<id>` is ALWAYS the first positional argument; `search` is case-insensitive and auto-caches `<id>`. Never fetch `getstream.io` over HTTP when the CLI is available. Use `--outline`, `--section`, and `--lang` to read only the slice you need:
 
 ```bash
-d=$(getstream docs <id>)
+getstream docs <id> --outline
+getstream docs <id> <page> --section "<heading>" --lang <lang>
 getstream docs search <id> "<symbol or topic>" --limit 6
 ```
 
@@ -57,7 +58,7 @@ For shared server patterns (auth, JWT minting, multi-product backends), read `st
    - **Swift / iOS:** Initialize `StreamChat` once at app root; wait for `logout` completion on account switch.
    - **Android:** Add `maven("https://stream-io-repo.com")`; build `ChatClient.Builder(...).build()` once in `Application.onCreate()`; v7 uses `ChannelScreen` (not v6 `MessagesScreen`).
    - **Flutter:** Create `StreamChatClient` once outside `build()`; wrap `MaterialApp` `builder` with `StreamChat`.
-   - **Unity:** Read ONLY `label="Unity"` code fences in `chat/unity` (ignore `label="C#"` server snippets); `CreateDefaultClient()` once on a persistent `DontDestroyOnLoad` singleton; `await DisconnectUserAsync()` before `Dispose()`.
+   - **Unity:** Filter with `getstream docs chat/unity <page> --lang unity` (reads ONLY `label="Unity"` code fences and skips `label="C#"` server snippets); `CreateDefaultClient()` once on a persistent `DontDestroyOnLoad` singleton; `await DisconnectUserAsync()` before `Dispose()`.
    - **Unreal:** Beta C++ plugin (`chat/unreal`, UE 5.7/5.8 only). Never translate JS/Unity/REST into C++ symbols; set `Client->ApiKey` BEFORE `Super::BeginPlay()`; always use `TWeakObjectPtr` in async callbacks.
 
 ## 3. CLI & Debugging

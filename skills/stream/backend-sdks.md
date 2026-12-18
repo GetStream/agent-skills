@@ -14,15 +14,15 @@ All Stream products (Chat, Video, Activity Feeds v3, Moderation) share **one uni
 | **Java** | `io.getstream:stream-sdk-java` | `new StreamSDKClient(apiKey, apiSecret)` (`io.getstream.services.framework.StreamSDKClient`, not `Stream`) | `chat/java`, `video/api`, `activity-feeds/java`, `moderation/java` |
 | **Ruby** | `getstream-ruby` (`require 'getstream_ruby'`) | `GetStream::Ruby.client` / `Client.new` (check `$d` for `video`, `feeds`, `moderation`) | `chat/ruby`, `video/api`, `activity-feeds/ruby`, `moderation/ruby` |
 | **PHP** | `getstream/getstream-php` (vendor is `getstream`, not `get-stream`) | `(new ClientBuilder())->apiKey($k)->apiSecret($s)->build*Client()` (`GetStream\FeedsV3Client` for Feeds, not `FeedsClient`) | `chat/php`, `video/api`, `activity-feeds/php`, `moderation/php` |
-| **.NET / C#** | `getstream-net` (`using GetStream;`) | `new ClientBuilder().ApiKey(k).ApiSecret(s).BuildChatClient()` / `BuildVideoClient()` / `BuildFeedsClient()` (`FeedsV3Client`, not `FeedsClient`) / `BuildModerationClient()` | `chat/dotnet-csharp`, `video/api`, `activity-feeds/dotnet`, `moderation/dotnet-csharp` |
+| **.NET / C#** | `getstream-net` (`using GetStream;`) | `ClientBuilder.FromEnv()` (or `new ClientBuilder().ApiKey(k).ApiSecret(s)`) -> `.Build()` (`StreamClient` for `UpdateUsersAsync`/`CreateUserToken`), `.BuildChatClient()`, `.BuildVideoClient()`, `.BuildFeedsClient()` (`FeedsV3Client`, not `FeedsClient`), `.BuildModerationClient()` | `chat/dotnet-csharp`, `video/api`, `activity-feeds/dotnet`, `moderation/dotnet-csharp` |
 
-## 2. Fast Docs Lookup (Keep to 2-4 Calls Total)
+## 2. Fast Docs Lookup (Keep to 2-4 Selective Calls Total)
 
-Instead of running many small searches, pull the product doc dir once and read the exact page:
-- **Client init & tokens:** `d=$(getstream docs chat/<id>)` -> read `$d/_index.md` or 1 search `getstream docs search chat/<id> "token" --limit 5`
-- **Video server calls:** `d=$(getstream docs video/api)` -> read `$d/calls.md` (1 read covers `GetOrCreate`, members, call tokens across all languages)
-- **Feeds v3 server activities & follows:** `d=$(getstream docs activity-feeds/<lang>)` -> read `$d/feeds.md` and `$d/activities.md`
-- **Webhooks verification:** `d=$(getstream docs platform)` -> read `$d/webhooks.md` (covers Node `client.verifyWebhook(rawBody, signature)` and HMAC-SHA256 verification for all SDKs)
+Never read full 60-120 KB multi-language pages when you only need one language or section. Filter directly with `--lang` and `--section`:
+- **Client init & tokens:** `getstream docs chat/<id> _index.md --lang <lang>` (or 1 search `getstream docs search chat/<id> "token" --limit 5`)
+- **Video server calls:** `getstream docs video/api calls.md --lang <lang>` (cuts 59 KB down to ~7 KB for your language, covering `GetOrCreate`, members, and call tokens)
+- **Feeds v3 server activities & follows:** `getstream docs activity-feeds/<lang> feeds.md --outline` or `--section "<heading>"` (plus `activities.md`)
+- **Webhooks verification:** `getstream docs platform webhooks.md --section "Verifying and Parsing Events" --lang <lang>` (cuts 120 KB down to ~2 KB with your SDK's exact verifier and raw-body HMAC rules)
 
 ## 3. Core Cross-Product Server Patterns
 

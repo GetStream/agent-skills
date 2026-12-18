@@ -12,10 +12,11 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-`<id>` is ALWAYS the first positional argument; `search` is case-insensitive, auto-caches `<id>`, and accepts only `--limit <n>`. Never fetch `getstream.io` over HTTP when the CLI is available:
+`<id>` is ALWAYS the first positional argument; `search` is case-insensitive and auto-caches `<id>`. Never fetch `getstream.io` over HTTP when the CLI is available. Use `--outline`, `--section`, and `--lang` to avoid reading whole multi-language files:
 
 ```bash
-d=$(getstream docs <id>)
+getstream docs <id> --outline
+getstream docs <id> <page> --section "<heading>" --lang <lang>
 getstream docs search <id> "<symbol or topic>" --limit 6
 ```
 
@@ -33,7 +34,7 @@ getstream docs search <id> "<symbol or topic>" --limit 6
 
 ### Server API (All 7 Languages)
 
-- **CLI Doc ID:** `video/api` (`$d/calls.md` covers Node `@stream-io/node-sdk`, Go `getstream-go`, Python `getstream`, Java `stream-sdk-java`, Ruby `getstream-ruby`, PHP `getstream/getstream-php`, .NET `getstream-net`). For server init & JWT minting, read `stream` -> `backend-sdks.md`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+- **CLI Doc ID:** `video/api` - filter to your language with `getstream docs video/api calls.md --lang <node|python|go|java|ruby|php|csharp>` (cuts 59 KB down to ~7 KB) instead of reading the full multi-language page. For server init & JWT minting, read `stream` -> `backend-sdks.md`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
