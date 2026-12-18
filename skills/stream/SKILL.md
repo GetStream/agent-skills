@@ -27,22 +27,24 @@ Read [`cli-shared-rules.md`](cli-shared-rules.md) before any app-wide `getstream
 
 ## 2. Fast-Path CLI Documentation (`getstream docs`)
 
-Never fetch `getstream.io` over HTTP/curl when `getstream` is installed. `<id>` is ALWAYS a positional argument; `search` is already case-insensitive, auto-caches `<id>`, and only accepts `--limit <n>`:
+Never fetch `getstream.io` over HTTP/curl when `getstream` is installed. `<id>` is ALWAYS a positional argument; `search` is case-insensitive and auto-caches `<id>`. Read only the section and language you need instead of opening entire multi-language files (such as 60-120 KB `video/api/calls.md` or `platform/webhooks.md`):
 
 ```bash
-getstream docs list                                   # list all available doc IDs
-d=$(getstream docs <id>)                              # download/cache locally, print dir path
-getstream docs search <id> "<query>" --limit 6        # instant file+line search (<25ms, auto-caches)
+getstream docs list                                            # list all available doc IDs
+getstream docs <id> --outline                                  # list pages & headings (~1-2 KB)
+getstream docs <id> <page> --section "<heading>" --lang <lang> # read only your section + language
+getstream docs search <id> "<query>" --limit 6                 # instant file+line search (<25ms, auto-caches)
+d=$(getstream docs <id>)                                       # local cache dir path if needed
 ```
 
-**Search budget:** Run **1 targeted `getstream docs search <id> "<symbol>" --limit 6`** per product (no need to run `getstream docs <id>` again if `search` already returned the file paths), then read the top matching file directly instead of chaining repeated searches.
+**Read budget:** Prefer `getstream docs <id> <page> --section "<heading>" --lang <lang>` (or `getstream docs search <id> "<symbol>" --limit 6` -> `--section`) over reading whole `.md` files. Run 1 targeted search per product instead of chaining repeated searches.
 
 Exact `<id>` values:
-- **Platform (webhooks, auth, tokens):** `platform` (`platform/webhooks.md` has signature verification across all SDKs)
+- **Platform (webhooks, auth, tokens):** `platform` (`getstream docs platform webhooks.md --section "Verifying" --lang <lang>` for signature verification)
 - **Chat Client:** `chat-sdk/react`, `chat-sdk/react-native`, `chat-sdk/ios`, `chat-sdk/android`, `chat-sdk/flutter`, `chat/unity`, `chat/unreal` (append `/v<major>` when pinning a major)
 - **Chat Server:** `chat/javascript`, `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp`
 - **Video Client:** `video/react`, `video/react-native`, `video/ios`, `video/android`, `video/flutter`, `video/unity`
-- **Video Server:** `video/api` (`$d/calls.md` covers server-side call creation/members/tokens)
+- **Video Server:** `video/api` (`getstream docs video/api calls.md --lang <lang>` covers server-side call creation/members/tokens)
 - **Feeds Client:** `activity-feeds/react`, `activity-feeds/react-native`, `activity-feeds/ios`, `activity-feeds/android`, `activity-feeds/flutter`
 - **Feeds Server:** `activity-feeds/node`, `activity-feeds/go`, `activity-feeds/python`, `activity-feeds/java`, `activity-feeds/ruby`, `activity-feeds/php`, `activity-feeds/dotnet`
 - **Moderation Server:** `moderation/node`, `moderation/go-golang`, `moderation/python`, `moderation/java`, `moderation/ruby`, `moderation/php`, `moderation/dotnet-csharp`

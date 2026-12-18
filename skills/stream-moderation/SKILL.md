@@ -12,10 +12,11 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-`<id>` is ALWAYS the first positional argument; `search` is case-insensitive, auto-caches `<id>`, and accepts only `--limit <n>`. Never fetch `getstream.io` over HTTP when the CLI is available:
+`<id>` is ALWAYS the first positional argument; `search` is case-insensitive and auto-caches `<id>`. Never fetch `getstream.io` over HTTP when the CLI is available. Use `--outline`, `--section`, and `--lang` to avoid reading whole multi-language files:
 
 ```bash
-d=$(getstream docs moderation/<lang>)
+getstream docs moderation/<lang> --outline
+getstream docs moderation/<lang> <page> --section "<heading>" --lang <lang>
 getstream docs search moderation/<lang> "<symbol or topic>" --limit 6
 ```
 
@@ -29,7 +30,7 @@ getstream docs search moderation/<lang> "<symbol or topic>" --limit 6
 | **PHP** | `getstream/getstream-php` | `moderation/php` | `chat/php` |
 | **.NET / C#** | `getstream-net` | `moderation/dotnet-csharp` | `chat/dotnet-csharp` |
 
-For shared server client initialization & JWT minting, read `stream` -> `backend-sdks.md`. For webhook signature helpers across all SDKs, read `getstream docs platform` -> `webhooks.md`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+For shared server client initialization & JWT minting, read `stream` -> `backend-sdks.md`. For webhook signature verification, run `getstream docs platform webhooks.md --section "Verifying and Parsing Events" --lang <lang>` (never read all 120 KB of `platform/webhooks.md`). Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
