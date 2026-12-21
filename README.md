@@ -43,7 +43,7 @@ Install the [Stream CLI](https://getstream.io/cli/docs/install/):
 curl -fsSL https://getstream.io/cli.sh | bash
 ```
 
-The CLI is also available as an npm package for Node.js 22.15 or newer: `npm install -g @stream-io/cli`.
+The CLI is also available on npm: `npm install -g @stream-io/cli`.
 
 Then install the skills:
 
