@@ -32,20 +32,20 @@ Read whole only the start pages named for your SDK. Never browse the docs cache 
 | **Swift / iOS** | `GetStream/stream-chat-swiftui` (SwiftUI) or `GetStream/stream-chat-swift` (UIKit), via SPM | `chat-sdk/ios` | [`sdks/swift.md`](sdks/swift.md) |
 | **Kotlin / Android** | `io.getstream:stream-chat-android-compose` (or `-ui-components`) | `chat-sdk/android` | [`sdks/android.md`](sdks/android.md) |
 | **Flutter** | `stream_chat_flutter` | `chat-sdk/flutter` | [`sdks/flutter.md`](sdks/flutter.md) |
-| **Unity (C#)** | Stream Chat SDK (`.unitypackage` import, no UPM id) | `chat/unity` | [`sdks/unity.md`](sdks/unity.md) |
+| **Unity (C#)** | Stream Chat SDK (`.unitypackage` import, no UPM ID) | `chat/unity` | [`sdks/unity.md`](sdks/unity.md) |
 | **Unreal (C++)** | Stream Chat plugin (beta) | `chat/unreal` | [`sdks/unreal.md`](sdks/unreal.md) |
 
 ### Server SDKs (Unified OpenAPI SDKs)
 
-Read `stream` -> `backend-sdks.md` first: it says which start page holds the package, the client, tokens, responses and errors. Doc IDs: `chat/node` (Node / TS: `@stream-io/node-sdk`, or `stream-chat` for Chat-only; never `chat/javascript`, the plain JS client), `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+Read `stream` -> `backend-sdks.md` first for packages, client init, JWT minting, responses, and errors. Doc IDs: `chat/node` (Node/TS: `@stream-io/node-sdk`, or `stream-chat` for Chat-only; never `chat/javascript`, the plain JS client), `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
-1. **One client at app root:** Instantiate and connect the Chat client once at the app shell / DI root. Never create a client per screen, and never disconnect the user inside a screen's unmount/dispose handler.
+1. **One client at app root:** Instantiate and connect the Chat client once at the app shell / DI root. Never create a client per screen, and never call `disconnectUser()` inside a screen's unmount/dispose handler.
 2. **Pin the installed major (React & RN):** Check `package.json` / `node_modules` first and read `chat-sdk/<platform>/v<major>`. Do not mix majors.
 3. **Server-side JWTs only:** Never embed `STREAM_API_SECRET` in clients or ship dev tokens. Mint user tokens on your backend (or `getstream token <user_id> --ttl 2h` for local demos).
-4. **Prebuilt UI & capabilities:** Keep reactions, threads, replies, attachments, typing indicators, and read receipts enabled by default. Use slug strings for reaction types, check the channel's own capabilities (not hardcoded role names) when gating UI actions, and never build a client-side moderation review queue (Stream Dashboard provides it).
-5. **Read your platform guide before writing client code:** `sdks/<platform>.md` (table above) holds that SDK's start pages and its lifecycle, auth and UI traps. They are not repeated here.
+4. **Prebuilt UI & capabilities:** Keep reactions, threads, replies, attachments, typing indicators, and read receipts enabled by default. Use slug strings for reaction types, check `own_capabilities` (not hardcoded role names) when gating UI actions, and never build a client-side moderation review queue (Stream Dashboard provides it).
+5. **Read your platform guide before writing client code:** `sdks/<platform>.md` (table above) holds that SDK's start pages and its lifecycle, auth, and UI traps.
 
 ## 3. CLI & Debugging
 

@@ -12,7 +12,7 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-Each `agents/<sdk>` docs set holds one SDK (every page is at most 25 KB). Read your SDK's hub page first (install, auth, core snippet), write the code from it, then verify what it does not show in ONE search:
+Each `agents/<sdk>` docs set holds one SDK. Read your SDK's hub page first (install, auth, core snippet), write the code from it, then verify what it does not show in ONE search:
 
 ```bash
 cat "$(getstream docs agents/<sdk> <sdk>.md)"                # hub page, named after the slug
@@ -35,15 +35,15 @@ Other pages by topic (`getstream docs agents/<sdk> --outline` lists them; skip `
 
 ## 2. Non-Negotiable Rules
 
-1. **Agent folder, routers and connectors:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`. Pass the agent name or directory (not a `.yaml` file) to `getstream agents simulate <name>`. Router and agent names start with an alphanumeric character (no leading underscore). In a router file (`routers/<name>.yaml`) the data policy belongs under a speech section (text to speech, speech to text, speech to speech), not under the LLM section or at the root; the LLM field of `agent.yaml` takes a capability shortcut or a provider and model, not a router filename (`router-intro.md`, `llm.md`). In a connector file (`connectors/mcp/<name>.yaml`, `connectors/http/<name>.yaml`) the folder sets the kind, so the file has no kind key, and a secret is a reference to an environment variable, never a literal (`connectors.md`).
+1. **Agent folder, routers & connectors:** Replace the Acme placeholder files scaffolded by `getstream agents init` before `getstream agents sync`. Pass the agent name or directory (not a `.yaml` file) to `getstream agents simulate <name>`. Agent and router names must start with an alphanumeric character (no leading `_`). In `routers/<name>.yaml`, `data_policy` belongs under `tts` / `stt` / `sts` (never under `llm` or at root); `agent.yaml`'s `llm` field takes a capability shortcut or `provider/model`, not a router filename (`router-intro.md`, `llm.md`). In `connectors/mcp/<name>.yaml` and `connectors/http/<name>.yaml`, the folder sets the kind (no `type:` key) and secrets use `${ENV_VAR}` references, never literals (`connectors.md`).
 2. **Auth & transport:** Never embed `STREAM_API_SECRET` or model keys in clients; mint user JWTs on your server (`auth.md`). Connect clients directly to Stream's hosted router - never a custom `/chat` proxy.
 3. **Custom tools:** Declare every tool in `agent.yaml` and sync before opening a session (`tool-calling-and-dispatch.md`).
-   - **Server-side tools (default):** Implement them once on your server and host them with the SDK's dispatch runner when web and mobile clients connect directly to Stream - never duplicate them across clients or wrap backend HTTP endpoints in client-side tools. Session-scoped tools are for server sessions only (`--section "Where tools run"`).
-   - **Client-side tools:** Only for device-only capabilities such as location, camera or local app state (`--section "Client-side tools"`).
-4. **Go and Python server SDKs:** The hub page (`go.md`, `python.md`) gives the package, the import paths and each call; never write them from memory.
-   - **Go:** `github.com/GetStream/stream-agents-go`. A stateless server turn uses an incognito session (`sessions.md --section "Models, cost tags and incognito"`).
-   - **Python:** `stream-agents`. Tools are async functions registered on the client and served by its dispatch runner (`python.md --section "Tools for your agent"`). When you mint a user token, write each option as a keyword argument: unpacking a dictionary of options fails type checks. Evals live in the agent folder's `simulations/` directory (`simulations-and-evals.md`).
-5. **Sessions and UI:** Send through the session, never directly into its Chat channel (`agent:<session-id>`). Keep one session state per conversation, and keep it open on dispose when the conversation is resumable (`state.md`). Never show a composer during a voice call. For Generative UI, keep client renderers in sync with `instructions.md`; the UI section of `agent.yaml` is applied by the Go and JS SDK sync only, not by `getstream agents sync` (`generative-ui.md --section "Describe the UI in agent.yaml"`).
+   - **Server-side tools (default):** Implement them once on your server and host them via `RunDispatch` / `run_dispatch` when web/mobile clients connect directly to Stream - never duplicate them across clients or wrap backend HTTP endpoints in client-side tools. Session-scoped tools are for server sessions only (`--section "Where tools run"`).
+   - **Client-side tools:** Only for device-only capabilities (location, camera, local app state; `--section "Client-side tools"`).
+4. **Go & Python server SDKs:** Read the hub page (`go.md`, `python.md`) for exact packages, imports, and calls:
+   - **Go:** `github.com/GetStream/stream-agents-go`. Use `Incognito: true` for stateless server turns (`sessions.md --section "Models, cost tags and incognito"`).
+   - **Python:** `stream-agents`. Register async tools on `StreamAgents` and host them with `run_dispatch` (`python.md --section "Tools for your agent"`). Pass user-token options as explicit keyword arguments (unpacking a `dict` fails type checks). Evals live in `simulations/*.yaml` (`simulations-and-evals.md`).
+5. **Sessions & UI:** Send via `createResponse` / `sendMessage`, never directly into the Chat channel (`agent:<session-id>`). Keep one session state per conversation with `closeOnDispose: false` for resumable chats (`state.md`). Never show a composer during a voice call. For Generative UI, keep client renderers in sync with `instructions.md`; `agent.yaml`'s `ui:` block is synced by Go/JS SDKs only, not `getstream agents sync` (`generative-ui.md --section "Describe the UI in agent.yaml"`).
 
 ## 3. CLI & Debugging
 

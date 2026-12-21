@@ -1,14 +1,17 @@
 # Migrating Sendbird -> Stream Chat (React Native / Expo)
 
-Read [`js-mapping.md`](js-mapping.md) first (and [`data-migration.md`](data-migration.md) if migrating live Sendbird data). Take every Stream name from the `chat-sdk/react-native/v<major>` docs, several symbols per search.
+Read [`js-mapping.md`](js-mapping.md) first (and [`data-migration.md`](data-migration.md) if migrating live Sendbird data). Verify every Stream symbol in `getstream docs chat-sdk/react-native/v<major>`.
 
 ## Migration Steps (React Native / Expo)
 
-1. **Swap dependencies:** Remove `@sendbird/chat`, `@sendbird/uikit-react-native`, and the Sendbird native services. Install `stream-chat-expo` (Expo) or `stream-chat-react-native` (bare RN) plus the matching `stream-chat` and the native peer dependencies `getting-started/installation.md` lists.
-2. **Replace provider root:** Replace the Sendbird UIKit container with the gesture handler root view, the overlay provider and the chat provider, in that order, around a single client connected once at the app root (`getting-started/quick-start.md`).
-3. **Map screens and navigation:** The channel list fragment becomes the Stream channel list, which navigates to your channel screen on select; the channel fragment becomes a channel with its message list and composer; the thread fragment becomes the same channel given a thread, with the thread component inside (`getting-started/quick-start.md` shows all three).
-4. **Offline cache, push and custom types:**
-   - Configure offline support and reset the local database on user switch or logout (see [`../../sdks/react-native.md`](../../sdks/react-native.md)).
-   - Replace Sendbird push token registration with Stream device registration; the call differs between v9 and v10 (`features/app-experience/push-notifications.md`).
-   - Replace the custom type and data string with Stream custom fields or custom attachments, rendered through the narrowest override (`features/rich-content/attachments-and-uploads.md`).
+1. **Swap dependencies:** Remove `@sendbird/chat`, `@sendbird/uikit-react-native`, and Sendbird native services. Install `stream-chat-expo` (Expo) or `stream-chat-react-native` (bare RN) plus matching `stream-chat` and required native peer deps (`react-native-gesture-handler`, `react-native-reanimated`, `react-native-svg`).
+2. **Replace provider root:** Replace `<SendbirdUIKitContainer>` with `<GestureHandlerRootView>` -> `<OverlayProvider>` -> `<Chat client={client}>` using a single client connected once at app root.
+3. **Map screens & navigation:**
+   - `GroupChannelListFragment` -> `<ChannelList filters sort onSelect={(channel) => navigate('Channel', { channel })} />`
+   - `GroupChannelFragment` -> `<Channel channel={channel}><MessageList /><MessageInput /></Channel>`
+   - `GroupChannelThreadFragment` -> `<Channel channel={channel} thread={thread} threadList><Thread /></Channel>`
+4. **Offline cache, push & custom types:**
+   - Configure offline support with `resetDB` on user switch/logout (see [`../../sdks/react-native.md`](../../sdks/react-native.md)).
+   - Replace Sendbird push registration (`registerAPNSPushTokenForCurrentUser` / `registerFCMPushTokenForCurrentUser`) with `client.createDevice({ id: token, push_provider: 'apn' | 'firebase', push_provider_name })` on v10 (or `client.addDevice(...)` on v9 and earlier).
+   - Replace `message.customType` / `data` with Stream custom fields or custom `attachments` + narrow slot overrides.
 5. **Verify:** Confirm zero `@sendbird/*` imports remain and verify on simulator/emulator (read `stream` -> `simulator-verification.md`).

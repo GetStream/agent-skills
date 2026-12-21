@@ -12,7 +12,7 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-Read your SDK's start page first (`_index.md`: install, client, policy, check, error class, then under "Common operations and webhooks" a flag, a ban, a mute, a review-queue action, the webhook verifier with its error and the event types to handle first), write the code from it, then verify what it does not show in ONE search. For most moderation backends that page and the one search are all the reading there is. `<id>` is ALWAYS the first positional argument:
+Read your SDK's start page first (`_index.md`: install, client, policy, check, error class, common operations, webhook verifier, and core event types), write the code from it, then verify what it does not show in ONE search. `<id>` is ALWAYS the first positional argument:
 
 ```bash
 cat "$(getstream docs moderation/<lang> _index.md)"               # start page
@@ -32,29 +32,27 @@ Read whole only the start pages named for your SDK. Never browse the docs cache 
 | **PHP** | `getstream/getstream-php` | `moderation/php` | `chat/php` |
 | **.NET / C#** | `getstream-net` | `moderation/dotnet-csharp` | `chat/dotnet-csharp` |
 
-For a client held in a typed field and for JWT minting, read the Chat start page of your language (`chat/<lang> _index.md`). Open another page only for what the task names and the start page does not show, by section (`platform webhooks.md` is 148 KB; `content-moderation/webhooks.md` is 67 KB, and its `--section "Webhook events"` lists every event type in 4 KB). Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+For shared server client initialization, response wrappers, and JWT minting, read `stream` -> `backend-sdks.md` (or `chat/<lang> _index.md`). Open `platform webhooks.md` and `content-moderation/webhooks.md` by `--section` (`--section "Verifying and Parsing Events"`, `--section "Where each argument comes from"`, `--section "Webhook events"`), never whole. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
-1. **Raw-body webhook verification (HMAC-SHA256 signature header):**
-   - Read the **exact raw unparsed request body bytes** BEFORE JSON parsing. Most web frameworks parse the body by default: switch that off for the webhook route, as the page shows for yours.
-   - **Never verify against re-serialized JSON**: encoding the parsed body again changes the bytes and breaks verification.
-   - Use the SDK's verify-and-parse call, which raises one webhook error for every failure mode. When you compare signatures yourself, use your language's **constant-time comparison**, never plain equality.
-   - Answer a missing or invalid signature with HTTP 401 (or 403) BEFORE parsing JSON or running any side effect, and handle events idempotently.
-   - The start page shows the call and its error. Where the raw body comes from in your web framework: `getstream docs platform webhooks.md --section "Where each argument comes from" --lang <lang>`.
-2. **Blocklists and policies:** Always list the blocklists (`getstream api ListBlockLists`) before creating one, to avoid duplicate-name errors. Method names and JSON response fields spell the word differently (one has a capital in the middle): copy both from `configuration/filters.md`. A blocklist does nothing until it is attached to a policy, with the action to take on a match (`configuration/filters.md --section "Attach a Blocklist to a Policy"`); a policy is scoped by its key and an optional team. Confirm with the user after `getstream status` before mutating a live app (`stream` -> `cli-shared-rules.md`).
-3. **Flagging and moderator actions:** Take the payload of a flag, a mute, a ban and a review-queue action from the start page's sample, never from memory. For a field or an action type it does not show, read one section of `content-moderation/flag-mute-ban.md` or `content-moderation/actions.md` (18-20 KB each when read by their top headings). What breaks code written from memory:
-   - **Mute is its own call** with its own request; it is not a review-queue action.
-   - **One payload per action type, and they differ:** some take a reason (an internal moderator note), some a decision reason (shown to the user on an appeal), some both. `content-moderation/actions.md --section "Request Parameters"` says which.
-   - **Response types are not named after the call:** flag and ban return types with their own names. Let the compiler infer them; when you must declare one: `getstream docs platform backend-sdks.md --section "Responses"`.
-   - **Typed SDKs capitalize id fields differently per language:** copy field names from the sample of your language (`--lang <lang>`), not from another language's.
-   - **The entity type of a flag is a namespaced string** per product, as in the start page's flag; a short name such as message or user compiles and fails at the API (other products: `content-moderation/flag-mute-ban.md --section "Flag Content"`).
+1. **Raw-body HMAC-SHA256 webhook verification (`x-signature`):**
+   - Read the **exact raw unparsed request body bytes** BEFORE JSON parsing (`io.ReadAll(r.Body)` in Go, `express.raw({ type: 'application/json' })` in Express, `await request.body()` in FastAPI/Django, `request.raw_post` in Rails; see `platform webhooks.md --section "Where each argument comes from" --lang <lang>`).
+   - **Never verify against re-serialized JSON** (`JSON.stringify(req.body)` or `json.dumps(data)` breaks verification).
+   - Use the SDK verifier (`verifyWebhook` / `verifyAndParseWebhook`) or **constant-time comparison** (`hmac.Equal`, `crypto.timingSafeEqual`, `hmac.compare_digest`, `MessageDigest.isEqual`, `ActiveSupport::SecurityUtils.secure_compare`, `hash_equals`, `CryptographicOperations.FixedTimeEquals`).
+   - Reject missing/invalid signatures with HTTP `401` (or `403`) BEFORE parsing JSON or executing any side effects, and handle events idempotently (`moderation.flagged`, `moderation.action_executed`, `message.flagged`, `user.flagged`).
+2. **Blocklists & automod policies:** Always call `ListBlockLists` before `CreateBlockList` to avoid duplicate-name errors (method names use capital `L` `BlockList`, while JSON response fields stay lowercase `blocklist`/`blocklists`; `configuration/filters.md`). Attach blocklists inside `UpsertConfig` (`key` + optional `team`, behavior `block`/`flag`/`shadow_block`; `--section "Attach a Blocklist to a Policy"`). Confirm with the user after `getstream status` before mutating a live app (`stream` -> `cli-shared-rules.md`).
+3. **Flagging & moderator actions:** Copy exact payloads from `_index.md`, `content-moderation/flag-mute-ban.md`, or `content-moderation/actions.md` (by `--section`):
+   - **Mute is separate:** `mute` uses `MuteRequest` directly (there is no `MuteActionRequestPayload` in `submitAction`).
+   - **Action payloads differ:** `submitAction` payloads (`ban`, `shadow_ban`, `delete_message`, `mark_reviewed`, `restore`, `unban`) vary by action: `UnbanActionRequestPayload` and `reject_appeal` take `decision_reason` / `decisionReason` (no `reason`), while `MarkReviewedRequestPayload` and `RestoreActionRequestPayload` accept both `reason` (internal note) and `decision_reason` / `decisionReason` (shown on an appeal; `content-moderation/actions.md --section "Request Parameters"`).
+   - **Response & field naming traps:** `flag` returns `FlagItemResponse` (not `FlagResponse`), `ban` returns `ModerationBanResponse` (not `BanResponse`), `submitAction` returns `SubmitActionResponse` (`platform backend-sdks.md --section "Responses"`). Typed SDKs capitalize IDs per language (e.g. `EntityID`/`ChannelCid` in Go/Java/.NET, `$channelCid` not `$channelCID` in PHP, `dict(self.headers)` for `Mapping[str, str]` in Python `http.server`, `*getstream.StreamResponse[T]` + `getstream.PtrTo(...)` in Go, checked `Webhook.InvalidWebhookError` in Java).
+   - **Flag `entity_type` is namespaced:** Use the product-namespaced string (`stream:chat:v1:message`, `stream:user`, `stream:video:v1:call`, `stream:feeds:v2:activity`), never a bare `"message"` or `"user"` (`content-moderation/flag-mute-ban.md --section "Flag Content"`).
 4. **Client UI boundary:** Never build a custom moderation review queue or admin dashboard inside end-user client apps - Stream Dashboard already provides it. Expose only end-user actions (flag/report, mute, block) in clients.
 
 ## 3. CLI & Debugging
 
 ```bash
-getstream status   # verify linked app before app-wide writes
+getstream status                                                  # verify linked app before app-wide writes
 getstream api QueryMessageFlags --request '{"filter_conditions":{}}'
 getstream api QueryReviewQueue --request '{"filter_conditions":{}}'
 getstream api ListBlockLists
@@ -63,4 +61,4 @@ getstream webhook --port 3000 --path /webhooks/stream --event moderation.flagged
 
 ## 4. Specialized Workflows
 
-- **Blocklist lifecycle, policies and entity types:** Read [`references/blocklists.md`](references/blocklists.md).
+- **Blocklist lifecycle, entity types & operation names:** Read [`references/blocklists.md`](references/blocklists.md).

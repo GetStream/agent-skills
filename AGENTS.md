@@ -26,20 +26,18 @@ This repository holds the Stream skill pack, organized by **Stream product**. Sk
 - **Official docs fetched via `getstream docs` are the single source of truth.** Every SDK class name, hook, prop, CSS variable, REST payload shape, and major-version breaking change belongs in the docs on `getstream.io` (and is read locally: the SDK's start page first, then one `getstream docs search <id> "<A> <B> <C>" --limit 6` for what it does not show), NOT copied into skills.
 - If a reference table, migration matrix, or runnable helper script is missing from the docs, **add it to `getstream.io` docs (or the `getstream` CLI)** and point the skill to it - do not paste it into `skills/`.
 
-### 2. No SDK Code in Skills (Anti-Pattern)
-- **A skill holds no SDK code: no code examples and no SDK names.** A class, method, hook, prop, type, payload field or CSS variable changes with an SDK release (e.g., `stream-chat-react` v14 -> v15, `stream-chat` v9 -> v10). A copy in a skill goes stale and sends coding agents to an API that is gone. The docs hold the code; a skill holds the rule and where to read it.
-- **Say the rule in prose and point at the page.** Write "create the client once at the app root and never disconnect it when a screen unmounts (`getting-started/quick-start.md`)", not the call that does it. If no docs page shows the code for a rule, fix the docs first.
-- **A code span holds only what the CLI and the docs are addressed by:**
-  - `getstream` and other shell commands, doc ids, page paths, and section headings in double quotes (`--section "Creating calls"`).
-  - Package, artifact and repository names, file names, and environment variables.
-  - Product values that are not SDK symbols: a feed group (`timeline`), a call type (`livestream`), a permission (`join-call`).
-- **Allowed fenced blocks:** `bash` / `sh` for `getstream` CLI commands and local verification commands, and a tiny `yaml` / `json` structural contract only where no docs page exists. Never an SDK language (`ts`, `tsx`, `js`, `jsx`, `swift`, `kotlin`, `dart`, `go`, `python`, `java`, `ruby`, `php`, `cs`, `csharp`, `cpp`).
-- `scripts/check-skills.mjs` enforces both parts in CI for the core skills: it fails on an SDK code fence and on a code span that holds SDK code (the rule is `scripts/code-spans.mjs`).
+### 2. No SDK Code Examples in Skills (Anti-Pattern)
+- **Do NOT put multi-line SDK code examples in skills** (`ts`, `tsx`, `js`, `jsx`, `swift`, `kotlin`, `dart`, `go`, `python`, `java`, `ruby`, `php`, `cs`, `csharp`, `cpp`). Code snippets in skills inevitably drift out of sync when SDKs release new majors (e.g., `stream-chat-react` v14 -> v15, `stream-chat` v9 -> v10) and actively mislead coding agents into generating broken code.
+- **Allowed in skills:**
+  - `bash` / `sh` blocks for `getstream` CLI commands and local verification commands.
+  - Inline backtick symbol names (e.g. `` `StreamVideoClient.getOrCreateInstance(...)` ``, `` `MessageComposer` ``) when naming a trap, invariant, or review check alongside the docs page that shows the full API.
+  - Tiny `yaml` / `json` structural contracts only where no CLI doc page exists.
+- `scripts/check-skills.mjs` enforces this rule in CI and fails on disallowed SDK code fences.
 
 ### 3. Four-Part Litmus Test (Every Line Must Earn Its Place)
 Only add a line to a skill if removing it would cause an agent to make a real mistake **even after reading `getstream docs`**. A skill file should contain ONLY:
-1. **Routing & doc lookup:** Exact `getstream docs <id>` slugs, package names, and the 1-2 start pages to read first, each as a runnable command (`cat "$(getstream docs <id> <page>)"` for a whole page, `--section` / `--lang` for part of one). Never a shell variable holding the docs path, and never a page name or size that was not checked against the docs.
-2. **Non-negotiable traps & invariants:** Lifecycle singletons, StrictMode leaks, raw-body HMAC verification, security boundaries, and silent runtime pitfalls - each in prose, with the docs page that shows the code.
+1. **Routing & doc lookup:** Exact `getstream docs <id>` slugs, package names, and the 1-2 start pages to read first, each as a runnable command (`cat "$(getstream docs <id> <page>)"` for a whole page, `--section` / `--lang` for part of one). Never a shell variable holding the docs path, and avoid hardcoded page byte sizes that go stale.
+2. **Non-negotiable traps & invariants:** Lifecycle singletons, StrictMode leaks, raw-body HMAC verification, security boundaries, and silent runtime pitfalls - concise and exact, pointing to the docs page that shows the full usage.
 3. **Platform honesty gates:** Explicitly naming unsupported platforms or missing SDKs (e.g., no Unity Video on WebGL/UWP, no Unreal Video SDK, no Unity/Unreal Feeds SDK).
 4. **CLI workflows:** Exact `getstream` commands for inspection, auth, tokens, webhooks, ingress, imports, and agents.
 

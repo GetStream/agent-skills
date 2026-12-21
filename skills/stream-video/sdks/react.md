@@ -10,13 +10,13 @@ getstream docs search video/react "<A> <B> <C>" --limit 6
 
 ## Non-Negotiable React Video Pitfalls
 
-1. **One client, safe under StrictMode:** Create the client with the get-or-create factory the quick start shows, never with its constructor: a constructed client opens a second WebSocket connection under StrictMode and on every re-render. Disconnect only on logout, never when a child screen unmounts.
-2. **Typing the user (TypeScript):** Type a signed-in user as an authenticated user, not as the SDK's broad user type: that type also covers guests, which take no token. Pass the token or the token provider as a definite value, not as two optional fields. `guides/client-auth.md` lists the user types.
-3. **Prebuilt UI and lobby:** Use the SDK's preview component in a pre-call lobby (camera and microphone state carries into the call), its call layouts and call controls in the call, and its livestream player for viewers: `ui-components/overview.md`. Chat beside a call is a Stream Chat channel, never Video custom events. Read whether the browser granted camera and microphone access from the camera and microphone state, never from a device's on or off status: `guides/camera-and-microphone.md --section "Camera permissions"`.
-4. **Event-driven state (never poll):** Load a call once, then read live and ended state from the call state hooks and call events (`guides/call-and-participant-state.md`). A finished recording arrives as an event and a webhook: list recordings once, never on a timer (`advanced/recording.md`).
-5. **Large calls and moderation** (`guides/permissions-and-moderation.md`):
-   - Count participants with the participant count hook, never the length of the participants list, which stops at 250.
-   - Raise hand is a permission request, not a reaction.
-   - Mute everyone with the server-side call, not by walking a list you built: a client-side mute reaches only the publishers on screen.
-   - A kick alone lets the user rejoin: block the user, then remove the member. On an exit screen check blocked, then kicked, then ended, in that order.
-6. **Call-type changes:** Edits to call-type settings do not apply to calls that already exist - test with a fresh call ID.
+1. **One client, safe under StrictMode:** Create the client with `StreamVideoClient.getOrCreateInstance({ apiKey, user, token | tokenProvider })`, never `new StreamVideoClient(...)` (the constructor opens duplicate WebSockets under StrictMode and on re-renders). Call `disconnectUser()` only on logout, never when a child screen unmounts.
+2. **Typing the user (TypeScript):** Type a signed-in user as `Extract<User, { type?: "authenticated" }>` (or check `user.type`), not the broad `User` union (which includes guest users that take no token). Pass `token` or `tokenProvider` as a definite value, not two optional fields (`guides/client-auth.md`).
+3. **Prebuilt UI & lobby:** Use `VideoPreview` in a pre-call lobby (camera/mic state carries into the call), `SpeakerLayout` / `PaginatedGridLayout` + `CallControls` in the call, and `LivestreamPlayer` for viewers (`ui-components/overview.md`). Chat beside a call is a Stream Chat channel, never Video custom events. Check browser permissions via `camera.state.hasBrowserPermission` / `microphone.state.hasBrowserPermission`, not enabled/disabled status (`guides/camera-and-microphone.md --section "Camera permissions"`).
+4. **Event-driven state (never poll):** Load a call once, then read live/ended state from `useCallStateHooks()` and call events (`guides/call-and-participant-state.md`). A finished recording arrives via `call.recording_ready` event and webhook - call `listRecordings()` once, never on a timer (`advanced/recording.md`).
+5. **Large calls & moderation (`guides/permissions-and-moderation.md`):**
+   - Count participants with `useParticipantCount()`, never `participants.length` (capped at 250).
+   - Raise hand is `requestPermissions`, not a reaction.
+   - Mute everyone server-side (`muteAll`), not by iterating client participants (which only reaches visible publishers).
+   - A kick alone lets the user rejoin: call `blockUser()` + `updateCallMembers({ remove_members })`. On an exit screen check `blocked -> kicked -> ended` in order.
+6. **Call-type changes:** Edits to call-type settings do not apply retroactively to existing calls - test with a fresh call ID.

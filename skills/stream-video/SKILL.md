@@ -37,14 +37,14 @@ Read whole only the start pages named for your SDK. Never browse the docs cache 
 
 ### Server API (All 7 Languages)
 
-- **CLI Doc ID:** `video/api` - read the start page first, `getstream docs video/api _index.md --lang <node|python|go|java|ruby|php|csharp>` (install, client, tokens, create a call, members; 11-14 KB), then by section: `getstream docs video/api calls.md --section "<heading>" --lang <lang>`. For server init & JWT minting, read `stream` -> `backend-sdks.md`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+- **CLI Doc ID:** `video/api` - read the start page first (`getstream docs video/api _index.md --lang <node|python|go|java|ruby|php|csharp>`), then by `--section`: `getstream docs video/api calls.md --section "<heading>" --lang <lang>`. For shared server init & JWT minting, read `stream` -> `backend-sdks.md`. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
-1. **One client per app session; read your platform guide first:** Create the Video client once at the app root and never disconnect it when a child screen unmounts. `sdks/<platform>.md` (table above) holds that SDK's start pages, singleton call, permissions, ringing and platform limits. They are not repeated here.
-2. **Prebuilt UI & lobbies:** Use the SDK's preview component for a lobby (camera and microphone state carries into the call), its call layouts and call controls for the call, and its livestream player for viewers. Side-by-side chat is a Stream Chat channel, never Video custom events.
-3. **Event-driven state (never poll):** Load a call once, then read live, ended and recording state from the SDK's reactive call state and call events. Count participants with the SDK's participant count, never the length of the participants list (it stops at 250). Raise hand is a permission request, not a reaction. Mute everyone with the server-side call. A kick alone lets a user rejoin: block the user and remove the member. On exit screens check blocked -> kicked -> ended in order.
-4. **Access & call types:** Built-in `default` and `livestream` are open; private calls require a custom call type granting `join-call` only to call members. Prefer user JWTs over call tokens (a call token still joins after the member is removed). Confirm app-wide writes via `stream` -> `cli-shared-rules.md`; call-type edits do not apply retroactively to existing calls.
+1. **One client per app session; read your platform guide first:** Create the Video client once at the app root and never disconnect it when a child screen unmounts. `sdks/<platform>.md` (table above) holds that SDK's start pages, singleton API, permissions, ringing, and platform limits.
+2. **Prebuilt UI & lobbies:** Use `VideoPreview` (lobby - camera/mic state carries into the call), `SpeakerLayout` / `PaginatedGridLayout` + `CallControls`, and `LivestreamPlayer` for viewers. Side-by-side chat is a Stream Chat channel, never Video custom events.
+3. **Event-driven state (never poll):** Load a call once, then read live/ended/recording state from reactive call state and call events. Count participants with `useParticipantCount()` / participant count (never `participants.length`, capped at 250). Raise hand is a permission request (`requestPermissions`), not a reaction. Mute everyone via server-side `muteAll`. A kick alone lets a user rejoin - call `blockUser()` + remove member. On exit screens check `blocked -> kicked -> ended` in order.
+4. **Access & call types:** Built-in `default` and `livestream` are open; private calls require a custom call type granting `join-call` only to `call_member`. Prefer user JWTs over call tokens (call tokens still join after member removal). Confirm app-wide writes via `stream` -> `cli-shared-rules.md`; call-type edits do not apply retroactively to existing calls.
 
 ## 3. CLI & Debugging
 

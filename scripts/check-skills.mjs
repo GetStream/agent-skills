@@ -2,15 +2,12 @@
 /**
  * Fast zero-dependency CI contract check for Stream Agent Skills.
  * Enforces the uniform product-skill layout, 4-section SKILL.md template,
- * the docs-first rule (no SDK code blocks, no SDK names in code spans), size
- * budgets, ASCII hygiene, link integrity, zero orphan files, SDK/doc-ID
- * contracts, and CLI coverage.
+ * docs-first / no-SDK-code-examples rule, size budgets, ASCII hygiene,
+ * link integrity, zero orphan files, SDK/doc-ID contracts, and CLI coverage.
  */
 
 import fs from "node:fs";
 import path from "node:path";
-
-import { codeSpans } from "./code-spans.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const SKILLS_DIR = path.join(ROOT, "skills");
@@ -158,13 +155,6 @@ for (const skill of CORE_SKILLS) {
       `no-sdk-code-blocks:${rel}`,
       badLangs.length === 0,
       `${rel} contains disallowed SDK code fence(s) [${[...new Set(badLangs)].join(", ")}] - move examples to getstream.io docs and reference via getstream docs`,
-    );
-
-    const sdkNames = codeSpans(text);
-    assert(
-      `no-sdk-names:${rel}`,
-      sdkNames.length === 0,
-      `${rel} has SDK code in ${sdkNames.length} code span(s) [${sdkNames.slice(0, 5).join(", ")}] - say the rule in prose and point at the docs page that has the code`,
     );
 
     // Strip fenced code blocks and inline code spans before checking markdown links
@@ -431,5 +421,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `OK: all skill contracts passed (${CORE_SKILLS.length} core skills, ${coreFileCount} files, ${(coreTotalBytes / 1024).toFixed(1)} KB total, 0 SDK code blocks, 0 SDK names, 24/24 CLI commands covered)`,
+  `OK: all skill contracts passed (${CORE_SKILLS.length} core skills, ${coreFileCount} files, ${(coreTotalBytes / 1024).toFixed(1)} KB total, 0 SDK code blocks, 24/24 CLI commands covered)`,
 );

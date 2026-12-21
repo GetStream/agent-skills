@@ -38,7 +38,7 @@ getstream docs <id> <page> --section "<A>" --section "<B>" --lang <lang> # your 
 getstream docs search <id> "<A> <B> <C>" --limit 6             # several symbols in ONE search
 ```
 
-**Read budget:** Read the SDK's start page first (`_index.md` "Getting Started" for a server SDK, the installation / quick start page for a client SDK), write the code from it, then run ONE search for the symbols it does not show. Read every other page by section, all the sections you need from it in ONE call, its path taken from the outline or a search hit; never browse the docs cache directory. **Never look a package or a version up** on GitHub or a registry (`npm view`, `cargo search`, `go list -m -versions`, Packagist, Maven): run the start page's install command, which resolves the current version, or leave it open in a manifest you write by hand (`"latest"` in `package.json`, `"*"` in `Cargo.toml` / `composer.json`).
+**Read budget:** Read the SDK's start page first (`_index.md` for a server SDK, the installation / quick start page for a client SDK), write the code from it, then run ONE search for the symbols it does not show. Read every other page by section, passing all the sections you need in ONE call with repeated `--section`, and never browse the docs cache directory. Prefer the start page's install command over guessing package versions.
 
 Exact `<id>` values:
 - **Platform (webhooks, auth, tokens):** `platform` (`getstream docs platform webhooks.md --section "Verifying and Parsing Events" --lang <lang>` for signature verification)
