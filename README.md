@@ -37,7 +37,15 @@ Then open `/plugin`, expand **getstream** under Installed, and choose **Sign in*
 
 ### Any agent, with the Stream CLI
 
-Install the [Stream CLI](https://getstream.io/agent-skills/docs/installation/), then run:
+Install the [Stream CLI](https://getstream.io/cli/docs/install/):
+
+```bash
+curl -fsSL https://getstream.io/cli.sh | bash
+```
+
+The CLI is also available as an npm package for Node.js 22.15 or newer: `npm install -g @stream-io/cli`.
+
+Then install the skills:
 
 ```bash
 getstream skills
