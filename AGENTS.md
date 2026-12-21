@@ -23,21 +23,21 @@ This repository holds the Stream skill pack, organized by **Stream product**. Sk
 ## Core Authoring Principles (Non-Negotiable)
 
 ### 1. CLI and Live Docs Are Leading
-- **Official docs fetched via `getstream docs` are the single source of truth.** Every SDK class name, hook, prop, CSS variable, REST payload shape, and major-version breaking change belongs in the docs on `getstream.io` (and is fetched locally via `getstream docs <id>` / `getstream docs search <id> "<symbol>" --limit 6` + `$d/INDEX.md`), NOT copied into skills.
+- **Official docs fetched via `getstream docs` are the single source of truth.** Every SDK class name, hook, prop, CSS variable, REST payload shape, and major-version breaking change belongs in the docs on `getstream.io` (and is read locally: the SDK's start page first, then one `getstream docs search <id> "<A> <B> <C>" --limit 6` for what it does not show), NOT copied into skills.
 - If a reference table, migration matrix, or runnable helper script is missing from the docs, **add it to `getstream.io` docs (or the `getstream` CLI)** and point the skill to it - do not paste it into `skills/`.
 
 ### 2. No SDK Code Examples in Skills (Anti-Pattern)
 - **Do NOT put multi-line SDK code examples in skills** (`ts`, `tsx`, `js`, `jsx`, `swift`, `kotlin`, `dart`, `go`, `python`, `java`, `ruby`, `php`, `cs`, `csharp`, `cpp`). Code snippets in skills inevitably drift out of sync when SDKs release new majors (e.g., `stream-chat-react` v14 -> v15, `stream-chat` v9 -> v10) and actively mislead coding agents into generating broken code.
-- **Allowed fenced blocks in skills:**
+- **Allowed in skills:**
   - `bash` / `sh` blocks for `getstream` CLI commands and local verification commands.
-  - Inline backtick symbol names (e.g. `` `StreamVideoClient.getOrCreateInstance(...)` ``, `` `MessageComposer` ``) when naming a trap or invariant.
+  - Inline backtick symbol names (e.g. `` `StreamVideoClient.getOrCreateInstance(...)` ``, `` `MessageComposer` ``) when naming a trap, invariant, or review check alongside the docs page that shows the full API.
   - Tiny `yaml` / `json` structural contracts only where no CLI doc page exists.
 - `scripts/check-skills.mjs` enforces this rule in CI and fails on disallowed SDK code fences.
 
 ### 3. Four-Part Litmus Test (Every Line Must Earn Its Place)
 Only add a line to a skill if removing it would cause an agent to make a real mistake **even after reading `getstream docs`**. A skill file should contain ONLY:
-1. **Routing & doc lookup:** Exact `getstream docs <id>` slugs, package names, and (at most 1-2) high-value entry file hints inside `$d`.
-2. **Non-negotiable traps & invariants:** Lifecycle singletons, StrictMode leaks, raw-body HMAC verification, security boundaries, and silent runtime pitfalls.
+1. **Routing & doc lookup:** Exact `getstream docs <id>` slugs, package names, and the 1-2 start pages to read first, each as a runnable command (`cat "$(getstream docs <id> <page>)"` for a whole page, `--section` / `--lang` for part of one). Never a shell variable holding the docs path, and avoid hardcoded page byte sizes that go stale.
+2. **Non-negotiable traps & invariants:** Lifecycle singletons, StrictMode leaks, raw-body HMAC verification, security boundaries, and silent runtime pitfalls - concise and exact, pointing to the docs page that shows the full usage.
 3. **Platform honesty gates:** Explicitly naming unsupported platforms or missing SDKs (e.g., no Unity Video on WebGL/UWP, no Unreal Video SDK, no Unity/Unreal Feeds SDK).
 4. **CLI workflows:** Exact `getstream` commands for inspection, auth, tokens, webhooks, ingress, imports, and agents.
 

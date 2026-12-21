@@ -10,8 +10,8 @@ cost.
 Read the docs before proceeding:
 
 ```bash
-cat $(getstream docs chat/javascript)/migrating-from-sendbird.md  # strategies, field mappings, real-time sync
-cat $(getstream docs chat/javascript)/import.md                   # JSONL format, schemas, ordering, limits
+cat "$(getstream docs chat/node migrating-from-sendbird.md)"         # strategies, field mappings, real-time sync
+getstream docs chat/node import.md --section "Import with the CLI"   # then "File Format", "Validation" (read by section)
 ```
 
 When `stream-cli` is referenced in the docs, prefer `getstream` over it:
@@ -44,12 +44,12 @@ in mind:
   messages line up.
 - **Timestamps:** Sendbird emits epoch milliseconds; Stream needs RFC3339.
   Convert every one.
-- **Reactions are aggregated** in Sendbird (`{ key, user_ids: [...] }`) - emit
-  one Stream `reaction` row per user, not per key.
+- **Reactions are aggregated** in Sendbird (`{ key, user_ids }`) - emit one
+  Stream reaction row per user, not per key.
 - **Channel type:** group channels -> `messaging`, open channels -> `livestream`
   (or your own choice); distinct/1:1 channels use `member_ids` and omit `id`.
-- **Attachments** need publicly reachable URLs; set `migrate_resources: true` to
-  copy them onto Stream's CDN instead of hot-linking Sendbird.
+- **Attachments** need publicly reachable URLs; pass `migrate_resources: true`
+  to copy them onto Stream's CDN instead of hot-linking Sendbird (see `import.md`).
 
 Validate against the JSON Schema before uploading.
 

@@ -8,7 +8,7 @@ metadata:
 
 # Stream Platform & CLI
 
-**Official documentation is the source of truth.** Never guess Stream SDK APIs, package names, or CLI flags from memory. Fetch local docs via `getstream docs` before writing code.
+**Official documentation is the source of truth.** Never guess Stream SDK APIs, package names, docs page paths, or CLI flags from memory. Fetch local docs via `getstream docs` before writing code.
 
 ## 1. Route to the Right Product Skill
 
@@ -27,30 +27,31 @@ Read [`cli-shared-rules.md`](cli-shared-rules.md) before any app-wide `getstream
 
 ## 2. Fast-Path CLI Documentation (`getstream docs`)
 
-Never fetch `getstream.io` over HTTP/curl when `getstream` is installed. `<id>` is ALWAYS a positional argument; `search` is case-insensitive and auto-caches `<id>`. Read only the section and language you need instead of opening entire multi-language files (such as 60-120 KB `video/api/calls.md` or `platform/webhooks.md`):
+Never fetch `getstream.io` over HTTP/curl when `getstream` is installed. `<id>` is ALWAYS a positional argument. Read only the section and language you need, never a whole multi-language file:
 
 ```bash
-getstream docs list                                            # list all available doc IDs
-getstream docs <id> --outline                                  # list pages & headings (~1-2 KB)
-getstream docs <id> <page> --section "<heading>" --lang <lang> # read only your section + language
-getstream docs search <id> "<query>" --limit 6                 # instant file+line search (<25ms, auto-caches)
-d=$(getstream docs <id>)                                       # local cache dir path if needed
+getstream docs list                                            # list all doc IDs
+getstream docs <id> --outline                                  # start pages, then the page list
+cat "$(getstream docs <id> <page>)"                            # read a start page whole
+getstream docs <id> <page> --outline                           # a page's headings
+getstream docs <id> <page> --section "<A>" --section "<B>" --lang <lang> # your sections + language, ONE call
+getstream docs search <id> "<A> <B> <C>" --limit 6             # several symbols in ONE search
 ```
 
-**Read budget:** Prefer `getstream docs <id> <page> --section "<heading>" --lang <lang>` (or `getstream docs search <id> "<symbol>" --limit 6` -> `--section`) over reading whole `.md` files. Run 1 targeted search per product instead of chaining repeated searches.
+**Read budget:** Read the SDK's start page first (`_index.md` for a server SDK, the installation / quick start page for a client SDK), write the code from it, then run ONE search for the symbols it does not show. Read every other page by section, passing all the sections you need in ONE call with repeated `--section`, and never browse the docs cache directory. Prefer the start page's install command over guessing package versions.
 
 Exact `<id>` values:
-- **Platform (webhooks, auth, tokens):** `platform` (`getstream docs platform webhooks.md --section "Verifying" --lang <lang>` for signature verification)
-- **Chat Client:** `chat-sdk/react`, `chat-sdk/react-native`, `chat-sdk/ios`, `chat-sdk/android`, `chat-sdk/flutter`, `chat/unity`, `chat/unreal` (append `/v<major>` when pinning a major)
-- **Chat Server:** `chat/javascript`, `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp`
+- **Platform (webhooks, auth, tokens):** `platform` (`getstream docs platform webhooks.md --section "Verifying and Parsing Events" --lang <lang>` for signature verification)
+- **Chat Client:** `chat-sdk/react`, `chat-sdk/react-native`, `chat-sdk/ios`, `chat-sdk/android`, `chat-sdk/flutter`, `chat/unity`, `chat/unreal`, `chat/javascript` (plain JS, no UI kit) (append `/v<major>` when pinning a major)
+- **Chat Server:** `chat/node`, `chat/go-golang`, `chat/python`, `chat/java`, `chat/ruby`, `chat/php`, `chat/dotnet-csharp`
 - **Video Client:** `video/react`, `video/react-native`, `video/ios`, `video/android`, `video/flutter`, `video/unity`
-- **Video Server:** `video/api` (`getstream docs video/api calls.md --lang <lang>` covers server-side call creation/members/tokens)
+- **Video Server:** `video/api` (`getstream docs video/api _index.md --lang <lang>` is the start page: install, client, tokens, create a call, members)
 - **Feeds Client:** `activity-feeds/react`, `activity-feeds/react-native`, `activity-feeds/ios`, `activity-feeds/android`, `activity-feeds/flutter`
 - **Feeds Server:** `activity-feeds/node`, `activity-feeds/go`, `activity-feeds/python`, `activity-feeds/java`, `activity-feeds/ruby`, `activity-feeds/php`, `activity-feeds/dotnet`
 - **Moderation Server:** `moderation/node`, `moderation/go-golang`, `moderation/python`, `moderation/java`, `moderation/ruby`, `moderation/php`, `moderation/dotnet-csharp`
 - **Agents (all 12 SDKs):** `agents/<sdk>` (`react`, `react-native`, `swift`, `kotlin`, `flutter`, `typescript`, `python`, `go`, `ruby`, `php`, `dotnet`, `rust`)
 
-Report broken or missing docs with `getstream docs --feedback "<what was wrong or missing>"`.
+Report broken or missing docs: `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 3. Stream CLI Reference (`getstream`)
 
@@ -58,35 +59,35 @@ Install if missing: `curl -fsSL https://getstream.io/cli.sh | bash` (or `npm ins
 
 ### Auth, App Setup & Credentials
 ```bash
-getstream status                                      # current user, org, linked app & environment
-getstream login                                       # browser PKCE login
-getstream logout                                      # clear local auth
-getstream init                                        # link directory to an existing/new Stream app
-getstream init --guest                                # temporary guest app (no account needed)
-getstream init --new --region <slug>                  # logged in: create & link a new app in one step
-getstream claim                                       # claim a guest app into a Stream account
-getstream open                                        # open linked app in Stream Dashboard
+getstream status                     # user, org, linked app and environment
+getstream login                      # browser PKCE login
+getstream logout                     # clear local auth
+getstream init                       # link this directory to a Stream app
+getstream init --guest               # guest app, no account needed
+getstream init --new --region <slug> # logged in: create and link a new app
+getstream claim                      # claim a guest app into a Stream account
+getstream open                       # open linked app in Stream Dashboard
 getstream env --target <web|vite|next|expo|ios|android|flutter|node>
-getstream token <user_id> --ttl 2h                    # mint a dev user JWT (units: s/m/h/d)
-getstream skills                                      # install/update Stream agent skills
-getstream update                                      # self-update the getstream CLI
+getstream token <user_id> --ttl 2h   # mint a dev user JWT (units: s/m/h/d)
+getstream skills                     # install or update the agent skills
+getstream update                     # self-update the CLI
 ```
 
 ### Live API, Webhooks, Ingress, Import & Agents
 ```bash
-getstream api <Operation> --request '<json>'          # call any Stream REST API operation directly
-getstream api <Operation> --help                      # inspect request schema for an operation
-getstream webhook --port 3000 --path /webhooks/stream # forward live signed webhooks to localhost
+getstream api <Operation> --request '<json>'          # call any Stream REST API operation
+getstream api <Operation> --help                      # request schema of an operation
+getstream webhook --port 3000 --path /webhooks/stream # forward signed webhooks to localhost
 getstream ingress rtmp|srt|whip                       # test livestream ingest endpoints
 getstream import                                      # import data (e.g. Sendbird export)
 getstream agents init|sync|import|test|simulate       # Stream Agents folder lifecycle
 ```
 
-Use `--jq '<expr>'` on `getstream api` to filter JSON output cleanly.
+Use `--jq '<expr>'` on `getstream api` to filter its JSON output.
 
 ## 4. Universal Non-Negotiable Rules
 
 1. **Secrets stay server-side:** Never put `STREAM_API_SECRET` in browser, mobile, or game clients. Mint user JWTs on your backend (or `getstream token` for local demos only).
 2. **One client per app session:** Initialize Stream clients once at the app shell / DI root, never inside per-screen components or render loops.
-3. **App-wide writes require confirmation:** Before mutating app settings (channel types, feed groups, moderation configs, `UpdateApp`), run `getstream status`, name the linked app, and confirm with the user (see [`cli-shared-rules.md`](cli-shared-rules.md)).
-4. **Never guess symbols:** Verify every SDK class, method, and payload shape in `getstream docs <id>` before writing code.
+3. **App-wide writes require confirmation:** Before mutating app settings (channel types, feed groups, moderation configs, `getstream api UpdateApp`), run `getstream status`, name the linked app, and confirm with the user (see [`cli-shared-rules.md`](cli-shared-rules.md)).
+4. **Never guess symbols:** Verify every SDK class, method, type and payload shape in the docs (section 2) before writing code. A type name they do not show is a guess: do not write it. Let the compiler infer the type, or create the value where it is passed.

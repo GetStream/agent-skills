@@ -12,17 +12,19 @@ metadata:
 
 ## 1. Quickstart & Docs Lookup
 
-`<id>` is ALWAYS the first positional argument; `search` is case-insensitive and auto-caches `<id>`. Never fetch `getstream.io` over HTTP when the CLI is available. Use `--outline`, `--section`, and `--lang` to avoid reading whole multi-language files:
+Read your SDK's start page first (`_index.md`: install, client, policy, check, error class, common operations, webhook verifier, and core event types), write the code from it, then verify what it does not show in ONE search. `<id>` is ALWAYS the first positional argument:
 
 ```bash
-getstream docs moderation/<lang> --outline
-getstream docs moderation/<lang> <page> --section "<heading>" --lang <lang>
-getstream docs search moderation/<lang> "<symbol or topic>" --limit 6
+cat "$(getstream docs moderation/<lang> _index.md)"               # start page
+getstream docs moderation/<lang> <page> --section "<heading>"     # sections (repeat --section)
+getstream docs search moderation/<lang> "<A> <B> <C>" --limit 6   # several symbols, one call
 ```
+
+Read whole only the start pages named for your SDK. Never browse the docs cache directory, read whole multi-language files, or fetch `getstream.io` over HTTP when the CLI is available.
 
 | Language | Server SDK Package | Moderation Doc ID | Client Init / Auth Doc ID |
 |---|---|---|---|
-| **Node / TS** | `@stream-io/node-sdk` | `moderation/node` | `chat/javascript` |
+| **Node / TS** | `@stream-io/node-sdk` | `moderation/node` | `chat/node` |
 | **Go** | `github.com/GetStream/getstream-go/v8` | `moderation/go-golang` | `chat/go-golang` |
 | **Python** | `getstream` | `moderation/python` | `chat/python` |
 | **Java** | `io.getstream:stream-sdk-java` | `moderation/java` | `chat/java` |
@@ -30,17 +32,21 @@ getstream docs search moderation/<lang> "<symbol or topic>" --limit 6
 | **PHP** | `getstream/getstream-php` | `moderation/php` | `chat/php` |
 | **.NET / C#** | `getstream-net` | `moderation/dotnet-csharp` | `chat/dotnet-csharp` |
 
-For shared server client initialization & JWT minting, read `stream` -> `backend-sdks.md`. For webhook signature verification, run `getstream docs platform webhooks.md --section "Verifying and Parsing Events" --lang <lang>` (never read all 120 KB of `platform/webhooks.md`). Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
+For shared server client initialization, response wrappers, and JWT minting, read `stream` -> `backend-sdks.md` (or `chat/<lang> _index.md`). Open `platform webhooks.md` and `content-moderation/webhooks.md` by `--section` (`--section "Verifying and Parsing Events"`, `--section "Where each argument comes from"`, `--section "Webhook events"`), never whole. Report doc gaps with `getstream docs --feedback "<what was wrong or missing>"`.
 
 ## 2. Non-Negotiable Rules
 
 1. **Raw-body HMAC-SHA256 webhook verification (`x-signature`):**
-   - Read the **exact raw unparsed request body bytes** BEFORE JSON parsing (`io.ReadAll(r.Body)` in Go, `express.raw({ type: 'application/json' })` in Express, `await request.body()` in FastAPI/Django, `request.raw_post` in Rails).
+   - Read the **exact raw unparsed request body bytes** BEFORE JSON parsing (`io.ReadAll(r.Body)` in Go, `express.raw({ type: 'application/json' })` in Express, `await request.body()` in FastAPI/Django, `request.raw_post` in Rails; see `platform webhooks.md --section "Where each argument comes from" --lang <lang>`).
    - **Never verify against re-serialized JSON** (`JSON.stringify(req.body)` or `json.dumps(data)` breaks verification).
-   - Use **constant-time comparison** (`hmac.Equal` in Go, `crypto.timingSafeEqual` in Node, `hmac.compare_digest` in Python, `MessageDigest.isEqual` in Java, `ActiveSupport::SecurityUtils.secure_compare` in Ruby, `hash_equals` in PHP, `CryptographicOperations.FixedTimeEquals` in .NET) - or the SDK verifier (`client.verifyWebhook(rawBody, signature)` in `@stream-io/node-sdk`; see `platform/webhooks.md`).
+   - Use the SDK verifier (`verifyWebhook` / `verifyAndParseWebhook`) or **constant-time comparison** (`hmac.Equal`, `crypto.timingSafeEqual`, `hmac.compare_digest`, `MessageDigest.isEqual`, `ActiveSupport::SecurityUtils.secure_compare`, `hash_equals`, `CryptographicOperations.FixedTimeEquals`).
    - Reject missing/invalid signatures with HTTP `401` (or `403`) BEFORE parsing JSON or executing any side effects, and handle events idempotently (`moderation.flagged`, `moderation.action_executed`, `message.flagged`, `user.flagged`).
-2. **Blocklists & automod policies:** Always call `ListBlockLists` before `CreateBlockList` to avoid duplicate-name errors (note: method names use capital `L` `BlockList`, while JSON response fields stay lowercase `blocklist`/`blocklists`). Attach blocklists inside `UpsertConfig` (`key` + optional `team`, behavior `block`/`flag`/`shadow_block`). Confirm with the user after `getstream status` before mutating a live app (`stream` -> `cli-shared-rules.md`).
-3. **Flagging & moderator actions:** Confirm exact `flag` (`entity_type`, `entity_id`, `entity_creator_id`, `reason`, `user_id`), `mute` (`MuteRequest`, separate from `submitAction` - there is no `MuteActionRequestPayload`), and `submitAction` (`ban`, `shadow_ban`, `delete_message`, `mark_reviewed`, `unban` using `UnbanActionRequestPayload`) payload shapes in `getstream docs moderation/<lang>`. Across typed unified server SDKs (Go `getstream-go/v8`, Java `stream-sdk-java`, .NET `getstream-net`, PHP `getstream-php`), `flag` returns `FlagItemResponse` (not `FlagResponse`), `ban` returns `ModerationBanResponse` (not `BanResponse`), `submitAction` returns `SubmitActionResponse`, ID properties use uppercase `ID` (`EntityID`, `EntityCreatorID`, `UserID`, `ItemID`, `TargetUserID`, `BannedByID`), and `ChannelCid`/`channelCid` uses `Cid` (camelCase `$channelCid` in PHP, never `$channelCID`; `verifyAndParseWebhook` returns an `object`, not `array`; in PHP & Java, `MarkReviewedRequestPayload` takes `decisionReason` (not `reason`), and Java's `client.verifyAndParseWebhook(byte[], String)` throws checked `Webhook.InvalidWebhookError`; in Python `http.server`, wrap `dict(self.headers)` for `Mapping[str, str]`; in Go, responses wrap in `*getstream.StreamResponse[T]` with `getstream.PtrTo(...)` for optional `*string`/`*bool` fields).
+2. **Blocklists & automod policies:** Always call `ListBlockLists` before `CreateBlockList` to avoid duplicate-name errors (method names use capital `L` `BlockList`, while JSON response fields stay lowercase `blocklist`/`blocklists`; `configuration/filters.md`). Attach blocklists inside `UpsertConfig` (`key` + optional `team`, behavior `block`/`flag`/`shadow_block`; `--section "Attach a Blocklist to a Policy"`). Confirm with the user after `getstream status` before mutating a live app (`stream` -> `cli-shared-rules.md`).
+3. **Flagging & moderator actions:** Copy exact payloads from `_index.md`, `content-moderation/flag-mute-ban.md`, or `content-moderation/actions.md` (by `--section`):
+   - **Mute is separate:** `mute` uses `MuteRequest` directly (there is no `MuteActionRequestPayload` in `submitAction`).
+   - **Action payloads differ:** `submitAction` payloads (`ban`, `shadow_ban`, `delete_message`, `mark_reviewed`, `restore`, `unban`) vary by action: `UnbanActionRequestPayload` and `reject_appeal` take `decision_reason` / `decisionReason` (no `reason`), while `MarkReviewedRequestPayload` and `RestoreActionRequestPayload` accept both `reason` (internal note) and `decision_reason` / `decisionReason` (shown on an appeal; `content-moderation/actions.md --section "Request Parameters"`).
+   - **Response & field naming traps:** `flag` returns `FlagItemResponse` (not `FlagResponse`), `ban` returns `ModerationBanResponse` (not `BanResponse`), `submitAction` returns `SubmitActionResponse` (`platform backend-sdks.md --section "Responses"`). Typed SDKs capitalize IDs per language (e.g. `EntityID`/`ChannelCid` in Go/Java/.NET, `$channelCid` not `$channelCID` in PHP, `dict(self.headers)` for `Mapping[str, str]` in Python `http.server`, `*getstream.StreamResponse[T]` + `getstream.PtrTo(...)` in Go, checked `Webhook.InvalidWebhookError` in Java).
+   - **Flag `entity_type` is namespaced:** Use the product-namespaced string (`stream:chat:v1:message`, `stream:user`, `stream:video:v1:call`, `stream:feeds:v2:activity`), never a bare `"message"` or `"user"` (`content-moderation/flag-mute-ban.md --section "Flag Content"`).
 4. **Client UI boundary:** Never build a custom moderation review queue or admin dashboard inside end-user client apps - Stream Dashboard already provides it. Expose only end-user actions (flag/report, mute, block) in clients.
 
 ## 3. CLI & Debugging

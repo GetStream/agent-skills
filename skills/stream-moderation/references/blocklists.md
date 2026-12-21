@@ -1,6 +1,11 @@
 # Stream Moderation - Blocklists & Config Operations
 
-**Docs lead:** Always verify exact request structs and method names in `getstream docs moderation/<lang>` before writing code.
+**Docs lead:** Read the blocklist page by section and verify exact request structs in `moderation/<lang>`:
+
+```bash
+getstream docs moderation/<lang> configuration/filters.md --section "<heading>" --lang <lang>   # Create a Blocklist, List Blocklists, Attach a Blocklist to a Policy
+getstream docs search moderation/<lang> "<A> <B> <C>" --limit 6
+```
 
 ## Blocklist Lifecycle & Naming
 
@@ -17,5 +22,5 @@
    - User: `stream:user`
    - Video call: `stream:video:v1:call`
    - Activity Feed item: `stream:feeds:v2:activity` (confirm latest entity type string in `getstream docs moderation/<lang>`)
-4. **Moderator actions (`submitAction`):**
-   - Supported actions include `ban`, `shadow_ban`, `mute`, `delete_message`, `mark_reviewed`, `custom` - verify exact enum/action payload in `getstream docs search moderation/<lang> "submitAction" --limit 6`.
+4. **Moderator actions (`submitAction` vs `mute`):**
+   - `submitAction` supports `ban`, `shadow_ban`, `unban`, `restore`, `delete_message`, `mark_reviewed`, `reject_appeal`, and `custom` (`mute` is a separate call taking `MuteRequest`, not a `submitAction` action) - verify exact action payloads in `getstream docs moderation/<lang> content-moderation/actions.md --section "Request Parameters"`.

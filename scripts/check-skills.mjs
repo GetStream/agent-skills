@@ -252,25 +252,25 @@ assert(
 );
 assert(
   "swift-spm-repo",
-  !/github\.com\/GetStream\/Agents\.git/.test(swiftAgents) &&
-    /stream-agents-swift\.git/.test(swiftAgents),
-  "stream-agents/sdks/swift.md must use stream-agents-swift.git",
+  !/GetStream\/Agents\b/.test(swiftAgents) &&
+    /GetStream\/stream-agents-swift\b/.test(swiftAgents),
+  "stream-agents/sdks/swift.md must use the GetStream/stream-agents-swift package",
 );
 assert(
-  "js-client-class",
+  "js-agents-packages",
   !/npm install @stream-io\/stream-agents @stream-io\/stream-agents-react stream-chat/.test(
     reactAgents,
   ) &&
-    !/new Client\(\{/.test(rnAgents) &&
-    /StreamAgents/.test(reactAgents),
-  "React/RN Agents guides must use StreamAgents without installing stream-chat",
+    /@stream-io\/stream-agents-react\b/.test(reactAgents) &&
+    /@stream-io\/stream-agents-react-native\b/.test(rnAgents),
+  "React/RN Agents guides must install the Stream Agents packages, without stream-chat",
 );
 assert(
-  "rn-voice-view",
+  "rn-voice",
   !/real-time call with the agent isn't documented for React Native/i.test(
     rnAgents,
-  ) && /VoiceView/.test(rnAgents),
-  "stream-agents/sdks/react-native.md must document real-time VoiceView",
+  ) && /--section "Switch between chat and voice mode"/.test(rnAgents),
+  "stream-agents/sdks/react-native.md must point at the voice section of the hub page",
 );
 assert(
   "swift-flutter-cli-first",
@@ -347,6 +347,7 @@ const CANONICAL_DOC_IDS = new Set([
   "chat/unity",
   "chat/unreal",
   "chat/javascript",
+  "chat/node",
   "chat/go-golang",
   "chat/python",
   "chat/java",
