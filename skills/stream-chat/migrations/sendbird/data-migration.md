@@ -10,8 +10,8 @@ cost.
 Read the docs before proceeding:
 
 ```bash
-cat $(getstream docs chat/javascript)/migrating-from-sendbird.md  # strategies, field mappings, real-time sync
-cat $(getstream docs chat/javascript)/import.md                   # JSONL format, schemas, ordering, limits
+cat "$(getstream docs chat/node migrating-from-sendbird.md)"         # strategies, field mappings, real-time sync (11 KB)
+getstream docs chat/node import.md --section "Import with the CLI"   # then "File Format", "Validation" (47 KB page; never read it whole)
 ```
 
 When `stream-cli` is referenced in the docs, prefer `getstream` over it:
@@ -39,17 +39,18 @@ Follow `import.md` exactly - the JSONL shape, per-type schemas, object ordering,
 and limits - and map fields per the table in `migrating-from-sendbird.md`. Keep
 in mind:
 
-- **Channel id length:** Sendbird `channel_url` often exceeds Stream's 64-char
+- **Channel id length:** A Sendbird channel URL often exceeds Stream's 64-char
   id limit - hash/truncate to a stable id and keep a url->id map so members and
   messages line up.
 - **Timestamps:** Sendbird emits epoch milliseconds; Stream needs RFC3339.
   Convert every one.
-- **Reactions are aggregated** in Sendbird (`{ key, user_ids: [...] }`) - emit
-  one Stream `reaction` row per user, not per key.
+- **Reactions are aggregated** in Sendbird (one key with a list of user ids) -
+  emit one Stream reaction row per user, not per key.
 - **Channel type:** group channels -> `messaging`, open channels -> `livestream`
-  (or your own choice); distinct/1:1 channels use `member_ids` and omit `id`.
-- **Attachments** need publicly reachable URLs; set `migrate_resources: true` to
-  copy them onto Stream's CDN instead of hot-linking Sendbird.
+  (or your own choice); distinct/1:1 channels are keyed by their member ids and
+  omit the id.
+- **Attachments** need publicly reachable URLs; the import can copy them onto
+  Stream's CDN instead of hot-linking Sendbird (the option is in `import.md`).
 
 Validate against the JSON Schema before uploading.
 

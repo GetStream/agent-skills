@@ -21,6 +21,6 @@ Setting accent colors + background and stopping is the #1 failure mode. Inspect 
 ## 3. Override Rules & Verification
 
 - **Separate theming from structure:** Route colors/typography to theme tokens; route layout, corner radius, row arrangement, and slot contents to component overrides.
-- **Use the narrowest slot:** Overriding a composite wrapper (`MessageContainer`, `ChannelHeader`, `MessageComposer`) drops its child features unless you re-render them. Inspect the SDK default component in `getstream docs` or installed source before overriding.
+- **Use the narrowest slot:** Overriding a composite wrapper (the message container, the channel header, the composer) drops its child features unless you re-render them. Inspect the SDK default component in `getstream docs` or installed source before overriding.
 - **Preserve app navigation & core features:** Never hardcode a single channel as the app root (throw away any temporary screenshot harness before finishing) and keep threads, reactions, replies, typing, and attachments working unless the spec omits them.
 - **Verify visually** with realistic seed data covering every region (public channel, private channel, DM, unread badge, grouped messages, reactions, thread replies, attachments).

@@ -77,7 +77,7 @@ Use `/stream` for generic routing and CLI operations, or invoke a product skill 
 - **Build Stream Video & Livestreams** - wire 1:1 calling, group meetings, audio rooms, livestreams, and CallKit/VoIP ringing across web, mobile, and Unity, or run a pre-launch integration review (`/stream-video`)
 - **Build Activity Feeds v3** - wire headless timelines, self-follow/follow controls, reactions, threaded comments, and notifications across web, mobile, and 7 server SDKs, or plan a Feeds v2 -> v3 migration (`/stream-feeds`)
 - **Configure Moderation & Webhooks** - set up flagging, blocklists, automod configs, moderator actions, and raw-body HMAC-SHA256 webhook handlers across all 7 server SDKs (`/stream-moderation`)
-- **Build & deploy Stream Agents** - scaffold `agent.yaml` folders, `RunDispatch` tool workers, generative UI, voice agents, connectors, and evals across 12 SDKs (`/stream-agents`)
+- **Build & deploy Stream Agents** - scaffold `agent.yaml` folders, tool dispatch workers, generative UI, voice agents, connectors, and evals across 12 SDKs (`/stream-agents`)
 - **Query live data & configure apps** - run `getstream api`, `getstream webhook`, `getstream ingress`, `getstream token`, and `getstream docs` directly from your agent (`/stream`)
 - **Security-audit an SDK** - walk 160 explicit checks and emit a calibrated report with a coverage ledger (`/stream-security-audit`)
 

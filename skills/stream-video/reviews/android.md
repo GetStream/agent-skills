@@ -1,9 +1,9 @@
 # Video Integration Review - Android (Kotlin / Compose)
 
-Check alongside [`procedure.md`](procedure.md):
+Check alongside [`procedure.md`](procedure.md). The current API for each point is in `video/android`: `basics/quickstart.md`, `guides/client-auth.md` and `advanced/incoming-calls/push-providers/firebase.md`.
 
-- **Client & Call ownership:** Flag `StreamVideoBuilder(...).build()` inside `@Composable`, `remember {}`, or `Activity.onCreate()` (must live in `Application.onCreate()` / Hilt `@Singleton`). Flag `streamVideo.call(...)` created inside a `@Composable` instead of a ViewModel.
-- **Runtime permissions:** Flag `call.join(...)` called before requesting `Manifest.permission.CAMERA` and `Manifest.permission.RECORD_AUDIO` at runtime.
-- **Push version mismatch:** Flag `io.getstream:stream-android-push-firebase` pinned to a different version than the transitive `stream-android-push` pulled by Video (causes runtime crashes / dropped ringing pushes), or missing `maven("https://stream-io-repo.com")`.
-- **Ringing & foreground service:** Confirm foreground service permissions/types (`camera`, `microphone`, `phoneCall`) and Telecom/notification setup in `AndroidManifest.xml` for background calls.
-- **Logout & teardown:** Verify `call.leave()` on exit and `logOut()` + `StreamVideo.removeClient()` before switching users.
+- **Client and call ownership:** Flag a client built inside a composable, remembered state or an activity (it belongs in the application class or a dependency-injection singleton). Flag a call object created inside a composable instead of a view model.
+- **Runtime permissions:** Flag a join that runs before the camera and audio permissions are requested at runtime.
+- **Push version mismatch:** Flag `io.getstream:stream-android-push-firebase` pinned to a different version than the push library Video pulls in (runtime crashes, dropped ringing pushes), and a missing Stream Maven repository (`stream-io-repo.com`).
+- **Ringing and foreground service:** Confirm the foreground service permissions and types (camera, microphone, phone call) and the Telecom and notification setup in `AndroidManifest.xml` for background calls.
+- **Logout and teardown:** Verify the call is left on exit, and that the user is logged out and the client removed before switching users.

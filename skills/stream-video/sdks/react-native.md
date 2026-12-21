@@ -1,16 +1,17 @@
 # Stream Video - React Native & Expo
 
-**Docs lead:** Fetch and search `video/react-native` (start at `$d/INDEX.md` and `$d/setup/installation.md`) before writing code:
+**Docs lead:** Read the start pages first, write the code from them, then verify what they do not show in ONE search:
 
 ```bash
-d=$(getstream docs video/react-native)
-getstream docs search video/react-native "<symbol>" --limit 6
+cat "$(getstream docs video/react-native setup/installation/expo.md)"   # packages, config plugin (bare RN: setup/installation/react-native.md)
+cat "$(getstream docs video/react-native basics/quickstart.md)"         # client, call, rendering, UI components
+getstream docs search video/react-native "<A> <B> <C>" --limit 6
 ```
 
 ## Non-Negotiable React Native / Expo Video Pitfalls
 
-1. **Native dev build required (never Expo Go):** `@stream-io/video-react-native-sdk` requires native WebRTC modules (`@stream-io/react-native-webrtc`, `react-native-incall-manager`, `@notifee/react-native`). Use Expo config plugins + `npx expo prebuild` / development build, never Expo Go.
-2. **Singleton client (`getOrCreateInstance`):** Always initialize via `StreamVideoClient.getOrCreateInstance({ apiKey, user, tokenProvider })` once at app root - never `new StreamVideoClient(...)` inside a screen or `disconnectUser()` on child unmount. In TypeScript, when passing `token` or `tokenProvider`, type `user` as `{ id: string; name?: string; image?: string; type?: 'authenticated' }` (not the un-narrowed `User` union, because `GuestUser` forbids `token`/`tokenProvider`).
-3. **Incoming calls & ringing:** Register push/VoIP listeners at the headless entry point (`index.js`, outside React components) so killed-state ringing works on both iOS (CallKit / PushKit) and Android (FCM + CallKeep/Notifee). See `$d/incoming-calls/` in `video/react-native`.
-4. **Prebuilt UI & large calls:** Use `CallContent`, `SpeakerLayout`/`PaginatedGridLayout`, and `CallControls`; count large audiences with `useParticipantCount()` (never `useParticipants().length`, truncated at 250); use `blockUser()` + member removal instead of `kickUser()` alone; never poll `listRecordings()`.
-5. **Permissions & verification:** Declare iOS `NSCameraUsageDescription` / `NSMicrophoneUsageDescription` and Android `CAMERA` / `RECORD_AUDIO` / foreground service permissions before first native build. For simulator verification traps, read `stream` -> `simulator-verification.md`.
+1. **Native dev build required (never Expo Go):** `@stream-io/video-react-native-sdk` needs native WebRTC modules. Install every package the installation page lists, add its config plugin and run a development build (`npx expo prebuild`), never Expo Go.
+2. **One client at the app root:** Create the client once with the get-or-create factory the quick start shows - never with its constructor inside a screen, and never disconnect it when a child unmounts. In TypeScript, type a signed-in user as an authenticated user (the SDK's broad user type also covers guests, which take no token) and pass the token or the token provider as a definite value: `guides/client-auth.md`.
+3. **Incoming calls and ringing:** Register push and VoIP listeners at the headless entry point (`index.js`, outside React components) so a killed app still rings on iOS and Android. Pages: `advanced/incoming-calls/overview.md`, then `advanced/incoming-calls/ringing-setup/expo.md` (bare RN: `react-native.md` in that folder).
+4. **Prebuilt UI and large calls:** Use the SDK's call content, layouts and controls (`ui-components/call/call-content.md`). Count a large audience with the participant count hook, never the length of the participants list, which stops at 250 (`guides/call-and-participant-state.md`). Block a user and remove the member instead of a kick alone (`guides/permissions-and-moderation.md`). Never poll for recordings (`advanced/recording.md`).
+5. **Permissions and verification:** Declare the iOS camera and microphone usage descriptions and the Android camera, audio and foreground service permissions before the first native build (`guides/native-permissions.md`). For simulator verification traps, read `stream` -> `simulator-verification.md`.

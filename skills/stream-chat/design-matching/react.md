@@ -1,15 +1,15 @@
 # Stream Chat Design Matching - React (Web)
 
-Read [`methodology.md`](methodology.md) first, and verify exact CSS variables and component prop names in `getstream docs chat-sdk/react/v<major>`.
+Read [`methodology.md`](methodology.md) first. Take every CSS variable, override key and prop from the `chat-sdk/react/v<major>` docs (v15 paths below), by section or by search - never from memory.
 
 ## Mechanism Map (React)
 
-1. **Theming (CSS variables & theme class):**
-   - Import the pinned major's CSS entry point (`$d/reference/entry-points-and-css-files.md`), then override Stream CSS custom properties (`--str-chat__primary-color`, `--str-chat__background-color`, `--str-chat__message-bubble-color`, spacing/border tokens - confirm exact variable names in `$d/theming/`).
-   - Never fight SDK styles with brittle `!important` hacks across internal class names when CSS variables or a component override exist.
-2. **Structure (Component Slot Overrides):**
-   - **Channel list rows:** Pass custom `Preview` prop to `<ChannelList Preview={CustomChannelPreview} />` (handle public `#`, private lock, DM avatar, unread badge cleanly).
-   - **Channel header:** Pass custom `ChannelHeader` inside `<Window>` (replace default avatar/facepile trailing area with design action buttons).
-   - **Message rows:** Pass `Message={CustomMessage}` (or narrower sub-slots like `MessageSimple` / `Attachment` / `ReactionSelector`) to `<Channel>` while preserving `useMessageContext()` (reactions, threads, replies, edit/delete actions).
-   - **Composer:** In v15+, customize `MessageComposer` / `MessageInput` slots (multi-row workplace box vs single-row pill) via `<Channel Input={...} />` or `MessageComposer` primitives from `$d/component-reference/message-composer/messagecomposer.md`.
-   - **Keep all shipped features intact:** Threads (`<Thread />`), reactions, attachments, typing indicators (`<TypingIndicator />`), and capability guards (`own_capabilities`).
+1. **Theming (CSS variables and theme class):**
+   - Import the pinned major's CSS entry point (`getting-started/installation.md`), then override the SDK's CSS custom properties for colors, spacing and borders. Read `features/app-experience/theming.md --section "Design tokens"`, then find each variable with one search; never read the 32-46 KB `reference/theming-variables/` pages whole.
+   - Never fight SDK styles with brittle important-flag hacks across internal class names when a CSS variable or a component override exists.
+2. **Structure (component overrides):** `ui/components/overriding-components.md --section "Override keys by area"` lists the override for every region.
+   - **Channel list rows:** Override the row preview (`ui/components/channel-list-ui.md`); handle public `#`, private lock, DM avatar and unread badge cleanly. In v15 a channel's name is under its custom data.
+   - **Channel header:** Override the header and replace the default avatar/facepile trailing area with the design's action buttons (`ui/components/channel-ui.md`).
+   - **Message rows:** Override the message, or a narrower part of it, and keep the message context that drives reactions, threads, replies and edit/delete actions (`ui/components/message-ui.md`).
+   - **Composer:** In v15+, customize the composer's slots for a multi-row workplace box or a single-row pill (`component-reference/message-composer/messagecomposer.md --section "UI customization"`).
+   - **Keep all shipped features intact:** Threads, reactions, attachments, typing indicators, and capability guards.

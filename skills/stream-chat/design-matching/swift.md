@@ -1,17 +1,12 @@
 # Stream Chat Design Matching - Swift / iOS
 
-Read [`methodology.md`](methodology.md) first, and verify exact `ViewFactory`, `Appearance`, and State Layer symbols in `getstream docs chat-sdk/ios`.
+Read [`methodology.md`](methodology.md) first. Take every appearance property, factory method and state layer type from the `chat-sdk/ios` docs, by section or by search - never from memory.
 
 ## Mechanism Map (SwiftUI & UIKit)
 
-1. **Three Axes on iOS (`Appearance` + `ViewFactory` + `Styles`):**
-   - **Theming:** Customize `Appearance(colors: ..., fonts: ..., images: ...)` passed into `StreamChat(chatClient:appearance:)` (confirm exact `ColorPalette` / `Fonts` properties in `$d` - never guess token names).
-   - **Structure (SwiftUI `ViewFactory`):** Implement a custom `ViewFactory` and override ONLY the narrowest factory methods you need:
-     - Channel list row: `makeChannelListItem(...)` / `makeChannelListHeaderViewModifier(...)`
-     - Message header: `makeChannelHeaderViewModifier(...)` (replaces default trailing channel avatar with action icons)
-     - Message row: `makeMessageContainerView(...)`, `makeMessageTextView(...)`, `makeMessageReactionsView(...)`
-     - Composer: `makeMessageComposerView(...)` / `makeLeadingComposerView(...)` / `makeTrailingComposerView(...)`
-   - **UIKit:** Subclass `Components.default` and register custom cells/views (`channelListCell`, `messageContentView`, `composerVC`).
-2. **When to use Custom UI (State Layer):**
-   - For livestream/overlay chat (Twitch/YouTube/live-shopping), link `StreamChat` WITHOUT `StreamChatSwiftUI` and build views directly on `LivestreamChat` / `ChatChannelController` + `@MainActor` state (verify exact State Layer docs in `$d`).
-3. **Navigation rule:** Keep default `ChatChannelListView` -> push `ChatChannelView` navigation; delete any temporary single-channel screenshot scaffold before delivery.
+1. **Three axes on iOS (appearance, view factory, styles):**
+   - **Theming:** Colors, fonts and images are set on the SDK's appearance object, passed in when the UI context is created (`swiftui/theming.md --section "Colors and Fonts"`, or `uikit/theming.md`) - never guess token names.
+   - **Structure (SwiftUI view factory):** Implement a view factory and override ONLY the narrowest factory methods you need. `swiftui/view-customizations.md --section "Complete ViewFactory reference"` lists them by region: channel list row and header, channel header (replace the default trailing channel avatar with action icons), message row parts, and the composer with its leading and trailing views.
+   - **UIKit:** Subclass the default components and register your custom cells and views (`uikit/custom-components.md`).
+2. **When to use custom UI (state layer):** For livestream/overlay chat (Twitch/YouTube/live-shopping), link the low-level client package WITHOUT the SwiftUI package and build views directly on the livestream chat or the channel controller, with main-actor state (`client/livestream-chat.md --section "Usage"`, `client/state-layer-overview.md`).
+3. **Navigation rule:** Keep the default channel list -> pushed channel view navigation; delete any temporary single-channel screenshot scaffold before delivery.

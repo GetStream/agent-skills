@@ -2,12 +2,15 @@
 /**
  * Fast zero-dependency CI contract check for Stream Agent Skills.
  * Enforces the uniform product-skill layout, 4-section SKILL.md template,
- * docs-first / no-SDK-code-examples rule, size budgets, ASCII hygiene,
- * link integrity, zero orphan files, SDK/doc-ID contracts, and CLI coverage.
+ * the docs-first rule (no SDK code blocks, no SDK names in code spans), size
+ * budgets, ASCII hygiene, link integrity, zero orphan files, SDK/doc-ID
+ * contracts, and CLI coverage.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+
+import { codeSpans } from "./code-spans.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const SKILLS_DIR = path.join(ROOT, "skills");
@@ -157,6 +160,13 @@ for (const skill of CORE_SKILLS) {
       `${rel} contains disallowed SDK code fence(s) [${[...new Set(badLangs)].join(", ")}] - move examples to getstream.io docs and reference via getstream docs`,
     );
 
+    const sdkNames = codeSpans(text);
+    assert(
+      `no-sdk-names:${rel}`,
+      sdkNames.length === 0,
+      `${rel} has SDK code in ${sdkNames.length} code span(s) [${sdkNames.slice(0, 5).join(", ")}] - say the rule in prose and point at the docs page that has the code`,
+    );
+
     // Strip fenced code blocks and inline code spans before checking markdown links
     const stripped = text
       .replace(/```[\s\S]*?```/g, "")
@@ -252,25 +262,25 @@ assert(
 );
 assert(
   "swift-spm-repo",
-  !/github\.com\/GetStream\/Agents\.git/.test(swiftAgents) &&
-    /stream-agents-swift\.git/.test(swiftAgents),
-  "stream-agents/sdks/swift.md must use stream-agents-swift.git",
+  !/GetStream\/Agents\b/.test(swiftAgents) &&
+    /GetStream\/stream-agents-swift\b/.test(swiftAgents),
+  "stream-agents/sdks/swift.md must use the GetStream/stream-agents-swift package",
 );
 assert(
-  "js-client-class",
+  "js-agents-packages",
   !/npm install @stream-io\/stream-agents @stream-io\/stream-agents-react stream-chat/.test(
     reactAgents,
   ) &&
-    !/new Client\(\{/.test(rnAgents) &&
-    /StreamAgents/.test(reactAgents),
-  "React/RN Agents guides must use StreamAgents without installing stream-chat",
+    /@stream-io\/stream-agents-react\b/.test(reactAgents) &&
+    /@stream-io\/stream-agents-react-native\b/.test(rnAgents),
+  "React/RN Agents guides must install the Stream Agents packages, without stream-chat",
 );
 assert(
-  "rn-voice-view",
+  "rn-voice",
   !/real-time call with the agent isn't documented for React Native/i.test(
     rnAgents,
-  ) && /VoiceView/.test(rnAgents),
-  "stream-agents/sdks/react-native.md must document real-time VoiceView",
+  ) && /--section "Switch between chat and voice mode"/.test(rnAgents),
+  "stream-agents/sdks/react-native.md must point at the voice section of the hub page",
 );
 assert(
   "swift-flutter-cli-first",
@@ -347,6 +357,7 @@ const CANONICAL_DOC_IDS = new Set([
   "chat/unity",
   "chat/unreal",
   "chat/javascript",
+  "chat/node",
   "chat/go-golang",
   "chat/python",
   "chat/java",
@@ -420,5 +431,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `OK: all skill contracts passed (${CORE_SKILLS.length} core skills, ${coreFileCount} files, ${(coreTotalBytes / 1024).toFixed(1)} KB total, 0 SDK code blocks, 24/24 CLI commands covered)`,
+  `OK: all skill contracts passed (${CORE_SKILLS.length} core skills, ${coreFileCount} files, ${(coreTotalBytes / 1024).toFixed(1)} KB total, 0 SDK code blocks, 0 SDK names, 24/24 CLI commands covered)`,
 );

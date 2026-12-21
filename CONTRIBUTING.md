@@ -66,7 +66,7 @@ The `/stream` router handles CLI operations, shared server SDK patterns, and rou
   - [`sdks/`](skills/stream-chat/sdks/) - flat per-SDK Chat guides (`react.md`, `react-native.md`, `swift.md`, `android.md`, `flutter.md`, `unity.md`, `unreal.md`)
   - [`migrations/legacy-backend.md`](skills/stream-chat/migrations/legacy-backend.md) - legacy `stream-chat-*` -> unified OpenAPI server SDK migration workflow
   - [`migrations/sendbird/`](skills/stream-chat/migrations/sendbird/) - compact Sendbird data + client migration guides (`data-migration.md`, `js-mapping.md`, `react.md`, `react-native.md`, `swift.md`, `android.md`, `flutter.md`)
-  - [`design-matching/`](skills/stream-chat/design-matching/) - compact Chat design-matching methodology + platform slot/token maps
+  - [`design-matching/`](skills/stream-chat/design-matching/) - compact Chat design-matching methodology + where each platform's theming and overrides are documented
 - [`skills/stream-video/`](skills/stream-video/) - **Stream Video & Audio** (6 client SDKs + 7 server SDKs)
   - [`SKILL.md`](skills/stream-video/SKILL.md) - standardized 4-section Video skill
   - [`sdks/`](skills/stream-video/sdks/) - flat per-SDK Video guides (`react.md`, `react-native.md`, `swift.md`, `android.md`, `flutter.md`, `unity.md`)
@@ -74,10 +74,10 @@ The `/stream` router handles CLI operations, shared server SDK patterns, and rou
 - [`skills/stream-feeds/`](skills/stream-feeds/) - **Stream Activity Feeds v3** (5 client SDKs + 7 server SDKs)
   - [`SKILL.md`](skills/stream-feeds/SKILL.md) - standardized 4-section Feeds v3 skill
   - [`sdks/`](skills/stream-feeds/sdks/) - flat per-SDK Feeds guides (`android.md`, `flutter.md`)
-  - [`migration.md`](skills/stream-feeds/migration.md) - Feeds v2 -> v3 sync-mapping contract, cutover order, and code porting workflow
+  - [`migration.md`](skills/stream-feeds/migration.md) - Feeds v2 -> v3 workflow, cutover order, and what goes wrong with the sync-mapping keys
 - [`skills/stream-moderation/`](skills/stream-moderation/) - **Stream Moderation** (7 server SDKs + CLI)
   - [`SKILL.md`](skills/stream-moderation/SKILL.md) - standardized 4-section Moderation skill
-  - [`references/`](skills/stream-moderation/references/) - blocklist lifecycle and API operation reference
+  - [`references/`](skills/stream-moderation/references/) - blocklist lifecycle, policies and flag entity types
 - [`skills/stream-agents/`](skills/stream-agents/) - **Stream Agents** (all 12 SDKs + CLI)
   - [`SKILL.md`](skills/stream-agents/SKILL.md) - standardized 4-section Agents skill
   - [`sdks/`](skills/stream-agents/sdks/) - flat client UI guides (`react.md`, `react-native.md`, `swift.md`, `android.md`, `flutter.md`)

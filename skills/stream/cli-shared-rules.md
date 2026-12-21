@@ -4,7 +4,7 @@ Shared rules referenced by all product skills before running app-wide CLI mutati
 
 ## App-Wide CLI Writes (`getstream api`)
 
-Writes through `getstream api` that change product configuration (channel types, feed groups, moderation configs, `UpdateApp`) are **app-wide**:
+Writes through `getstream api` that change product configuration (channel types, feed groups, moderation configs, app settings) are **app-wide**:
 
 1. **Always run `getstream status` first** and tell the user which linked app and environment will be changed, so a stale CLI binding never mutates a production app by accident.
 2. **Ask before each app-wide write**, and run it only once the user agrees.
